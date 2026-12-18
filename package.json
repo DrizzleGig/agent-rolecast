@@ -1,0 +1,105 @@
+{
+  "name": "agent-rolecast",
+  "version": "0.0.1-p7.3",
+  "description": "Plan roles and budgets, approve each assignment, and audit usage across managed Codex and DSH workers.",
+  "type": "module",
+  "license": "UNLICENSED",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/DrizzleGig/agent-rolecast.git"
+  },
+  "homepage": "https://github.com/DrizzleGig/agent-rolecast#readme",
+  "engines": {
+    "node": ">=24"
+  },
+  "exports": {
+    "./planner": {
+      "types": "./dist/planner/index.d.ts",
+      "import": "./dist/planner/index.js"
+    },
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dsh/index.mjs",
+      "default": "./dsh/index.mjs"
+    },
+    "./client": "./dsh/client.mjs"
+  },
+  "bin": {
+    "agent-rolecast": "./bin/agent-rolecast.mjs"
+  },
+  "files": [
+    "dist",
+    "bin",
+    "examples",
+    "docs/P1.zh-CN.md",
+    "README.md",
+    "review",
+    "panel",
+    "docs/P2.zh-CN.md",
+    "Rolecast.cmd",
+    "codex",
+    "docs/P3.zh-CN.md",
+    "Rolecast-Codex.cmd",
+    "docs/evidence/p3-live.json",
+    "docs/evidence/p3-codex.json",
+    "dsh",
+    "docs/P4.zh-CN.md",
+    "Rolecast-DSH.cmd",
+    "docs/evidence/p4-live.json",
+    "docs/evidence/p4-dsh.json",
+    "docs/P5.zh-CN.md",
+    "docs/evidence/p5-budget.json",
+    "docs/P6.zh-CN.md",
+    "docs/evidence/p6-replay.json",
+    "docs/evidence/p6-budget.json",
+    "docs/P6.5.zh-CN.md",
+    "docs/P7.1.zh-CN.md",
+    "docs/P7.3.zh-CN.md",
+    "docs/evidence/p65-replay.json"
+  ],
+  "scripts": {
+    "format": "prettier --write \"{bin,p0,scripts,studio,test,review,panel,codex,dsh}/**/*.mjs\" \"src/**/*.ts\" \"{studio,panel}/*.css\" \"panel/*.html\" package.json",
+    "format:check": "prettier --check \"{bin,p0,scripts,studio,test,review,panel,codex,dsh}/**/*.mjs\" \"src/**/*.ts\" \"{studio,panel}/*.css\" \"panel/*.html\" package.json",
+    "build": "tsc -p tsconfig.json && node scripts/studio.mjs",
+    "demo": "npm run build && node bin/agent-rolecast.mjs demo",
+    "test:studio": "npm run build && node scripts/test-studio.mjs",
+    "test": "npm run build && node --test test/*.test.mjs",
+    "p0": "npm run build && node p0/run.mjs",
+    "p0:codex": "npm run build && node p0/run.mjs codex",
+    "p0:dsh": "npm run build && node p0/run.mjs dsh",
+    "prepack": "npm run build",
+    "panel": "node bin/agent-rolecast.mjs panel --open",
+    "test:panel": "npm run build && node scripts/test-panel.mjs",
+    "panel:codex": "node bin/agent-rolecast.mjs panel --codex --open",
+    "test:codex": "npm run build && node scripts/test-codex.mjs",
+    "panel:dsh": "node bin/agent-rolecast.mjs panel --dsh --models deepseek-flash --open",
+    "test:dsh": "npm run build && node scripts/test-dsh.mjs && node scripts/test-dsh-web.mjs",
+    "doctor": "node bin/agent-rolecast.mjs doctor",
+    "test:p73": "npm run build && node --test test/p72.test.mjs test/p73.test.mjs && node scripts/test-p73-panel.mjs",
+    "test:p73:hosts": "npm run build && node scripts/test-p73-hosts.mjs",
+    "test:p73:upgrade": "npm run build && node scripts/test-p73-upgrade.mjs",
+    "test:p71": "npm run build && node --test test/handoff-scope.test.mjs test/reservation.test.mjs && node scripts/test-p71-panel.mjs",
+    "test:p71:hosts": "npm run build && node scripts/test-p71-hosts.mjs",
+    "test:p71:upgrade": "npm run build && node scripts/test-p71-upgrade.mjs",
+    "test:p65": "npm run build && node --test test/p65.test.mjs && node scripts/replay-p65.mjs && node scripts/test-p65-panel.mjs",
+    "test:p65:hosts": "npm run build && node scripts/test-p65-hosts.mjs",
+    "test:p6:hosts": "npm run build && node scripts/test-p6-hosts.mjs",
+    "test:p6": "npm run build && node --test test/p6.test.mjs && node scripts/replay-p6.mjs && node scripts/test-p6-panel.mjs",
+    "test:budget": "npm run build && node scripts/test-budget.mjs && node scripts/test-budget-panel.mjs",
+    "test:preview": "npm run build && node scripts/test-install.mjs && node scripts/test-dsh-web.mjs --installed && node scripts/test-dsh-web.mjs --installed --beat"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12",
+    "playwright-core": "1.56.1",
+    "prettier": "3.6.2",
+    "typescript": "5.9.3"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./dsh/cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web"
+    }
+  }
+}

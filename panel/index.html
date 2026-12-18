@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Rolecast · 分工确认</title>
+    <link rel="stylesheet" href="/panel.css" />
+    <script type="module" src="/panel.mjs"></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap row spread">
+        <div class="row brand">
+          <svg viewBox="0 0 36 36" width="34" height="34" aria-hidden="true">
+            <rect width="36" height="36" rx="10" fill="#155943" />
+            <path
+              d="M10 10h7a5 5 0 0 1 5 5v6m-12-11v16m0-8h7l8 8"
+              fill="none"
+              stroke="#eafff5"
+              stroke-width="2.3"
+              stroke-linecap="round"
+            />
+            <circle cx="10" cy="10" r="3.5" fill="#c1ed8e" />
+            <circle cx="25" cy="26" r="3.5" fill="#c1ed8e" /></svg
+          >Rolecast <span class="product">分工确认</span>
+        </div>
+        <div class="row"><span id="mode" class="badge good">连接中</span><span id="path"></span></div>
+      </div>
+    </header>
+    <main id="main" class="wrap"><section class="empty">正在连接本地账本…</section></main>
+    <dialog id="sheet" aria-labelledby="sheet-title"></dialog>
+    <div id="notice" role="status" hidden></div>
+  </body>
+</html>

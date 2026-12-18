@@ -1,0 +1,143 @@
+# agent-rolecast
+
+给工程师、文档编辑、运营和发布负责人分配任务，逐项推荐模型和思考档位，说明当前入口在哪一步有机会阻止偏差。独立本地工具，无需安装 agent-beat。
+
+## 快速试用
+
+需要 Node.js 24 或更新版本。Windows 用户可以从 [GitHub 预览版](https://github.com/DrizzleGig/agent-rolecast/releases/tag/v0.0.1-p7.3) 下载 `agent-rolecast-0.0.1-p7.3-win.zip`，完整解压后双击 `Rolecast.cmd`。也可以在空目录运行以下命令。
+
+```powershell
+npm install agent-rolecast@0.0.1-p7.3
+npx agent-rolecast panel --open
+```
+
+默认面板使用本地模拟。选择真实 Codex 或 DSH 入口后，批准并启动任务可能消耗账户额度。升级前请备份账本，关闭旧面板，先按原运行号核对未决任务。详见[升级说明](./docs/P7.3.zh-CN.md)。
+
+## 功能
+
+**0.0.1-p7.3 · 分工确认与入口恢复**　双击 [Rolecast.cmd](./Rolecast.cmd) 可离线体验。建议先打开五项示例，把推荐倾向切换到“优先节费”，只在 T4 采用推荐并预览。也可导入[分工核对示例](./examples/decisions.json)。详见 [P7.2 与 P7.3 使用和升级说明](./docs/P7.3.zh-CN.md)。
+
+- 对照默认使用当前分工。逐项采纳保留全局偏好，重新核对受影响的下游和合计预算。保存对照、保存变更、确认和启动各自独立。
+- 确认前查看实际权限、预装材料、费用和等待。需要运行回归时，可改成提交测试草稿或安排验收人独立实测。证据审阅可启用严格分段。
+- 入口绑定变化后保留原账本。待相关运行都有明确终态后，在原方案选择待办重建草稿，重新提交上游摘要并核对独立预算。
+
+**P7.0 与 P7.1 · 接收权限与预算预留**　双击 [Rolecast.cmd](./Rolecast.cmd) 进入本地模拟，导入 [交接范围示例](./examples/handoff-scope.json)。详见 [P7.0 与 P7.1 使用及升级说明](./docs/P7.1.zh-CN.md)。
+
+- 路径重叠只安排等待。打开“上下文与交接”，从明确依赖的任务中勾选允许接收的成果。可以全部取消，保留等待和验收。接收范围变化后需要重审。
+- 预计用量和放行预留分别显示。少于 3 份可比验收时沿用本次材料的规划估算。自动预留至少覆盖规划上沿，手填值偏低时提醒核对。实际用量仍可能超出预留。
+- 已有方案保留原记录。旧许可存在隐式交接或预留不足时先停止，按页面提示重新核对。可能已发的尝试继续按原号对账。
+
+**P6.4 与 P6.5 · 故障诊断、分级实现、线程复用与计时**　导入 [故障与实现示例](./examples/engineering.json) 或 [交接示例](./examples/handoff.json)。见 [P6.4 与 P6.5 使用指南和回放报告](./docs/P6.5.zh-CN.md) 及 [30 轮数据](./docs/evidence/p65-replay.json)。
+
+- 对尚未执行的工程任务选“拆为诊断和实现”。故障诊断需人工验收才能继续实现。代码向量可核对中断、重复、零增量、负数、乱序、跨 ID 与顺序。可要求另附独立测试记录。退回后先看原因和新增预算，模型变更或再次启动需要重新确认。
+- 默认独立交接。已验收摘要可按行选取，两种宿主都支持。仅在 Codex 符合条件时，可先确认保留首轮，再批准沿用一次。继承的上下文可能计费。DSH 继续使用独立会话逐次检查。
+- “人工时间”支持按任务记录操作、返工、验收和补录。使用统计分开列出模型等待、再次派遣和交接字节。计时默认关闭。
+
+**方案对照、交付检查和费用时间推荐**　打开本地面板，导入 [三步示例](./examples/p6.json)，选择“对比分工方案”。为每项选人设、模型与档位，比较推荐相对自己的预计费用和历史等待。先保存对照，随后可单独预览应用。保存对照不启动任务。见 [P6 操作指南与离线回归](./docs/P6.zh-CN.md) 和 [30 轮核验数据](./docs/evidence/p6-replay.json)。
+
+- 在工作室的人设卡或任务中展开“本地交付规范”。粘贴样例即可试验。硬性规则失败时阻止验收，原稿和消耗保留。不会自动修稿、发布或重新发起请求。
+- 选择平衡、优先速度、优先节费或优先质量。速度偏好不会开启 Fast。需要计价时请在预算中填入自己的适用费率。没有可靠样本时等待合计显示未知。
+- 持有原始实验归档时可从源码运行 `npm run test:p6` 复验。30 轮旧实验用于核对代码行为，未计入用户的个人历史。
+
+**预算与使用统计**　运行 `npm run doctor` 检查本机安装。打开分工面板，选择“设置预算与费率”，先看各项估算、过往验收、可用次数和暂停原因，再核对所选任务。验收后在“使用统计”对照批准时的估算和实际回报。详见 [P5 操作、计量与验收说明](./docs/P5.zh-CN.md) 和 [本地联调记录](./docs/evidence/p5-budget.json)。
+
+- Codex 和 DSH 均可硬限本方案的模型任务启动次数。仅受管 DSH 可限制首次、工具续步与重试的合计请求数。
+- Token 和金额可选“提示并继续”或“暂停新调用”。超线可能发生在单次请求内。费用按自己填写的费率估算，套餐、积分、API 币种分开核算。
+- 同类历史只产生可选建议。换模型、改档或改动生效的预算后，需要重新确认受影响的任务。已验收的结果与原价记录保留。
+
+**真实 DSH 子任务**　构建后双击 [Rolecast-DSH.cmd](./Rolecast-DSH.cmd)，或运行 `npm run panel:dsh`。独立配置仅允许 Flash。先导入或新建任务，核对人设、模型、档位、材料和请求上限，再决定是否启动。可选的 DSH Web 右侧栏只收草稿和显示进度。详见 [P4 使用指南和故障实验](./docs/P4.zh-CN.md)。
+
+| 受管入口 | 首次请求 | 工具续步与自动重试 |
+| --- | --- | --- |
+| DSH 0.3.0-rc.3 独立 spawn | 准备、流调用和 DeepSeek Messages 出站前核对 | 逐次重新核对。每项默认最多放行 4 次，默认不自动重试 |
+| Codex 独立工作线程 | 核对线程回执与工作轮提交参数 | 普通登录入口无法在每次出站前强制核对。发现重路由后请求中断 |
+
+[DSH 账号短测](./docs/evidence/p4-live.json)只放行一次 Flash / low，收到 OK。响应声明 Flash，服务端实际思考档位未知。[故障测试](./docs/evidence/p4-dsh.json)使用真实 DSH 与本机接收端。已放行但没有可靠回执的任务只对账，不自动重发。
+
+**真实 Codex 工作线程**　Windows 构建后双击 [Rolecast-Codex.cmd](./Rolecast-Codex.cmd)，或使用 `npm run panel:codex`。本机已有 ChatGPT 登录时可发现 Codex 目录。批准并启动后可能消耗账号额度。使用 [P3 使用指南](./docs/P3.zh-CN.md) 了解能力、安装可选的 Skill、MCP 和钩子，或查看 [本机一次真实短测](./docs/evidence/p3-live.json)。
+
+- 受管线程逐项核对原生模型、思考档位、入口与速度。默认不同意自动换模，不沿用主线程。服务端未提供的执行证据始终标为未知。
+- 默认只发送明确确认的分工、文件材料和前序摘要。显式选择沿用时会继承首轮上下文。工作线程不使用终端，不直接改项目文件。可验收并另存代码、测试和文档草稿。清单核验在本地完成，不自动发布。
+- 模拟许可与真实许可独立。重复导入同一份真实草稿会回到原计划。切换到另一个宿主时，用同一份任务草稿重新映射并单独确认。
+
+**P2 本地模拟入口**　用独立面板核对每项分工，改选后只重审受影响的任务及下游。中断后优先找回原回执。P2 只运行本地模拟，不连接 Codex、DSH 或模型服务，不执行清单、发布操作或付费请求。
+
+## 先体验确认和恢复
+
+Windows 可在构建后双击 [Rolecast.cmd](./Rolecast.cmd)，也可运行 `npm run panel`。打开的是本机一次性配对链接，请勿分享。使用其他项目时，在终端运行 `node bin/agent-rolecast.mjs panel --open --project "项目路径"`。
+
+1. 选择 Codex 或 DSH，打开示例分工，或导入离线工作室的 `rolecast-draft.json`。
+2. 点“全选可确认项 → 核对所选分工 → 仅确认”。把 T3 的档位从 low 调到 medium，查看 T3、T5 失去许可的原因。T1、T2、T4 保留原许可。DSH 示例可改为 high。
+3. 选择“收到结果后漏记账”，启动 T1。关闭面板和服务后重新打开，点“仅对账”找回原结果。验收后 T2 才能启动。
+4. 打开“确认历史”和“运行与用量”，查看批准的组合、实际模拟回执和用量。一次派遣可能包含多次请求。详见 [P2 操作与恢复说明](./docs/P2.zh-CN.md)。
+
+**离线人设工作室**　打开 [离线分工页](./dist/studio.html) 即可体验。从源码构建后也可打开 `dist/studio.html`。页面无需服务、账号或 API 密钥。浏览器中的人设副本随本次草稿保存，关闭前请导出。需要长期复用与版本历史时使用 CLI。
+
+## 两分钟看懂推荐
+
+1. 选择示例中的 T3，查看为何整理已验证的 README 优先试用 Sol Low。点击“设置人设”，把 Codex 档位锁定为 High，DSH 锁定为 Low，保存并分配给 T3。
+2. 在任务详情中把 Codex 改选为 Low。冲突时该行不再有推荐路线，依赖它的核包任务等待。把本项恢复为自动推荐，再切换到 DSH 看同一角色的另一套设置。
+3. 将最低要求改为“每次出站前强制核对”。P0 没有验证任何生产入口具备这项能力，两个宿主都不会排入相应智能体候选。
+4. “导出草稿”保存可继续编辑的输入。“导出分工”保存当前宿主的推荐、理由、限制和证据引用。两份文件都不能作为用户批准。
+
+## 命令行
+
+使用 Node.js 24 或更高版本，以下命令在源码目录运行。
+
+```powershell
+npm ci --ignore-scripts
+npm run build
+npm run panel
+# 关闭面板服务后，以下命令可单独使用
+node bin/agent-rolecast.mjs demo
+node bin/agent-rolecast.mjs recommend "把已验证的命令整理成 README" --role editor
+node bin/agent-rolecast.mjs plan examples/plugin.json --host both --json
+node bin/agent-rolecast.mjs role create personal/doc --from editor --name "安装编辑" --save
+node bin/agent-rolecast.mjs role edit personal/doc@1 --host codex --lock-effort high --save
+node bin/agent-rolecast.mjs role history personal/doc
+node bin/agent-rolecast.mjs plan examples/p6.json --host both
+node bin/agent-rolecast.mjs role create personal/community --from outreach --delivery examples/notice-rule.json
+# 检查自己准备的三行文本
+node bin/agent-rolecast.mjs verify-delivery examples/notice-rule.json 公告.txt
+```
+
+[人设与规划指南](./docs/P1.zh-CN.md)包含导入格式、任务字段、目录收窄、独立锁定、冲突处理和包使用说明。另有 [同一目标的两套安排](./examples/plugin.json)、[材料冲突](./examples/reading-group.json)、[锁定冲突](./examples/conflict.json) 和 [可导入的人设卡](./examples/editor.md)。
+
+## 保障边界
+
+P1 根据固定版本的本机实验证据与离线模型目录生成建议。当前账号的模型、价格和钩子状态均未在线探测。默认不自动推荐 Max，不替换用户锁定的模型或档位。P1 不启动智能体、不执行脚本、不更改宿主配置，也不会代表用户批准分工或对外发布。
+
+[双宿主实验报告](./docs/P0.zh-CN.md)记录授权前检查与执行后证据的区别。[Codex 现场记录](./docs/evidence/p0-codex.json)和 [DSH 现场记录](./docs/evidence/p0-dsh.json)保留在源码仓库。P0 的 `check` 命令和根包 API 保持可用。
+
+## 本地验证
+
+```powershell
+npm test
+npm run format:check
+npm run test:studio
+npm run test:panel
+npm run test:p6
+npm run test:p65
+npm run test:p71
+npm run test:p73
+# 分别需要 .p65 和 .p71 下的冻结旧预览包
+npm run test:p71:upgrade
+npm run test:p73:upgrade
+# 已安装两个宿主时验证本机回环收件和验收
+npm run test:p6:hosts
+npm run test:p65:hosts
+npm run test:p71:hosts
+npm run test:p73:hosts
+# 需已安装受测版本的 Codex，只访问本地测试接收端
+npm run test:codex
+# 需已安装受测版本的 DSH 与 Chrome，也只访问本地模型接收端
+npm run test:dsh
+npm run test:budget
+# 再验证本地装卸与联用，需 .p6 下的 0.0.1-p6.0 预览包和相邻的 agent-beat 源码
+npm run test:preview
+npm pack --dry-run
+```
+
+浏览器测试默认用本机 Chrome，可用 `BROWSER_BIN` 指定 Chromium 可执行文件。另可按 [P0 复现说明](./docs/P0.zh-CN.md#五复现与审计)运行 `npm run p0` 等实验。它们使用真实宿主进程与本地模拟服务，Codex 正向实验在隔离目录使用单次钩子信任参数。请勿将实验选项复制到日常会话。
+
+公开包和源码不含原始实验归档或真实账户配置。缺少归档时 `npm test` 跳过对应的原文回放，`test:p6` 和 `test:p65` 的专项回放需要另备归档。当前许可为 `UNLICENSED`。

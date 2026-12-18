@@ -1,0 +1,28 @@
+{
+  "goal": "准备读书会通知与报名说明",
+  "tasks": [
+    {
+      "id": "A",
+      "title": "核实读书会名额，海报和报名表不一致",
+      "kind": "outreach",
+      "conflicts": [
+        "海报写 30 人，表单写 20 人，请负责人指定权威来源"
+      ]
+    },
+    {
+      "id": "B",
+      "title": "根据已确认的地点和时间撰写交通提示",
+      "kind": "outreach",
+      "judgment": "fixed"
+    },
+    {
+      "id": "C",
+      "title": "整理报名说明",
+      "kind": "document",
+      "dependsOn": [
+        "A",
+        "B"
+      ]
+    }
+  ]
+}

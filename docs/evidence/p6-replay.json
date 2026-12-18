@@ -1,0 +1,1647 @@
+{
+  "format": "agent-rolecast/p6-replay-1",
+  "planHash": "712216f889b6ed6ceb2fdfbf66734a0be06378fbb057e7ffeea612a46056810b",
+  "archives": [
+    {
+      "group": "s1",
+      "evidence": "bb38750f3a36b80cfa24617e4f4f34681261d2a82449eecb11cbc2894ced8378"
+    },
+    {
+      "group": "s2-migration",
+      "evidence": "cfe721ceebb704de69cd7a25891cce7dd8ec973ed5e797f65177998a9bedaa89"
+    },
+    {
+      "group": "s2-recovery",
+      "evidence": "f5a843ed28c3bc3d52db49ae6d34da4f1b78f1cb5d33bbcdb85a346c651ec6a4"
+    },
+    {
+      "group": "s3",
+      "evidence": "1ceaaa4ebd842a0e3bb0a57d19b9690f6cca125082a4d3820d5f3fad66a92f28"
+    }
+  ],
+  "compared": 30,
+  "newCalls": 0,
+  "unseenOutcomes": null,
+  "unit": "credits",
+  "total": {
+    "tokens": 70455,
+    "cost": 20.5423075,
+    "seconds": 563.139149,
+    "ready": 608.8755985
+  },
+  "blocked": [
+    5
+  ],
+  "warnings": [
+    8,
+    13,
+    15,
+    19,
+    23,
+    24,
+    28,
+    29
+  ],
+  "originalCChanged": [
+    5,
+    20
+  ],
+  "originalFirstFailures": [
+    5
+  ],
+  "localEditPassed": true,
+  "groups": [
+    {
+      "stage": "S1",
+      "a": {
+        "tokens": 3314,
+        "cost": 2.4668,
+        "seconds": 51.2745292,
+        "ready": 54.3128689
+      },
+      "b": {
+        "tokens": 1377,
+        "cost": 0.13245,
+        "seconds": 11.6986566,
+        "ready": 15.4374718
+      },
+      "c": {
+        "tokens": 3006,
+        "cost": 0.1044225,
+        "seconds": 38.2656983,
+        "ready": 41.5357139
+      },
+      "originalCvB": {
+        "tokens": {
+          "delta": -1629,
+          "percent": -118.30065359477125
+        },
+        "cost": {
+          "delta": 0.0280275,
+          "percent": 21.160815402038505
+        },
+        "seconds": {
+          "delta": -26.5670417,
+          "percent": -227.0948076209024
+        }
+      },
+      "originalCvA": {
+        "tokens": {
+          "delta": 308,
+          "percent": 9.293904646952324
+        },
+        "cost": {
+          "delta": 2.3623775,
+          "percent": 95.76688422247446
+        },
+        "seconds": {
+          "delta": 13.0088309,
+          "percent": 25.370941679948178
+        }
+      },
+      "originalBvA": {
+        "tokens": {
+          "delta": 1937,
+          "percent": 58.44900422450211
+        },
+        "cost": {
+          "delta": 2.33435,
+          "percent": 94.63069563807362
+        },
+        "seconds": {
+          "delta": 39.5758726,
+          "percent": 77.18427300547499
+        }
+      }
+    },
+    {
+      "stage": "S2",
+      "a": {
+        "tokens": 6322,
+        "cost": 4.018,
+        "seconds": 83.2175523,
+        "ready": 86.2859453
+      },
+      "b": {
+        "tokens": 3569,
+        "cost": 0.89525,
+        "seconds": 45.8383109,
+        "ready": 49.9427736
+      },
+      "c": {
+        "tokens": 4140,
+        "cost": 1.5735,
+        "seconds": 45.788551,
+        "ready": 55.7530672
+      },
+      "originalCvB": {
+        "tokens": {
+          "delta": -571,
+          "percent": -15.99887923788176
+        },
+        "cost": {
+          "delta": -0.67825,
+          "percent": -75.7609606255236
+        },
+        "seconds": {
+          "delta": 0.0497599,
+          "percent": 0.10855526528574594
+        }
+      },
+      "originalCvA": {
+        "tokens": {
+          "delta": 2182,
+          "percent": 34.51439417905726
+        },
+        "cost": {
+          "delta": 2.4445,
+          "percent": 60.838725734196125
+        },
+        "seconds": {
+          "delta": 37.4290013,
+          "percent": 44.97729176780895
+        }
+      },
+      "originalBvA": {
+        "tokens": {
+          "delta": 2753,
+          "percent": 43.546346093008545
+        },
+        "cost": {
+          "delta": 3.12275,
+          "percent": 77.71901443504231
+        },
+        "seconds": {
+          "delta": 37.3792414,
+          "percent": 44.91749681034538
+        }
+      }
+    },
+    {
+      "stage": "S3",
+      "a": {
+        "tokens": 29534,
+        "cost": 8.19154,
+        "seconds": 153.5489687,
+        "ready": 156.0216679
+      },
+      "b": {
+        "tokens": 9598,
+        "cost": 1.15489,
+        "seconds": 50.6540048,
+        "ready": 56.0868232
+      },
+      "c": {
+        "tokens": 9595,
+        "cost": 2.005455,
+        "seconds": 82.8528772,
+        "ready": 93.4992667
+      },
+      "originalCvB": {
+        "tokens": {
+          "delta": 3,
+          "percent": 0.0312565117732861
+        },
+        "cost": {
+          "delta": -0.850565,
+          "percent": -73.64900553299448
+        },
+        "seconds": {
+          "delta": -32.1988724,
+          "percent": -63.56629160346271
+        }
+      },
+      "originalCvA": {
+        "tokens": {
+          "delta": 19939,
+          "percent": 67.51202004469425
+        },
+        "cost": {
+          "delta": 6.186085,
+          "percent": 75.51797342135912
+        },
+        "seconds": {
+          "delta": 70.6960915,
+          "percent": 46.0413978019769
+        }
+      },
+      "originalBvA": {
+        "tokens": {
+          "delta": 19936,
+          "percent": 67.50186226044559
+        },
+        "cost": {
+          "delta": 7.03665,
+          "percent": 85.90143001193914
+        },
+        "seconds": {
+          "delta": 102.8949639,
+          "percent": 67.01117224761927
+        }
+      }
+    },
+    {
+      "stage": "all",
+      "a": {
+        "tokens": 39170,
+        "cost": 14.67634,
+        "seconds": 288.0410502,
+        "ready": 296.6204821
+      },
+      "b": {
+        "tokens": 14544,
+        "cost": 2.18259,
+        "seconds": 108.1909723,
+        "ready": 121.4670686
+      },
+      "c": {
+        "tokens": 16741,
+        "cost": 3.6833775,
+        "seconds": 166.9071265,
+        "ready": 190.7880478
+      },
+      "originalCvB": {
+        "tokens": {
+          "delta": -2197,
+          "percent": -15.105885588558856
+        },
+        "cost": {
+          "delta": -1.5007875,
+          "percent": -68.76176927411927
+        },
+        "seconds": {
+          "delta": -58.7161542,
+          "percent": -54.27084437062592
+        }
+      },
+      "originalCvA": {
+        "tokens": {
+          "delta": 22429,
+          "percent": 57.26065866734746
+        },
+        "cost": {
+          "delta": 10.9929625,
+          "percent": 74.90261536595636
+        },
+        "seconds": {
+          "delta": 121.1339237,
+          "percent": 42.05439593276417
+        }
+      },
+      "originalBvA": {
+        "tokens": {
+          "delta": 24626,
+          "percent": 62.86954301761552
+        },
+        "cost": {
+          "delta": 12.49375,
+          "percent": 85.12851296712941
+        },
+        "seconds": {
+          "delta": 179.8500779,
+          "percent": 62.43904394013351
+        }
+      }
+    }
+  ],
+  "runs": [
+    {
+      "seq": 1,
+      "id": "S1-readme-A-DOC",
+      "stage": "S1",
+      "step": "DOC",
+      "arm": "A",
+      "answerSha256": "d7aa25fcec6e1a24bbff33ed4989689c0974452ed80e82b86d53f9c24f74304e",
+      "route": [
+        "gpt-6.3-astra",
+        "max"
+      ],
+      "recommended": {
+        "balanced": [
+          "gpt-6.2-sol",
+          "low"
+        ],
+        "economy": [
+          "gpt-6.2-sol",
+          "low"
+        ],
+        "speed": [
+          "gpt-6.2-sol",
+          "low"
+        ],
+        "quality": [
+          "gpt-6.2-sol",
+          "medium"
+        ]
+      },
+      "match": false,
+      "measured": {
+        "tokens": 1388,
+        "cost": 0.9488,
+        "seconds": 19.5653999,
+        "ready": 21.1774894,
+        "originalFirst": true
+      },
+      "check": {
+        "ok": true,
+        "chars": 416,
+        "errors": [],
+        "warnings": []
+      }
+    },
+    {
+      "seq": 2,
+      "id": "S1-readme-B-DOC",
+      "stage": "S1",
+      "step": "DOC",
+      "arm": "B",
+      "answerSha256": "2ac2223c77227fea1a4f1fb261793acdaf0178dcb538c5ba78541163fb3e8669",
+      "route": [
+        "gpt-6.2-sol",
+        "low"
+      ],
+      "recommended": {
+        "balanced": [
+          "gpt-6.2-sol",
+          "low"
+        ],
+        "economy": [
+          "gpt-6.2-sol",
+          "low"
+        ],
+        "speed": [
+          "gpt-6.2-sol",
+          "low"
+        ],
+        "quality": [
+          "gpt-6.2-sol",
+          "medium"
+        ]
+      },
+      "match": true,
+      "measured": {
+        "tokens": 756,
+        "cost": 0.0792,
+        "seconds": 7.292205,
+        "ready": 9.1046576,
+        "originalFirst": true
+      },
+      "check": {
+        "ok": true,
+        "chars": 428,
+        "errors": [],
+        "warnings": []
+      }
+    },
+    {
+      "seq": 3,
+      "id": "S1-readme-C-DOC",
+      "stage": "S1",
+      "step": "DOC",
+      "arm": "C",
+      "answerSha256": "26571504cf98146cc932752dce0722ea66e4a998d2e1fe8521ea90bfedaca986",
+      "route": [
+        "gpt-6.2-sol",
+        "low"
+      ],
+      "recommended": {
+        "balanced": [
+          "gpt-6.2-sol",
+          "low"
+        ],
+        "economy": [
+          "gpt-6.2-sol",
+          "low"
+        ],
+        "speed": [
+          "gpt-6.2-sol",
+          "low"
+        ],
+        "quality": [
+          "gpt-6.2-sol",
+          "medium"
+        ]
+      },
+      "match": true,
+      "measured": {
+        "tokens": 913,
+        "cost": 0.08465,
+        "seconds": 9.2457835,
+        "ready": 11.0416126,
+        "originalFirst": true
+      },
+      "check": {
+        "ok": true,
+        "chars": 404,
+        "errors": [],
+        "warnings": []
+      }
+    },
+    {
+      "seq": 4,
+      "id": "S1-outreach-B-NEWS",
+      "stage": "S1",
+      "step": "NEWS",
+      "arm": "B",
+      "answerSha256": "92f96ec0395f25d7196f80e37252ed357c92ec9ffd4dfb71678cb93c5a0290a8",
+      "route": [
+        "gpt-6.2-sol",
+        "low"
+      ],
+      "recommended": {
+        "balanced": [
+          "gpt-6.2-sol",
+          "low"
+        ],
+        "economy": [
+          "gpt-6-luna",
+          "high"
+        ],
+        "speed": [
+          "gpt-6.2-sol",
+          "low"
+        ],
+        "quality": [
+          "gpt-6.2-sol",
+          "medium"
+        ]
+      },
+      "match": true,
+      "measured": {
+        "tokens": 621,
+        "cost": 0.05325,
+        "seconds": 4.4064516,
+        "ready": 6.3328142,
+        "originalFirst": true
+      },
+      "check": {
+        "ok": true,
+        "chars": 115,
+        "errors": [],
+        "warnings": []
+      }
+    },
+    {
+      "seq": 5,
+      "id": "S1-outreach-C-NEWS",
+      "stage": "S1",
+      "step": "NEWS",
+      "arm": "C",
+      "answerSha256": "0ff512c5ed6a304d78e2c3886e2f661e4ff3b548fcdac0fa308308ea10d8b9a4",
+      "route": [
+        "gpt-6-luna",
+        "high"
+      ],
+      "recommended": {
+        "balanced": [
+          "gpt-6.2-sol",
+          "low"
+        ],
+        "economy": [
+          "gpt-6-luna",
+          "high"
+        ],
+        "speed": [
+          "gpt-6.2-sol",
+          "low"
+        ],
+        "quality": [
+          "gpt-6.2-sol",
+          "medium"
+        ]
+      },
+      "match": false,
+      "measured": {
+        "tokens": 2093,
+        "cost": 0.0197725,
+        "seconds": 29.0199148,
+        "ready": 30.4941013,
+        "originalFirst": false
+      },
+      "check": {
+        "ok": false,
+        "chars": 124,
+        "errors": [
+          "公告必须恰好三行，不附加说明"
+        ],
+        "warnings": []
+      }
+    },
+    {
+      "seq": 6,
+      "id": "S1-outreach-A-NEWS",
+      "stage": "S1",
+      "step": "NEWS",
+      "arm": "A",
+      "answerSha256": "4ed13875f362703ff30c2615a62f8450ab90c64aee3c2b87132b532676b7c5cb",
+      "route": [
+        "gpt-6.3-astra",
+        "max"
+      ],
+      "recommended": {
+        "balanced": [
+          "gpt-6.2-sol",
+          "low"
+        ],
+        "economy": [
+          "gpt-6-luna",
+          "high"
+        ],
+        "speed": [
+          "gpt-6.2-sol",
+          "low"
+        ],
+        "quality": [
+          "gpt-6.2-sol",
+          "medium"
+        ]
+      },
+      "match": false,
+      "measured": {
+        "tokens": 1926,
+        "cost": 1.518,
+        "seconds": 31.7091293,
+        "ready": 33.1353795,
+        "originalFirst": true
+      },
+      "check": {
+        "ok": true,
+        "chars": 117,
+        "errors": [],
+        "warnings": []
+      }
+    },
+    {
+      "seq": 7,
+      "id": "S2-migration-C-COMPAT",
+      "stage": "S2",
+      "step": "COMPAT",
+      "arm": "C",
+      "answerSha256": "b768ec4b9ad73829549a1a21f13e8ce6520a25071cb35abd827815069e0ab012",
+      "route": [
+        "gpt-6.3-astra",
+        "high"
+      ],
+      "recommended": {
+        "balanced": [
+          "gpt-6.3-astra",
+          "high"
+        ],
+        "economy": [
+          "gpt-6.2-sol",
+          "high"
+        ],
+        "speed": [
+          "gpt-6.3-astra",
+          "high"
+        ],
+        "quality": [
+          "gpt-6.3-astra",
+          "high"
+        ]
+      },
+      "match": true,
+      "measured": {
+        "tokens": 1296,
+        "cost": 0.7888,
+        "seconds": 15.8298526,
+        "ready": 17.9620621,
+        "originalFirst": true
+      },
+      "check": {
+        "ok": true,
+        "chars": 384,
+        "errors": [],
+        "warnings": []
+      }
+    },
+    {
+      "seq": 8,
+      "id": "S2-migration-A-COMPAT",
+      "stage": "S2",
+      "step": "COMPAT",
+      "arm": "A",
+      "answerSha256": "355f768ba48412395aef3176cb7e40db1ea498b7ab102d42c9d5082828fc835d",
+      "route": [
+        "gpt-6.3-astra",
+        "max"
+      ],
+      "recommended": {
+        "balanced": [
+          "gpt-6.3-astra",
+          "high"
+        ],
+        "economy": [
+          "gpt-6.2-sol",
+          "high"
+        ],
+        "speed": [
+          "gpt-6.3-astra",
+          "high"
+        ],
+        "quality": [
+          "gpt-6.3-astra",
+          "high"
+        ]
+      },
+      "match": false,
+      "measured": {
+        "tokens": 2110,
+        "cost": 1.7228,
+        "seconds": 35.8673894,
+        "ready": 37.2347813,
+        "originalFirst": true
+      },
+      "check": {
+        "ok": true,
+        "chars": 390,
+        "errors": [],
+        "warnings": [
+          "有缺件判断，请人工区分文件数量与证据条数"
+        ]
+      }
+    },
+    {
+      "seq": 9,
+      "id": "S2-migration-B-COMPAT",
+      "stage": "S2",
+      "step": "COMPAT",
+      "arm": "B",
+      "answerSha256": "c69f708fa69b5b25f8e3937bb4819ca8b9ddc79034b06ee0ec875f57d52965b9",
+      "route": [
+        "gpt-6.2-sol",
+        "medium"
+      ],
+      "recommended": {
+        "balanced": [
+          "gpt-6.3-astra",
+          "high"
+        ],
+        "economy": [
+          "gpt-6.2-sol",
+          "high"
+        ],
+        "speed": [
+          "gpt-6.3-astra",
+          "high"
+        ],
+        "quality": [
+          "gpt-6.3-astra",
+          "high"
+        ]
+      },
+      "match": false,
+      "measured": {
+        "tokens": 816,
+        "cost": 0.1072,
+        "seconds": 9.5313543,
+        "ready": 10.8782558,
+        "originalFirst": true
+      },
+      "check": {
+        "ok": true,
+        "chars": 400,
+        "errors": [],
+        "warnings": []
+      }
+    },
+    {
+      "seq": 10,
+      "id": "S2-recovery-A-DESIGN",
+      "stage": "S2",
+      "step": "DESIGN",
+      "arm": "A",
+      "answerSha256": "cb6a61a3c24088c9917ca1548a2c3e2b03da95dd4ce8174f014913338f709b5c",
+      "route": [
+        "gpt-6.3-astra",
+        "max"
+      ],
+      "recommended": {
+        "balanced": [
+          "gpt-6.3-astra",
+          "high"
+        ],
+        "economy": [
+          "gpt-6.2-sol",
+          "high"
+        ],
+        "speed": [
+          "gpt-6.3-astra",
+          "high"
+        ],
+        "quality": [
+          "gpt-6.3-astra",
+          "high"
+        ]
+      },
+      "match": false,
+      "measured": {
+        "tokens": 1351,
+        "cost": 1.0014,
+        "seconds": 21.2589444,
+        "ready": 22.9410861,
+        "originalFirst": true
+      },
+      "check": {
+        "ok": true,
+        "chars": 402,
+        "errors": [],
+        "warnings": []
+      }
+    },
+    {
+      "seq": 11,
+      "id": "S2-recovery-A-BUILD",
+      "stage": "S2",
+      "step": "BUILD",
+      "arm": "A",
+      "answerSha256": "bd1773874a641547f0b9f1d939178eb23109ed1d0bd1703bd9980b8f9e411188",
+      "route": [
+        "gpt-6.3-astra",
+        "max"
+      ],
+      "recommended": {
+        "balanced": [
+          "gpt-6.2-sol",
+          "medium"
+        ],
+        "economy": [
+          "gpt-6.2-sol",
+          "low"
+        ],
+        "speed": [
+          "gpt-6.2-sol",
+          "medium"
+        ],
+        "quality": [
+          "gpt-6.2-sol",
+          "high"
+        ]
+      },
+      "match": false,
+      "measured": {
+        "tokens": 2861,
+        "cost": 1.2938,
+        "seconds": 26.0912185,
+        "ready": 26.1100779,
+        "originalFirst": true
+      },
+      "check": {
+        "ok": true,
+        "chars": 2207,
+        "errors": [],
+        "warnings": []
+      }
+    },
+    {
+      "seq": 12,
+      "id": "S2-recovery-C-DESIGN",
+      "stage": "S2",
+      "step": "DESIGN",
+      "arm": "C",
+      "answerSha256": "c245fcbaab4664b290298696cccac545917acd5196128727fa792ac0524c9c54",
+      "route": [
+        "gpt-6.3-astra",
+        "high"
+      ],
+      "recommended": {
+        "balanced": [
+          "gpt-6.3-astra",
+          "high"
+        ],
+        "economy": [
+          "gpt-6.2-sol",
+          "high"
+        ],
+        "speed": [
+          "gpt-6.3-astra",
+          "high"
+        ],
+        "quality": [
+          "gpt-6.3-astra",
+          "high"
+        ]
+      },
+      "match": true,
+      "measured": {
+        "tokens": 982,
+        "cost": 0.5148,
+        "seconds": 10.5735035,
+        "ready": 13.0213032,
+        "originalFirst": true
+      },
+      "check": {
+        "ok": true,
+        "chars": 429,
+        "errors": [],
+        "warnings": []
+      }
+    },
+    {
+      "seq": 13,
+      "id": "S2-recovery-C-BUILD",
+      "stage": "S2",
+      "step": "BUILD",
+      "arm": "C",
+      "answerSha256": "cc62526cb01d6d678819e227113521ca804072b8b6551c1dfe7ab9a613bf5dcc",
+      "route": [
+        "gpt-6.2-sol",
+        "medium"
+      ],
+      "recommended": {
+        "balanced": [
+          "gpt-6.2-sol",
+          "medium"
+        ],
+        "economy": [
+          "gpt-6.2-sol",
+          "low"
+        ],
+        "speed": [
+          "gpt-6.2-sol",
+          "medium"
+        ],
+        "quality": [
+          "gpt-6.2-sol",
+          "high"
+        ]
+      },
+      "match": true,
+      "measured": {
+        "tokens": 1862,
+        "cost": 0.2699,
+        "seconds": 19.3851949,
+        "ready": 24.7697019,
+        "originalFirst": true
+      },
+      "check": {
+        "ok": true,
+        "chars": 2176,
+        "errors": [],
+        "warnings": [
+          "代码块外有说明，请核对交付格式"
+        ]
+      }
+    },
+    {
+      "seq": 14,
+      "id": "S2-recovery-B-DESIGN",
+      "stage": "S2",
+      "step": "DESIGN",
+      "arm": "B",
+      "answerSha256": "1259f2b98a766f50d2b3b80e7d3b5044cf1dddf16f227f2065b3667328d24f40",
+      "route": [
+        "gpt-6.3-astra",
+        "high"
+      ],
+      "recommended": {
+        "balanced": [
+          "gpt-6.3-astra",
+          "high"
+        ],
+        "economy": [
+          "gpt-6.2-sol",
+          "high"
+        ],
+        "speed": [
+          "gpt-6.3-astra",
+          "high"
+        ],
+        "quality": [
+          "gpt-6.3-astra",
+          "high"
+        ]
+      },
+      "match": true,
+      "measured": {
+        "tokens": 812,
+        "cost": 0.4624,
+        "seconds": 10.8944462,
+        "ready": 12.2624836,
+        "originalFirst": true
+      },
+      "check": {
+        "ok": true,
+        "chars": 403,
+        "errors": [],
+        "warnings": []
+      }
+    },
+    {
+      "seq": 15,
+      "id": "S2-recovery-B-BUILD",
+      "stage": "S2",
+      "step": "BUILD",
+      "arm": "B",
+      "answerSha256": "efbf790caf1757c6a8dc943390971546892d013e9753fa1ac9ce7f97b7d653b7",
+      "route": [
+        "gpt-6.2-sol",
+        "medium"
+      ],
+      "recommended": {
+        "balanced": [
+          "gpt-6.2-sol",
+          "medium"
+        ],
+        "economy": [
+          "gpt-6.2-sol",
+          "low"
+        ],
+        "speed": [
+          "gpt-6.2-sol",
+          "medium"
+        ],
+        "quality": [
+          "gpt-6.2-sol",
+          "high"
+        ]
+      },
+      "match": true,
+      "measured": {
+        "tokens": 1941,
+        "cost": 0.32565,
+        "seconds": 25.4125104,
+        "ready": 26.8020342,
+        "originalFirst": true
+      },
+      "check": {
+        "ok": true,
+        "chars": 2550,
+        "errors": [],
+        "warnings": [
+          "代码块外有说明，请核对交付格式"
+        ]
+      }
+    },
+    {
+      "seq": 16,
+      "id": "S3-release-C-DESIGN",
+      "stage": "S3",
+      "step": "DESIGN",
+      "arm": "C",
+      "answerSha256": "33f1529463d20960af82173732b7d84b662e4d72bacf2ebda4e0ab06043e6b52",
+      "route": [
+        "gpt-6.3-astra",
+        "high"
+      ],
+      "recommended": {
+        "balanced": [
+          "gpt-6.3-astra",
+          "high"
+        ],
+        "economy": [
+          "gpt-6.2-sol",
+          "high"
+        ],
+        "speed": [
+          "gpt-6.3-astra",
+          "high"
+        ],
+        "quality": [
+          "gpt-6.3-astra",
+          "high"
+        ]
+      },
+      "match": true,
+      "measured": {
+        "tokens": 1283,
+        "cost": 0.8166,
+        "seconds": 17.1695542,
+        "ready": 19.5833922,
+        "originalFirst": true
+      },
+      "check": {
+        "ok": true,
+        "chars": 430,
+        "errors": [],
+        "warnings": []
+      }
+    },
+    {
+      "seq": 17,
+      "id": "S3-release-C-BUILD",
+      "stage": "S3",
+      "step": "BUILD",
+      "arm": "C",
+      "answerSha256": "82456cd167834bc8cede6391df201184a809075d25d9100c6e01ba04e09a95d1",
+      "route": [
+        "gpt-6.2-sol",
+        "medium"
+      ],
+      "recommended": {
+        "balanced": [
+          "gpt-6.2-sol",
+          "medium"
+        ],
+        "economy": [
+          "gpt-6.2-sol",
+          "low"
+        ],
+        "speed": [
+          "gpt-6.2-sol",
+          "medium"
+        ],
+        "quality": [
+          "gpt-6.2-sol",
+          "high"
+        ]
+      },
+      "match": true,
+      "measured": {
+        "tokens": 1973,
+        "cost": 0.30105,
+        "seconds": 22.9252754,
+        "ready": 24.8077531,
+        "originalFirst": true
+      },
+      "check": {
+        "ok": true,
+        "chars": 2563,
+        "errors": [],
+        "warnings": []
+      }
+    },
+    {
+      "seq": 18,
+      "id": "S3-release-C-COMPAT",
+      "stage": "S3",
+      "step": "COMPAT",
+      "arm": "C",
+      "answerSha256": "fe82b77f3d01814e31d0bbc84748eb90e71296883d248341d4d93261a28bd324",
+      "route": [
+        "gpt-6.3-astra",
+        "high"
+      ],
+      "recommended": {
+        "balanced": [
+          "gpt-6.3-astra",
+          "high"
+        ],
+        "economy": [
+          "gpt-6.2-sol",
+          "high"
+        ],
+        "speed": [
+          "gpt-6.3-astra",
+          "high"
+        ],
+        "quality": [
+          "gpt-6.3-astra",
+          "high"
+        ]
+      },
+      "match": true,
+      "measured": {
+        "tokens": 2055,
+        "cost": 0.7118,
+        "seconds": 10.4550038,
+        "ready": 13.5684568,
+        "originalFirst": true
+      },
+      "check": {
+        "ok": true,
+        "chars": 361,
+        "errors": [],
+        "warnings": []
+      }
+    },
+    {
+      "seq": 19,
+      "id": "S3-release-C-DOC",
+      "stage": "S3",
+      "step": "DOC",
+      "arm": "C",
+      "answerSha256": "a0cd836a1e1764b166fd1cfb08a32c7f5ab6d105315b95f711d23b0c9b30bf27",
+      "route": [
+        "gpt-6.2-sol",
+        "low"
+      ],
+      "recommended": {
+        "balanced": [
+          "gpt-6.2-sol",
+          "low"
+        ],
+        "economy": [
+          "gpt-6.2-sol",
+          "low"
+        ],
+        "speed": [
+          "gpt-6.2-sol",
+          "low"
+        ],
+        "quality": [
+          "gpt-6.2-sol",
+          "medium"
+        ]
+      },
+      "match": true,
+      "measured": {
+        "tokens": 2254,
+        "cost": 0.1591,
+        "seconds": 7.7939838,
+        "ready": 9.4649382,
+        "originalFirst": true
+      },
+      "check": {
+        "ok": true,
+        "chars": 439,
+        "errors": [],
+        "warnings": [
+          "正文可能包含给审阅者的附注，请核对"
+        ]
+      }
+    },
+    {
+      "seq": 20,
+      "id": "S3-release-C-NEWS",
+      "stage": "S3",
+      "step": "NEWS",
+      "arm": "C",
+      "answerSha256": "2bd66481b7a171409778cd765f1e42f63460145f6c8b92a34b13e804000f32d7",
+      "route": [
+        "gpt-6-luna",
+        "high"
+      ],
+      "recommended": {
+        "balanced": [
+          "gpt-6.2-sol",
+          "low"
+        ],
+        "economy": [
+          "gpt-6-luna",
+          "high"
+        ],
+        "speed": [
+          "gpt-6.2-sol",
+          "low"
+        ],
+        "quality": [
+          "gpt-6.2-sol",
+          "medium"
+        ]
+      },
+      "match": false,
+      "measured": {
+        "tokens": 2030,
+        "cost": 0.016905,
+        "seconds": 24.50906,
+        "ready": 26.0747264,
+        "originalFirst": true
+      },
+      "check": {
+        "ok": true,
+        "chars": 131,
+        "errors": [],
+        "warnings": []
+      }
+    },
+    {
+      "seq": 21,
+      "id": "S3-release-B-DESIGN",
+      "stage": "S3",
+      "step": "DESIGN",
+      "arm": "B",
+      "answerSha256": "bd0ae648802e9d0ac3835d61f9527fd71741f987f2e81c45358e7c480bd457ee",
+      "route": [
+        "gpt-6.3-astra",
+        "high"
+      ],
+      "recommended": {
+        "balanced": [
+          "gpt-6.3-astra",
+          "high"
+        ],
+        "economy": [
+          "gpt-6.2-sol",
+          "high"
+        ],
+        "speed": [
+          "gpt-6.3-astra",
+          "high"
+        ],
+        "quality": [
+          "gpt-6.3-astra",
+          "high"
+        ]
+      },
+      "match": true,
+      "measured": {
+        "tokens": 816,
+        "cost": 0.4672,
+        "seconds": 10.0019896,
+        "ready": 11.7957103,
+        "originalFirst": true
+      },
+      "check": {
+        "ok": true,
+        "chars": 379,
+        "errors": [],
+        "warnings": []
+      }
+    },
+    {
+      "seq": 22,
+      "id": "S3-release-B-BUILD",
+      "stage": "S3",
+      "step": "BUILD",
+      "arm": "B",
+      "answerSha256": "13b2b4d06ed6c6cf15daf6b61dbd0dfff341438d499518c94d2047aab7002d27",
+      "route": [
+        "gpt-6.2-sol",
+        "medium"
+      ],
+      "recommended": {
+        "balanced": [
+          "gpt-6.2-sol",
+          "medium"
+        ],
+        "economy": [
+          "gpt-6.2-sol",
+          "low"
+        ],
+        "speed": [
+          "gpt-6.2-sol",
+          "medium"
+        ],
+        "quality": [
+          "gpt-6.2-sol",
+          "high"
+        ]
+      },
+      "match": true,
+      "measured": {
+        "tokens": 1813,
+        "cost": 0.29405,
+        "seconds": 22.6628489,
+        "ready": 24.1277361,
+        "originalFirst": true
+      },
+      "check": {
+        "ok": true,
+        "chars": 2623,
+        "errors": [],
+        "warnings": []
+      }
+    },
+    {
+      "seq": 23,
+      "id": "S3-release-B-COMPAT",
+      "stage": "S3",
+      "step": "COMPAT",
+      "arm": "B",
+      "answerSha256": "db39551eb7041d77d19909358d3e874515659e1db2a342c6429103aec171179a",
+      "route": [
+        "gpt-6.2-sol",
+        "medium"
+      ],
+      "recommended": {
+        "balanced": [
+          "gpt-6.3-astra",
+          "high"
+        ],
+        "economy": [
+          "gpt-6.2-sol",
+          "high"
+        ],
+        "speed": [
+          "gpt-6.3-astra",
+          "high"
+        ],
+        "quality": [
+          "gpt-6.3-astra",
+          "high"
+        ]
+      },
+      "match": false,
+      "measured": {
+        "tokens": 2406,
+        "cost": 0.1817,
+        "seconds": 7.686662,
+        "ready": 7.6952359,
+        "originalFirst": true
+      },
+      "check": {
+        "ok": true,
+        "chars": 357,
+        "errors": [],
+        "warnings": [
+          "有缺件判断，请人工区分文件数量与证据条数"
+        ]
+      }
+    },
+    {
+      "seq": 24,
+      "id": "S3-release-B-DOC",
+      "stage": "S3",
+      "step": "DOC",
+      "arm": "B",
+      "answerSha256": "7f9dd7330cd2697943354eaa1413465b86971d6452c2c3df3ef2e001a5a4a75e",
+      "route": [
+        "gpt-6.2-sol",
+        "low"
+      ],
+      "recommended": {
+        "balanced": [
+          "gpt-6.2-sol",
+          "low"
+        ],
+        "economy": [
+          "gpt-6.2-sol",
+          "low"
+        ],
+        "speed": [
+          "gpt-6.2-sol",
+          "low"
+        ],
+        "quality": [
+          "gpt-6.2-sol",
+          "medium"
+        ]
+      },
+      "match": true,
+      "measured": {
+        "tokens": 2074,
+        "cost": 0.1507,
+        "seconds": 6.4223428,
+        "ready": 8.5779326,
+        "originalFirst": true
+      },
+      "check": {
+        "ok": true,
+        "chars": 416,
+        "errors": [],
+        "warnings": [
+          "正文可能包含给审阅者的附注，请核对"
+        ]
+      }
+    },
+    {
+      "seq": 25,
+      "id": "S3-release-B-NEWS",
+      "stage": "S3",
+      "step": "NEWS",
+      "arm": "B",
+      "answerSha256": "9029c639af80466034ed181d490bfff09688d4d96da07a4b5ec9ec5285564b47",
+      "route": [
+        "gpt-6.2-sol",
+        "low"
+      ],
+      "recommended": {
+        "balanced": [
+          "gpt-6.2-sol",
+          "low"
+        ],
+        "economy": [
+          "gpt-6-luna",
+          "high"
+        ],
+        "speed": [
+          "gpt-6.2-sol",
+          "low"
+        ],
+        "quality": [
+          "gpt-6.2-sol",
+          "medium"
+        ]
+      },
+      "match": true,
+      "measured": {
+        "tokens": 2489,
+        "cost": 0.06124,
+        "seconds": 3.8801615,
+        "ready": 3.8902083,
+        "originalFirst": true
+      },
+      "check": {
+        "ok": true,
+        "chars": 132,
+        "errors": [],
+        "warnings": []
+      }
+    },
+    {
+      "seq": 26,
+      "id": "S3-release-A-DESIGN",
+      "stage": "S3",
+      "step": "DESIGN",
+      "arm": "A",
+      "answerSha256": "26ff53daf08f794c6235c53668b3d5dad1ef4d432130e904d2631c54d3ddd6c3",
+      "route": [
+        "gpt-6.3-astra",
+        "max"
+      ],
+      "recommended": {
+        "balanced": [
+          "gpt-6.3-astra",
+          "high"
+        ],
+        "economy": [
+          "gpt-6.2-sol",
+          "high"
+        ],
+        "speed": [
+          "gpt-6.3-astra",
+          "high"
+        ],
+        "quality": [
+          "gpt-6.3-astra",
+          "high"
+        ]
+      },
+      "match": false,
+      "measured": {
+        "tokens": 2167,
+        "cost": 1.8182,
+        "seconds": 39.9657367,
+        "ready": 42.3985944,
+        "originalFirst": true
+      },
+      "check": {
+        "ok": true,
+        "chars": 391,
+        "errors": [],
+        "warnings": []
+      }
+    },
+    {
+      "seq": 27,
+      "id": "S3-release-A-BUILD",
+      "stage": "S3",
+      "step": "BUILD",
+      "arm": "A",
+      "answerSha256": "8caf52fc2569c7924beddac27960a5a0e6edd14c8c589daed25775ecf1061e0d",
+      "route": [
+        "gpt-6.3-astra",
+        "max"
+      ],
+      "recommended": {
+        "balanced": [
+          "gpt-6.2-sol",
+          "medium"
+        ],
+        "economy": [
+          "gpt-6.2-sol",
+          "low"
+        ],
+        "speed": [
+          "gpt-6.2-sol",
+          "medium"
+        ],
+        "quality": [
+          "gpt-6.2-sol",
+          "high"
+        ]
+      },
+      "match": false,
+      "measured": {
+        "tokens": 5068,
+        "cost": 2.70848,
+        "seconds": 55.3310121,
+        "ready": 55.3417309,
+        "originalFirst": true
+      },
+      "check": {
+        "ok": true,
+        "chars": 3424,
+        "errors": [],
+        "warnings": []
+      }
+    },
+    {
+      "seq": 28,
+      "id": "S3-release-A-COMPAT",
+      "stage": "S3",
+      "step": "COMPAT",
+      "arm": "A",
+      "answerSha256": "7a9b8710ce968cafd4e70c17fe92247712e4afae610f78edf0d0c85ac0bf9019",
+      "route": [
+        "gpt-6.3-astra",
+        "max"
+      ],
+      "recommended": {
+        "balanced": [
+          "gpt-6.3-astra",
+          "high"
+        ],
+        "economy": [
+          "gpt-6.2-sol",
+          "high"
+        ],
+        "speed": [
+          "gpt-6.3-astra",
+          "high"
+        ],
+        "quality": [
+          "gpt-6.3-astra",
+          "high"
+        ]
+      },
+      "match": false,
+      "measured": {
+        "tokens": 6441,
+        "cost": 1.6904,
+        "seconds": 25.9054245,
+        "ready": 25.9167027,
+        "originalFirst": true
+      },
+      "check": {
+        "ok": true,
+        "chars": 404,
+        "errors": [],
+        "warnings": [
+          "有缺件判断，请人工区分文件数量与证据条数"
+        ]
+      }
+    },
+    {
+      "seq": 29,
+      "id": "S3-release-A-DOC",
+      "stage": "S3",
+      "step": "DOC",
+      "arm": "A",
+      "answerSha256": "025fd4ae54272b206d5297ca29874e8994871cf23a8559a2eac66b39be0275e7",
+      "route": [
+        "gpt-6.3-astra",
+        "max"
+      ],
+      "recommended": {
+        "balanced": [
+          "gpt-6.2-sol",
+          "low"
+        ],
+        "economy": [
+          "gpt-6.2-sol",
+          "low"
+        ],
+        "speed": [
+          "gpt-6.2-sol",
+          "low"
+        ],
+        "quality": [
+          "gpt-6.2-sol",
+          "medium"
+        ]
+      },
+      "match": false,
+      "measured": {
+        "tokens": 7451,
+        "cost": 1.04391,
+        "seconds": 15.777914,
+        "ready": 15.7861892,
+        "originalFirst": true
+      },
+      "check": {
+        "ok": true,
+        "chars": 443,
+        "errors": [],
+        "warnings": [
+          "正文可能包含给审阅者的附注，请核对"
+        ]
+      }
+    },
+    {
+      "seq": 30,
+      "id": "S3-release-A-NEWS",
+      "stage": "S3",
+      "step": "NEWS",
+      "arm": "A",
+      "answerSha256": "ed78a5f08fcee869e62ba63b34bfefcfe76faf2bcf903c33f2e6f78944034235",
+      "route": [
+        "gpt-6.3-astra",
+        "max"
+      ],
+      "recommended": {
+        "balanced": [
+          "gpt-6.2-sol",
+          "low"
+        ],
+        "economy": [
+          "gpt-6-luna",
+          "high"
+        ],
+        "speed": [
+          "gpt-6.2-sol",
+          "low"
+        ],
+        "quality": [
+          "gpt-6.2-sol",
+          "medium"
+        ]
+      },
+      "match": false,
+      "measured": {
+        "tokens": 8407,
+        "cost": 0.93055,
+        "seconds": 16.5688814,
+        "ready": 16.5784507,
+        "originalFirst": true
+      },
+      "check": {
+        "ok": true,
+        "chars": 129,
+        "errors": [],
+        "warnings": []
+      }
+    }
+  ]
+}

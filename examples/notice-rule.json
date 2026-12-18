@@ -1,0 +1,9 @@
+{
+  "format": "notice",
+  "sources": ["F1", "F2"],
+  "minChars": 4,
+  "maxChars": 140,
+  "required": ["本机"],
+  "forbidden": ["立即购买"],
+  "noLinks": true
+}

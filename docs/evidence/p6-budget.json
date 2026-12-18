@@ -1,0 +1,179 @@
+{
+  "scope": "Isolated local clients, loopback only. Synthetic usage, rates and results. No bill or service-side verification.",
+  "cases": [
+    {
+      "test": "DSH missing price, pause before first",
+      "host": "dsh",
+      "version": "0.3.0-rc.3",
+      "received": 0,
+      "status": [],
+      "starts": 0,
+      "requests": 0,
+      "measured": 0,
+      "tokens": 0,
+      "missing": 0
+    },
+    {
+      "test": "DSH shared cap on tool continuation",
+      "host": "dsh",
+      "version": "0.3.0-rc.3",
+      "received": 1,
+      "status": [
+        200
+      ],
+      "state": "quarantined",
+      "starts": 1,
+      "requests": 1,
+      "measured": 1,
+      "tokens": 110,
+      "missing": 0
+    },
+    {
+      "test": "DSH shared cap on retry",
+      "host": "dsh",
+      "version": "0.3.0-rc.3",
+      "received": 1,
+      "status": [
+        500
+      ],
+      "state": "quarantined",
+      "starts": 1,
+      "requests": 1,
+      "measured": 0,
+      "tokens": null,
+      "missing": 1
+    },
+    {
+      "test": "DSH missing 500 usage, pause before retry",
+      "host": "dsh",
+      "version": "0.3.0-rc.3",
+      "received": 1,
+      "status": [
+        500
+      ],
+      "state": "quarantined",
+      "starts": 1,
+      "requests": 1,
+      "measured": 0,
+      "tokens": null,
+      "cost": null,
+      "missing": 1
+    },
+    {
+      "test": "DSH tokens, pause on actual usage",
+      "host": "dsh",
+      "version": "0.3.0-rc.3",
+      "received": 1,
+      "status": [
+        200
+      ],
+      "state": "quarantined",
+      "starts": 1,
+      "requests": 1,
+      "measured": 1,
+      "tokens": 110,
+      "cost": 0.00028,
+      "missing": 0
+    },
+    {
+      "test": "DSH credits, reserve next step",
+      "host": "dsh",
+      "version": "0.3.0-rc.3",
+      "received": 1,
+      "status": [
+        200
+      ],
+      "state": "quarantined",
+      "starts": 1,
+      "requests": 1,
+      "measured": 1,
+      "tokens": 110,
+      "cost": 0.00028,
+      "missing": 0
+    },
+    {
+      "test": "DSH warning only, both requests priced",
+      "host": "dsh",
+      "version": "0.3.0-rc.3",
+      "received": 2,
+      "status": [
+        200,
+        200
+      ],
+      "state": "completed",
+      "starts": 1,
+      "requests": 2,
+      "measured": 2,
+      "tokens": 220,
+      "cost": 0.00056,
+      "missing": 0
+    },
+    {
+      "test": "DSH failed attempt and success, partial coverage",
+      "host": "dsh",
+      "version": "0.3.0-rc.3",
+      "received": 2,
+      "status": [
+        500,
+        200
+      ],
+      "state": "completed",
+      "starts": 1,
+      "requests": 2,
+      "measured": 1,
+      "tokens": 110,
+      "cost": 0.00028,
+      "missing": 1
+    },
+    {
+      "test": "DSH two workers share two requests",
+      "host": "dsh",
+      "version": "0.3.0-rc.3",
+      "received": 2,
+      "status": [
+        200,
+        200
+      ],
+      "starts": 2,
+      "requests": 2,
+      "measured": 2,
+      "tokens": 220,
+      "missing": 0
+    },
+    {
+      "test": "Codex one turn, internal retry, no request guarantee",
+      "host": "codex",
+      "version": "0.179.0-alpha.5.1",
+      "received": 2,
+      "status": [
+        500,
+        200
+      ],
+      "state": "completed",
+      "starts": 1,
+      "requests": null,
+      "measured": 1,
+      "tokens": 110,
+      "cost": 0.00028,
+      "missing": 0,
+      "interruptRequested": false
+    },
+    {
+      "test": "Codex interrupt on observed overage",
+      "host": "codex",
+      "version": "0.179.0-alpha.5.1",
+      "received": 1,
+      "status": [
+        200
+      ],
+      "state": "quarantined",
+      "starts": 1,
+      "requests": null,
+      "measured": 1,
+      "tokens": 110,
+      "cost": 0.00028,
+      "missing": 0,
+      "interruptRequested": true
+    }
+  ]
+}

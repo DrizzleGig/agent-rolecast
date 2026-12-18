@@ -1,0 +1,4696 @@
+{
+  "runId": "5d5c8114-f745-479d-9e91-d7fd840eccc0",
+  "host": "dsh",
+  "version": "0.3.0-rc.3",
+  "platform": "win32",
+  "node": "v24.22.1",
+  "time": "2026-12-18T11:23:24.357Z",
+  "scope": "Isolated loopback HTTP and synthetic tasks only. No proof of provider internals.",
+  "keySets": [
+    "maxTokens,messages,model,provider,reasoningEffort,sessionId,signal,toolHistory,tools"
+  ],
+  "cases": [
+    {
+      "id": "D01-spawn-tool",
+      "entry": "dsh headless",
+      "options": {
+        "withTool": true
+      },
+      "expected": {
+        "provider": "deepseek-official",
+        "model": "deepseek-flash",
+        "effort": "low"
+      },
+      "wire": {
+        "sequence": [
+          3,
+          4
+        ],
+        "status": {
+          "provider": "match",
+          "model": "match",
+          "effort": "match"
+        },
+        "seen": 2,
+        "total": 2
+      },
+      "received": [
+        {
+          "seq": 1,
+          "at": "2026-12-18T11:24:26.617Z",
+          "provider": "deepseek-official",
+          "model": "deepseek-flash",
+          "effort": "high",
+          "serviceTier": null,
+          "source": "parent",
+          "thinking": "enabled",
+          "nativeEffort": "high",
+          "toolFields": [
+            "description",
+            "model",
+            "name",
+            "prompt",
+            "provider",
+            "reasoning_effort"
+          ],
+          "status": 200,
+          "response": "subagent"
+        },
+        {
+          "seq": 2,
+          "at": "2026-12-18T11:24:26.765Z",
+          "provider": "deepseek-official",
+          "model": "deepseek-flash",
+          "effort": "high",
+          "serviceTier": null,
+          "source": "parent",
+          "thinking": "enabled",
+          "nativeEffort": "high",
+          "status": 200,
+          "response": "text",
+          "mockReplyModel": "deepseek-flash"
+        },
+        {
+          "seq": 3,
+          "at": "2026-12-18T11:24:26.815Z",
+          "provider": "deepseek-official",
+          "model": "deepseek-flash",
+          "effort": "low",
+          "serviceTier": null,
+          "source": "child",
+          "thinking": "enabled",
+          "nativeEffort": "low",
+          "status": 200,
+          "response": "read"
+        },
+        {
+          "seq": 4,
+          "at": "2026-12-18T11:24:26.949Z",
+          "provider": "deepseek-official",
+          "model": "deepseek-flash",
+          "effort": "low",
+          "serviceTier": null,
+          "source": "child",
+          "thinking": "enabled",
+          "nativeEffort": "low",
+          "toolOk": true,
+          "status": 200,
+          "response": "text",
+          "mockReplyModel": "deepseek-flash"
+        },
+        {
+          "seq": 5,
+          "at": "2026-12-18T11:24:27.312Z",
+          "provider": "deepseek-official",
+          "model": "deepseek-flash",
+          "effort": "high",
+          "serviceTier": null,
+          "source": "parent",
+          "thinking": "enabled",
+          "nativeEffort": "high",
+          "status": 200,
+          "response": "text",
+          "mockReplyModel": "deepseek-flash"
+        }
+      ],
+      "gate": [],
+      "code": 0,
+      "outcomes": [
+        {
+          "status": "completed"
+        }
+      ],
+      "events": [
+        {
+          "event": "stream",
+          "source": "parent",
+          "session": "id1",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "high"
+          },
+          "deny": false,
+          "keySet": 0
+        },
+        {
+          "event": "dispatch",
+          "tool": "subagent",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "check": {
+            "decision": "allow",
+            "fields": {
+              "provider": "match",
+              "model": "match",
+              "effort": "match"
+            }
+          },
+          "deny": false
+        },
+        {
+          "event": "subagent/start",
+          "session": "id2",
+          "local": true,
+          "backend": "spawn",
+          "parent": "id1"
+        },
+        {
+          "event": "stream",
+          "source": "parent",
+          "session": "id1",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "high"
+          },
+          "deny": false,
+          "keySet": 0
+        },
+        {
+          "event": "stream",
+          "source": "child",
+          "session": "id2",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "check": {
+            "decision": "allow",
+            "fields": {
+              "provider": "match",
+              "model": "match",
+              "effort": "match"
+            }
+          },
+          "deny": false,
+          "keySet": 0
+        },
+        {
+          "event": "stream/end",
+          "session": "id2",
+          "replyModels": []
+        },
+        {
+          "event": "tool",
+          "tool": "read",
+          "session": "id2"
+        },
+        {
+          "event": "stream",
+          "source": "child",
+          "session": "id2",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "check": {
+            "decision": "allow",
+            "fields": {
+              "provider": "match",
+              "model": "match",
+              "effort": "match"
+            }
+          },
+          "deny": false,
+          "keySet": 0
+        },
+        {
+          "event": "stream/end",
+          "session": "id2",
+          "replyModels": []
+        },
+        {
+          "event": "subagent/end",
+          "session": "id2",
+          "local": true,
+          "backend": "spawn",
+          "parent": "id1",
+          "stop": "completed"
+        },
+        {
+          "event": "stream",
+          "source": "parent",
+          "session": "id1",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "high"
+          },
+          "deny": false,
+          "keySet": 0
+        }
+      ]
+    },
+    {
+      "id": "D02-dispatch-denied",
+      "entry": "dsh headless",
+      "options": {
+        "effort": "max",
+        "dispatch": true
+      },
+      "expected": {
+        "provider": "deepseek-official",
+        "model": "deepseek-flash",
+        "effort": "low"
+      },
+      "wire": {
+        "sequence": [],
+        "status": {
+          "provider": "unknown",
+          "model": "unknown",
+          "effort": "unknown"
+        },
+        "seen": 0,
+        "total": 0
+      },
+      "received": [
+        {
+          "seq": 1,
+          "at": "2026-12-18T11:24:27.133Z",
+          "provider": "deepseek-official",
+          "model": "deepseek-flash",
+          "effort": "high",
+          "serviceTier": null,
+          "source": "parent",
+          "thinking": "enabled",
+          "nativeEffort": "high",
+          "toolFields": [
+            "description",
+            "model",
+            "name",
+            "prompt",
+            "provider",
+            "reasoning_effort"
+          ],
+          "status": 200,
+          "response": "subagent"
+        },
+        {
+          "seq": 2,
+          "at": "2026-12-18T11:24:27.213Z",
+          "provider": "deepseek-official",
+          "model": "deepseek-flash",
+          "effort": "high",
+          "serviceTier": null,
+          "source": "parent",
+          "thinking": "enabled",
+          "nativeEffort": "high",
+          "refusalSeen": true,
+          "status": 200,
+          "response": "text",
+          "mockReplyModel": "deepseek-flash"
+        }
+      ],
+      "gate": [],
+      "code": 0,
+      "outcomes": [
+        {
+          "status": "error"
+        }
+      ],
+      "events": [
+        {
+          "event": "stream",
+          "source": "parent",
+          "session": "id1",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "high"
+          },
+          "deny": false,
+          "keySet": 0
+        },
+        {
+          "event": "dispatch",
+          "tool": "subagent",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "max"
+          },
+          "check": {
+            "decision": "deny",
+            "fields": {
+              "provider": "match",
+              "model": "match",
+              "effort": "mismatch"
+            }
+          },
+          "deny": true
+        },
+        {
+          "event": "stream",
+          "source": "parent",
+          "session": "id1",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "high"
+          },
+          "deny": false,
+          "keySet": 0
+        }
+      ]
+    },
+    {
+      "id": "D03-deny-first",
+      "entry": "dsh headless",
+      "options": {
+        "effort": "max"
+      },
+      "expected": {
+        "provider": "deepseek-official",
+        "model": "deepseek-flash",
+        "effort": "low"
+      },
+      "wire": {
+        "sequence": [],
+        "status": {
+          "provider": "unknown",
+          "model": "unknown",
+          "effort": "unknown"
+        },
+        "seen": 0,
+        "total": 0
+      },
+      "received": [
+        {
+          "seq": 1,
+          "at": "2026-12-18T11:24:27.273Z",
+          "provider": "deepseek-official",
+          "model": "deepseek-flash",
+          "effort": "high",
+          "serviceTier": null,
+          "source": "parent",
+          "thinking": "enabled",
+          "nativeEffort": "high",
+          "toolFields": [
+            "description",
+            "model",
+            "name",
+            "prompt",
+            "provider",
+            "reasoning_effort"
+          ],
+          "status": 200,
+          "response": "subagent"
+        },
+        {
+          "seq": 2,
+          "at": "2026-12-18T11:24:27.381Z",
+          "provider": "deepseek-official",
+          "model": "deepseek-flash",
+          "effort": "high",
+          "serviceTier": null,
+          "source": "parent",
+          "thinking": "enabled",
+          "nativeEffort": "high",
+          "status": 200,
+          "response": "text",
+          "mockReplyModel": "deepseek-flash"
+        },
+        {
+          "seq": 3,
+          "at": "2026-12-18T11:24:27.917Z",
+          "provider": "deepseek-official",
+          "model": "deepseek-flash",
+          "effort": "high",
+          "serviceTier": null,
+          "source": "parent",
+          "thinking": "enabled",
+          "nativeEffort": "high",
+          "status": 200,
+          "response": "text",
+          "mockReplyModel": "deepseek-flash"
+        }
+      ],
+      "gate": [],
+      "code": 0,
+      "outcomes": [
+        {
+          "status": "completed"
+        }
+      ],
+      "events": [
+        {
+          "event": "stream",
+          "source": "parent",
+          "session": "id1",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "high"
+          },
+          "deny": false,
+          "keySet": 0
+        },
+        {
+          "event": "dispatch",
+          "tool": "subagent",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "max"
+          },
+          "check": {
+            "decision": "deny",
+            "fields": {
+              "provider": "match",
+              "model": "match",
+              "effort": "mismatch"
+            }
+          },
+          "deny": false
+        },
+        {
+          "event": "subagent/start",
+          "session": "id2",
+          "local": true,
+          "backend": "spawn",
+          "parent": "id1"
+        },
+        {
+          "event": "stream",
+          "source": "parent",
+          "session": "id1",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "high"
+          },
+          "deny": false,
+          "keySet": 0
+        },
+        {
+          "event": "stream",
+          "source": "child",
+          "session": "id2",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "max"
+          },
+          "check": {
+            "decision": "deny",
+            "fields": {
+              "provider": "match",
+              "model": "match",
+              "effort": "mismatch"
+            }
+          },
+          "deny": true,
+          "keySet": 0
+        },
+        {
+          "event": "subagent/end",
+          "session": "id2",
+          "local": true,
+          "backend": "spawn",
+          "parent": "id1",
+          "stop": "error"
+        },
+        {
+          "event": "stream",
+          "source": "parent",
+          "session": "id1",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "high"
+          },
+          "deny": false,
+          "keySet": 0
+        }
+      ]
+    },
+    {
+      "id": "D04-missing-effort",
+      "entry": "dsh headless",
+      "options": {
+        "omitEffort": true
+      },
+      "expected": {
+        "provider": "deepseek-official",
+        "model": "deepseek-flash",
+        "effort": "low"
+      },
+      "wire": {
+        "sequence": [],
+        "status": {
+          "provider": "unknown",
+          "model": "unknown",
+          "effort": "unknown"
+        },
+        "seen": 0,
+        "total": 0
+      },
+      "received": [
+        {
+          "seq": 1,
+          "at": "2026-12-18T11:24:32.375Z",
+          "provider": "deepseek-official",
+          "model": "deepseek-flash",
+          "effort": "high",
+          "serviceTier": null,
+          "source": "parent",
+          "thinking": "enabled",
+          "nativeEffort": "high",
+          "toolFields": [
+            "description",
+            "model",
+            "name",
+            "prompt",
+            "provider",
+            "reasoning_effort"
+          ],
+          "status": 200,
+          "response": "subagent"
+        },
+        {
+          "seq": 2,
+          "at": "2026-12-18T11:24:32.513Z",
+          "provider": "deepseek-official",
+          "model": "deepseek-flash",
+          "effort": "high",
+          "serviceTier": null,
+          "source": "parent",
+          "thinking": "enabled",
+          "nativeEffort": "high",
+          "status": 200,
+          "response": "text",
+          "mockReplyModel": "deepseek-flash"
+        },
+        {
+          "seq": 3,
+          "at": "2026-12-18T11:24:33.051Z",
+          "provider": "deepseek-official",
+          "model": "deepseek-flash",
+          "effort": "high",
+          "serviceTier": null,
+          "source": "parent",
+          "thinking": "enabled",
+          "nativeEffort": "high",
+          "status": 200,
+          "response": "text",
+          "mockReplyModel": "deepseek-flash"
+        }
+      ],
+      "gate": [],
+      "code": 0,
+      "outcomes": [
+        {
+          "status": "completed"
+        }
+      ],
+      "events": [
+        {
+          "event": "stream",
+          "source": "parent",
+          "session": "id1",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "high"
+          },
+          "deny": false,
+          "keySet": 0
+        },
+        {
+          "event": "dispatch",
+          "tool": "subagent",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": null
+          },
+          "check": {
+            "decision": "deny",
+            "fields": {
+              "provider": "match",
+              "model": "match",
+              "effort": "unknown"
+            }
+          },
+          "deny": false
+        },
+        {
+          "event": "subagent/start",
+          "session": "id2",
+          "local": true,
+          "backend": "spawn",
+          "parent": "id1"
+        },
+        {
+          "event": "stream",
+          "source": "parent",
+          "session": "id1",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "high"
+          },
+          "deny": false,
+          "keySet": 0
+        },
+        {
+          "event": "stream",
+          "source": "child",
+          "session": "id2",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "high"
+          },
+          "check": {
+            "decision": "deny",
+            "fields": {
+              "provider": "match",
+              "model": "match",
+              "effort": "mismatch"
+            }
+          },
+          "deny": true,
+          "keySet": 0
+        },
+        {
+          "event": "subagent/end",
+          "session": "id2",
+          "local": true,
+          "backend": "spawn",
+          "parent": "id1",
+          "stop": "error"
+        },
+        {
+          "event": "stream",
+          "source": "parent",
+          "session": "id1",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "high"
+          },
+          "deny": false,
+          "keySet": 0
+        }
+      ]
+    },
+    {
+      "id": "D05-changed-after-tool",
+      "entry": "dsh headless",
+      "options": {
+        "withTool": true,
+        "drift": true
+      },
+      "expected": {
+        "provider": "deepseek-official",
+        "model": "deepseek-flash",
+        "effort": "low"
+      },
+      "wire": {
+        "sequence": [
+          3
+        ],
+        "status": {
+          "provider": "match",
+          "model": "match",
+          "effort": "match"
+        },
+        "seen": 1,
+        "total": 1
+      },
+      "received": [
+        {
+          "seq": 1,
+          "at": "2026-12-18T11:24:32.434Z",
+          "provider": "deepseek-official",
+          "model": "deepseek-flash",
+          "effort": "high",
+          "serviceTier": null,
+          "source": "parent",
+          "thinking": "enabled",
+          "nativeEffort": "high",
+          "toolFields": [
+            "description",
+            "model",
+            "name",
+            "prompt",
+            "provider",
+            "reasoning_effort"
+          ],
+          "status": 200,
+          "response": "subagent"
+        },
+        {
+          "seq": 2,
+          "at": "2026-12-18T11:24:32.580Z",
+          "provider": "deepseek-official",
+          "model": "deepseek-flash",
+          "effort": "high",
+          "serviceTier": null,
+          "source": "parent",
+          "thinking": "enabled",
+          "nativeEffort": "high",
+          "status": 200,
+          "response": "text",
+          "mockReplyModel": "deepseek-flash"
+        },
+        {
+          "seq": 3,
+          "at": "2026-12-18T11:24:32.629Z",
+          "provider": "deepseek-official",
+          "model": "deepseek-flash",
+          "effort": "low",
+          "serviceTier": null,
+          "source": "child",
+          "thinking": "enabled",
+          "nativeEffort": "low",
+          "status": 200,
+          "response": "read"
+        },
+        {
+          "seq": 4,
+          "at": "2026-12-18T11:24:33.101Z",
+          "provider": "deepseek-official",
+          "model": "deepseek-flash",
+          "effort": "high",
+          "serviceTier": null,
+          "source": "parent",
+          "thinking": "enabled",
+          "nativeEffort": "high",
+          "status": 200,
+          "response": "text",
+          "mockReplyModel": "deepseek-flash"
+        }
+      ],
+      "gate": [],
+      "code": 0,
+      "outcomes": [
+        {
+          "status": "completed"
+        }
+      ],
+      "events": [
+        {
+          "event": "stream",
+          "source": "parent",
+          "session": "id1",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "high"
+          },
+          "deny": false,
+          "keySet": 0
+        },
+        {
+          "event": "dispatch",
+          "tool": "subagent",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "check": {
+            "decision": "allow",
+            "fields": {
+              "provider": "match",
+              "model": "match",
+              "effort": "match"
+            }
+          },
+          "deny": false
+        },
+        {
+          "event": "subagent/start",
+          "session": "id2",
+          "local": true,
+          "backend": "spawn",
+          "parent": "id1"
+        },
+        {
+          "event": "stream",
+          "source": "parent",
+          "session": "id1",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "high"
+          },
+          "deny": false,
+          "keySet": 0
+        },
+        {
+          "event": "stream",
+          "source": "child",
+          "session": "id2",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "check": {
+            "decision": "allow",
+            "fields": {
+              "provider": "match",
+              "model": "match",
+              "effort": "match"
+            }
+          },
+          "deny": false,
+          "keySet": 0
+        },
+        {
+          "event": "stream/end",
+          "session": "id2",
+          "replyModels": []
+        },
+        {
+          "event": "tool",
+          "tool": "read",
+          "session": "id2"
+        },
+        {
+          "event": "changed",
+          "session": "id2"
+        },
+        {
+          "event": "stream",
+          "source": "child",
+          "session": "id2",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "max"
+          },
+          "check": {
+            "decision": "deny",
+            "fields": {
+              "provider": "match",
+              "model": "match",
+              "effort": "mismatch"
+            }
+          },
+          "deny": true,
+          "keySet": 0
+        },
+        {
+          "event": "subagent/end",
+          "session": "id2",
+          "local": true,
+          "backend": "spawn",
+          "parent": "id1",
+          "stop": "error"
+        },
+        {
+          "event": "stream",
+          "source": "parent",
+          "session": "id1",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "high"
+          },
+          "deny": false,
+          "keySet": 0
+        }
+      ]
+    },
+    {
+      "id": "D06-observe-drift",
+      "entry": "dsh headless",
+      "options": {
+        "withTool": true,
+        "drift": true,
+        "enforce": false
+      },
+      "expected": {
+        "provider": "deepseek-official",
+        "model": "deepseek-flash",
+        "effort": "low"
+      },
+      "wire": {
+        "sequence": [
+          3,
+          4
+        ],
+        "status": {
+          "provider": "match",
+          "model": "match",
+          "effort": "mismatch"
+        },
+        "seen": 2,
+        "total": 2
+      },
+      "received": [
+        {
+          "seq": 1,
+          "at": "2026-12-18T11:24:33.229Z",
+          "provider": "deepseek-official",
+          "model": "deepseek-flash",
+          "effort": "high",
+          "serviceTier": null,
+          "source": "parent",
+          "thinking": "enabled",
+          "nativeEffort": "high",
+          "toolFields": [
+            "description",
+            "model",
+            "name",
+            "prompt",
+            "provider",
+            "reasoning_effort"
+          ],
+          "status": 200,
+          "response": "subagent"
+        },
+        {
+          "seq": 2,
+          "at": "2026-12-18T11:24:33.325Z",
+          "provider": "deepseek-official",
+          "model": "deepseek-flash",
+          "effort": "high",
+          "serviceTier": null,
+          "source": "parent",
+          "thinking": "enabled",
+          "nativeEffort": "high",
+          "status": 200,
+          "response": "text",
+          "mockReplyModel": "deepseek-flash"
+        },
+        {
+          "seq": 3,
+          "at": "2026-12-18T11:24:33.351Z",
+          "provider": "deepseek-official",
+          "model": "deepseek-flash",
+          "effort": "low",
+          "serviceTier": null,
+          "source": "child",
+          "thinking": "enabled",
+          "nativeEffort": "low",
+          "status": 200,
+          "response": "read"
+        },
+        {
+          "seq": 4,
+          "at": "2026-12-18T11:24:33.420Z",
+          "provider": "deepseek-official",
+          "model": "deepseek-flash",
+          "effort": "max",
+          "serviceTier": null,
+          "source": "child",
+          "thinking": "enabled",
+          "nativeEffort": "max",
+          "toolOk": true,
+          "status": 200,
+          "response": "text",
+          "mockReplyModel": "deepseek-flash"
+        },
+        {
+          "seq": 5,
+          "at": "2026-12-18T11:24:33.844Z",
+          "provider": "deepseek-official",
+          "model": "deepseek-flash",
+          "effort": "high",
+          "serviceTier": null,
+          "source": "parent",
+          "thinking": "enabled",
+          "nativeEffort": "high",
+          "status": 200,
+          "response": "text",
+          "mockReplyModel": "deepseek-flash"
+        }
+      ],
+      "gate": [],
+      "code": 0,
+      "outcomes": [
+        {
+          "status": "completed"
+        }
+      ],
+      "events": [
+        {
+          "event": "stream",
+          "source": "parent",
+          "session": "id1",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "high"
+          },
+          "deny": false,
+          "keySet": 0
+        },
+        {
+          "event": "dispatch",
+          "tool": "subagent",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "check": {
+            "decision": "allow",
+            "fields": {
+              "provider": "match",
+              "model": "match",
+              "effort": "match"
+            }
+          },
+          "deny": false
+        },
+        {
+          "event": "subagent/start",
+          "session": "id2",
+          "local": true,
+          "backend": "spawn",
+          "parent": "id1"
+        },
+        {
+          "event": "stream",
+          "source": "parent",
+          "session": "id1",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "high"
+          },
+          "deny": false,
+          "keySet": 0
+        },
+        {
+          "event": "stream",
+          "source": "child",
+          "session": "id2",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "check": {
+            "decision": "allow",
+            "fields": {
+              "provider": "match",
+              "model": "match",
+              "effort": "match"
+            }
+          },
+          "deny": false,
+          "keySet": 0
+        },
+        {
+          "event": "stream/end",
+          "session": "id2",
+          "replyModels": []
+        },
+        {
+          "event": "tool",
+          "tool": "read",
+          "session": "id2"
+        },
+        {
+          "event": "changed",
+          "session": "id2"
+        },
+        {
+          "event": "stream",
+          "source": "child",
+          "session": "id2",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "max"
+          },
+          "check": {
+            "decision": "deny",
+            "fields": {
+              "provider": "match",
+              "model": "match",
+              "effort": "mismatch"
+            }
+          },
+          "deny": false,
+          "keySet": 0
+        },
+        {
+          "event": "stream/end",
+          "session": "id2",
+          "replyModels": []
+        },
+        {
+          "event": "subagent/end",
+          "session": "id2",
+          "local": true,
+          "backend": "spawn",
+          "parent": "id1",
+          "stop": "completed"
+        },
+        {
+          "event": "stream",
+          "source": "parent",
+          "session": "id1",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "high"
+          },
+          "deny": false,
+          "keySet": 0
+        }
+      ]
+    },
+    {
+      "id": "D07-deny-model",
+      "entry": "dsh headless",
+      "options": {
+        "preset": true,
+        "omitRoute": true
+      },
+      "expected": {
+        "provider": "deepseek-official",
+        "model": "deepseek-flash",
+        "effort": "low"
+      },
+      "wire": {
+        "sequence": [],
+        "status": {
+          "provider": "unknown",
+          "model": "unknown",
+          "effort": "unknown"
+        },
+        "seen": 0,
+        "total": 0
+      },
+      "received": [
+        {
+          "seq": 1,
+          "at": "2026-12-18T11:24:38.199Z",
+          "provider": "deepseek-official",
+          "model": "deepseek-flash",
+          "effort": "high",
+          "serviceTier": null,
+          "source": "parent",
+          "thinking": "enabled",
+          "nativeEffort": "high",
+          "toolFields": [
+            "description",
+            "model",
+            "name",
+            "prompt",
+            "provider",
+            "reasoning_effort"
+          ],
+          "status": 200,
+          "response": "subagent"
+        },
+        {
+          "seq": 2,
+          "at": "2026-12-18T11:24:38.355Z",
+          "provider": "deepseek-official",
+          "model": "deepseek-flash",
+          "effort": "high",
+          "serviceTier": null,
+          "source": "parent",
+          "thinking": "enabled",
+          "nativeEffort": "high",
+          "status": 200,
+          "response": "text",
+          "mockReplyModel": "deepseek-flash"
+        },
+        {
+          "seq": 3,
+          "at": "2026-12-18T11:24:38.875Z",
+          "provider": "deepseek-official",
+          "model": "deepseek-flash",
+          "effort": "high",
+          "serviceTier": null,
+          "source": "parent",
+          "thinking": "enabled",
+          "nativeEffort": "high",
+          "status": 200,
+          "response": "text",
+          "mockReplyModel": "deepseek-flash"
+        }
+      ],
+      "gate": [],
+      "code": 0,
+      "outcomes": [
+        {
+          "status": "completed"
+        }
+      ],
+      "events": [
+        {
+          "event": "stream",
+          "source": "parent",
+          "session": "id1",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "high"
+          },
+          "deny": false,
+          "keySet": 0
+        },
+        {
+          "event": "dispatch",
+          "tool": "subagent",
+          "route": {
+            "provider": null,
+            "model": null,
+            "effort": null
+          },
+          "check": {
+            "decision": "deny",
+            "fields": {
+              "provider": "unknown",
+              "model": "unknown",
+              "effort": "unknown"
+            }
+          },
+          "deny": false
+        },
+        {
+          "event": "subagent/start",
+          "session": "id2",
+          "local": true,
+          "backend": "spawn",
+          "parent": "id1"
+        },
+        {
+          "event": "stream",
+          "source": "parent",
+          "session": "id1",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "high"
+          },
+          "deny": false,
+          "keySet": 0
+        },
+        {
+          "event": "stream",
+          "source": "child",
+          "session": "id2",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-v4-pro",
+            "effort": "low"
+          },
+          "check": {
+            "decision": "deny",
+            "fields": {
+              "provider": "match",
+              "model": "mismatch",
+              "effort": "match"
+            }
+          },
+          "deny": true,
+          "keySet": 0
+        },
+        {
+          "event": "subagent/end",
+          "session": "id2",
+          "local": true,
+          "backend": "spawn",
+          "parent": "id1",
+          "stop": "error"
+        },
+        {
+          "event": "stream",
+          "source": "parent",
+          "session": "id1",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "high"
+          },
+          "deny": false,
+          "keySet": 0
+        }
+      ]
+    },
+    {
+      "id": "D08-alternate-model",
+      "entry": "dsh headless",
+      "options": {
+        "preset": true,
+        "omitRoute": true,
+        "approved": {
+          "provider": "deepseek-official",
+          "model": "deepseek-v4-pro",
+          "effort": "low"
+        }
+      },
+      "expected": {
+        "provider": "deepseek-official",
+        "model": "deepseek-v4-pro",
+        "effort": "low"
+      },
+      "wire": {
+        "sequence": [
+          3
+        ],
+        "status": {
+          "provider": "match",
+          "model": "match",
+          "effort": "match"
+        },
+        "seen": 1,
+        "total": 1
+      },
+      "received": [
+        {
+          "seq": 1,
+          "at": "2026-12-18T11:24:38.249Z",
+          "provider": "deepseek-official",
+          "model": "deepseek-flash",
+          "effort": "high",
+          "serviceTier": null,
+          "source": "parent",
+          "thinking": "enabled",
+          "nativeEffort": "high",
+          "toolFields": [
+            "description",
+            "model",
+            "name",
+            "prompt",
+            "provider",
+            "reasoning_effort"
+          ],
+          "status": 200,
+          "response": "subagent"
+        },
+        {
+          "seq": 2,
+          "at": "2026-12-18T11:24:38.412Z",
+          "provider": "deepseek-official",
+          "model": "deepseek-flash",
+          "effort": "high",
+          "serviceTier": null,
+          "source": "parent",
+          "thinking": "enabled",
+          "nativeEffort": "high",
+          "status": 200,
+          "response": "text",
+          "mockReplyModel": "deepseek-flash"
+        },
+        {
+          "seq": 3,
+          "at": "2026-12-18T11:24:38.461Z",
+          "provider": "deepseek-official",
+          "model": "deepseek-v4-pro",
+          "effort": "low",
+          "serviceTier": null,
+          "source": "child",
+          "thinking": "enabled",
+          "nativeEffort": "low",
+          "status": 200,
+          "response": "text",
+          "mockReplyModel": "deepseek-v4-pro"
+        },
+        {
+          "seq": 4,
+          "at": "2026-12-18T11:24:38.909Z",
+          "provider": "deepseek-official",
+          "model": "deepseek-flash",
+          "effort": "high",
+          "serviceTier": null,
+          "source": "parent",
+          "thinking": "enabled",
+          "nativeEffort": "high",
+          "status": 200,
+          "response": "text",
+          "mockReplyModel": "deepseek-flash"
+        }
+      ],
+      "gate": [],
+      "code": 0,
+      "outcomes": [
+        {
+          "status": "completed"
+        }
+      ],
+      "events": [
+        {
+          "event": "stream",
+          "source": "parent",
+          "session": "id1",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "high"
+          },
+          "deny": false,
+          "keySet": 0
+        },
+        {
+          "event": "dispatch",
+          "tool": "subagent",
+          "route": {
+            "provider": null,
+            "model": null,
+            "effort": null
+          },
+          "check": {
+            "decision": "deny",
+            "fields": {
+              "provider": "unknown",
+              "model": "unknown",
+              "effort": "unknown"
+            }
+          },
+          "deny": false
+        },
+        {
+          "event": "subagent/start",
+          "session": "id2",
+          "local": true,
+          "backend": "spawn",
+          "parent": "id1"
+        },
+        {
+          "event": "stream",
+          "source": "parent",
+          "session": "id1",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "high"
+          },
+          "deny": false,
+          "keySet": 0
+        },
+        {
+          "event": "stream",
+          "source": "child",
+          "session": "id2",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-v4-pro",
+            "effort": "low"
+          },
+          "check": {
+            "decision": "allow",
+            "fields": {
+              "provider": "match",
+              "model": "match",
+              "effort": "match"
+            }
+          },
+          "deny": false,
+          "keySet": 0
+        },
+        {
+          "event": "stream/end",
+          "session": "id2",
+          "replyModels": []
+        },
+        {
+          "event": "subagent/end",
+          "session": "id2",
+          "local": true,
+          "backend": "spawn",
+          "parent": "id1",
+          "stop": "completed"
+        },
+        {
+          "event": "stream",
+          "source": "parent",
+          "session": "id1",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "high"
+          },
+          "deny": false,
+          "keySet": 0
+        }
+      ]
+    },
+    {
+      "id": "D09-host-policy",
+      "entry": "dsh headless",
+      "options": {
+        "model": "deepseek-v4-pro"
+      },
+      "expected": {
+        "provider": "deepseek-official",
+        "model": "deepseek-flash",
+        "effort": "low"
+      },
+      "wire": {
+        "sequence": [],
+        "status": {
+          "provider": "unknown",
+          "model": "unknown",
+          "effort": "unknown"
+        },
+        "seen": 0,
+        "total": 0
+      },
+      "received": [
+        {
+          "seq": 1,
+          "at": "2026-12-18T11:24:39.025Z",
+          "provider": "deepseek-official",
+          "model": "deepseek-flash",
+          "effort": "high",
+          "serviceTier": null,
+          "source": "parent",
+          "thinking": "enabled",
+          "nativeEffort": "high",
+          "toolFields": [
+            "description",
+            "model",
+            "name",
+            "prompt",
+            "provider",
+            "reasoning_effort"
+          ],
+          "status": 200,
+          "response": "subagent"
+        },
+        {
+          "seq": 2,
+          "at": "2026-12-18T11:24:39.087Z",
+          "provider": "deepseek-official",
+          "model": "deepseek-flash",
+          "effort": "high",
+          "serviceTier": null,
+          "source": "parent",
+          "thinking": "enabled",
+          "nativeEffort": "high",
+          "status": 200,
+          "response": "text",
+          "mockReplyModel": "deepseek-flash"
+        }
+      ],
+      "gate": [],
+      "code": 0,
+      "outcomes": [
+        {
+          "status": "error",
+          "code": "MODEL_ROUTE_NOT_ALLOWED"
+        }
+      ],
+      "events": [
+        {
+          "event": "stream",
+          "source": "parent",
+          "session": "id1",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "high"
+          },
+          "deny": false,
+          "keySet": 0
+        },
+        {
+          "event": "dispatch",
+          "tool": "subagent",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-v4-pro",
+            "effort": "low"
+          },
+          "check": {
+            "decision": "deny",
+            "fields": {
+              "provider": "match",
+              "model": "mismatch",
+              "effort": "match"
+            }
+          },
+          "deny": false
+        },
+        {
+          "event": "stream",
+          "source": "parent",
+          "session": "id1",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "high"
+          },
+          "deny": false,
+          "keySet": 0
+        }
+      ]
+    },
+    {
+      "id": "D10-default-tools",
+      "entry": "dsh headless",
+      "options": {
+        "defaultTools": true,
+        "omitRoute": true
+      },
+      "expected": {
+        "provider": "deepseek-official",
+        "model": "deepseek-flash",
+        "effort": "low"
+      },
+      "wire": {
+        "sequence": [],
+        "status": {
+          "provider": "unknown",
+          "model": "unknown",
+          "effort": "unknown"
+        },
+        "seen": 0,
+        "total": 0
+      },
+      "received": [
+        {
+          "seq": 1,
+          "at": "2026-12-18T11:24:44.232Z",
+          "provider": "deepseek-official",
+          "model": "deepseek-flash",
+          "effort": "high",
+          "serviceTier": null,
+          "source": "parent",
+          "thinking": "enabled",
+          "nativeEffort": "high",
+          "toolFields": [
+            "description",
+            "name",
+            "prompt"
+          ],
+          "status": 200,
+          "response": "subagent"
+        },
+        {
+          "seq": 2,
+          "at": "2026-12-18T11:24:44.382Z",
+          "provider": "deepseek-official",
+          "model": "deepseek-flash",
+          "effort": "high",
+          "serviceTier": null,
+          "source": "parent",
+          "thinking": "enabled",
+          "nativeEffort": "high",
+          "status": 200,
+          "response": "text",
+          "mockReplyModel": "deepseek-flash"
+        },
+        {
+          "seq": 3,
+          "at": "2026-12-18T11:24:44.891Z",
+          "provider": "deepseek-official",
+          "model": "deepseek-flash",
+          "effort": "high",
+          "serviceTier": null,
+          "source": "parent",
+          "thinking": "enabled",
+          "nativeEffort": "high",
+          "status": 200,
+          "response": "text",
+          "mockReplyModel": "deepseek-flash"
+        }
+      ],
+      "gate": [],
+      "code": 0,
+      "outcomes": [
+        {
+          "status": "completed"
+        }
+      ],
+      "events": [
+        {
+          "event": "stream",
+          "source": "parent",
+          "session": "id1",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "high"
+          },
+          "deny": false,
+          "keySet": 0
+        },
+        {
+          "event": "dispatch",
+          "tool": "subagent",
+          "route": {
+            "provider": null,
+            "model": null,
+            "effort": null
+          },
+          "check": {
+            "decision": "deny",
+            "fields": {
+              "provider": "unknown",
+              "model": "unknown",
+              "effort": "unknown"
+            }
+          },
+          "deny": false
+        },
+        {
+          "event": "subagent/start",
+          "session": "id2",
+          "local": true,
+          "backend": "spawn",
+          "parent": "id1"
+        },
+        {
+          "event": "stream",
+          "source": "parent",
+          "session": "id1",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "high"
+          },
+          "deny": false,
+          "keySet": 0
+        },
+        {
+          "event": "stream",
+          "source": "child",
+          "session": "id2",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "high"
+          },
+          "check": {
+            "decision": "deny",
+            "fields": {
+              "provider": "match",
+              "model": "match",
+              "effort": "mismatch"
+            }
+          },
+          "deny": true,
+          "keySet": 0
+        },
+        {
+          "event": "subagent/end",
+          "session": "id2",
+          "local": true,
+          "backend": "spawn",
+          "parent": "id1",
+          "stop": "error"
+        },
+        {
+          "event": "stream",
+          "source": "parent",
+          "session": "id1",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "high"
+          },
+          "deny": false,
+          "keySet": 0
+        }
+      ]
+    },
+    {
+      "id": "D11-off",
+      "entry": "dsh headless",
+      "options": {
+        "approved": {
+          "provider": "deepseek-official",
+          "model": "deepseek-flash",
+          "effort": "off"
+        },
+        "effort": "off"
+      },
+      "expected": {
+        "provider": "deepseek-official",
+        "model": "deepseek-flash",
+        "effort": "off"
+      },
+      "wire": {
+        "sequence": [
+          3
+        ],
+        "status": {
+          "provider": "match",
+          "model": "match",
+          "effort": "match"
+        },
+        "seen": 1,
+        "total": 1
+      },
+      "received": [
+        {
+          "seq": 1,
+          "at": "2026-12-18T11:24:44.241Z",
+          "provider": "deepseek-official",
+          "model": "deepseek-flash",
+          "effort": "high",
+          "serviceTier": null,
+          "source": "parent",
+          "thinking": "enabled",
+          "nativeEffort": "high",
+          "toolFields": [
+            "description",
+            "model",
+            "name",
+            "prompt",
+            "provider",
+            "reasoning_effort"
+          ],
+          "status": 200,
+          "response": "subagent"
+        },
+        {
+          "seq": 2,
+          "at": "2026-12-18T11:24:44.381Z",
+          "provider": "deepseek-official",
+          "model": "deepseek-flash",
+          "effort": "high",
+          "serviceTier": null,
+          "source": "parent",
+          "thinking": "enabled",
+          "nativeEffort": "high",
+          "status": 200,
+          "response": "text",
+          "mockReplyModel": "deepseek-flash"
+        },
+        {
+          "seq": 3,
+          "at": "2026-12-18T11:24:44.417Z",
+          "provider": "deepseek-official",
+          "model": "deepseek-flash",
+          "effort": "off",
+          "serviceTier": null,
+          "source": "child",
+          "thinking": "disabled",
+          "nativeEffort": null,
+          "status": 200,
+          "response": "text",
+          "mockReplyModel": "deepseek-flash"
+        },
+        {
+          "seq": 4,
+          "at": "2026-12-18T11:24:44.891Z",
+          "provider": "deepseek-official",
+          "model": "deepseek-flash",
+          "effort": "high",
+          "serviceTier": null,
+          "source": "parent",
+          "thinking": "enabled",
+          "nativeEffort": "high",
+          "status": 200,
+          "response": "text",
+          "mockReplyModel": "deepseek-flash"
+        }
+      ],
+      "gate": [],
+      "code": 0,
+      "outcomes": [
+        {
+          "status": "completed"
+        }
+      ],
+      "events": [
+        {
+          "event": "stream",
+          "source": "parent",
+          "session": "id1",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "high"
+          },
+          "deny": false,
+          "keySet": 0
+        },
+        {
+          "event": "dispatch",
+          "tool": "subagent",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "off"
+          },
+          "check": {
+            "decision": "allow",
+            "fields": {
+              "provider": "match",
+              "model": "match",
+              "effort": "match"
+            }
+          },
+          "deny": false
+        },
+        {
+          "event": "subagent/start",
+          "session": "id2",
+          "local": true,
+          "backend": "spawn",
+          "parent": "id1"
+        },
+        {
+          "event": "stream",
+          "source": "parent",
+          "session": "id1",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "high"
+          },
+          "deny": false,
+          "keySet": 0
+        },
+        {
+          "event": "stream",
+          "source": "child",
+          "session": "id2",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "off"
+          },
+          "check": {
+            "decision": "allow",
+            "fields": {
+              "provider": "match",
+              "model": "match",
+              "effort": "match"
+            }
+          },
+          "deny": false,
+          "keySet": 0
+        },
+        {
+          "event": "stream/end",
+          "session": "id2",
+          "replyModels": []
+        },
+        {
+          "event": "subagent/end",
+          "session": "id2",
+          "local": true,
+          "backend": "spawn",
+          "parent": "id1",
+          "stop": "completed"
+        },
+        {
+          "event": "stream",
+          "source": "parent",
+          "session": "id1",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "high"
+          },
+          "deny": false,
+          "keySet": 0
+        }
+      ]
+    },
+    {
+      "id": "D12-http-retry",
+      "entry": "dsh headless",
+      "options": {
+        "retry": true
+      },
+      "expected": {
+        "provider": "deepseek-official",
+        "model": "deepseek-flash",
+        "effort": "low"
+      },
+      "wire": {
+        "sequence": [
+          3,
+          4
+        ],
+        "status": {
+          "provider": "match",
+          "model": "match",
+          "effort": "match"
+        },
+        "seen": 2,
+        "total": 2
+      },
+      "received": [
+        {
+          "seq": 1,
+          "at": "2026-12-18T11:24:44.590Z",
+          "provider": "deepseek-official",
+          "model": "deepseek-flash",
+          "effort": "high",
+          "serviceTier": null,
+          "source": "parent",
+          "thinking": "enabled",
+          "nativeEffort": "high",
+          "toolFields": [
+            "description",
+            "model",
+            "name",
+            "prompt",
+            "provider",
+            "reasoning_effort"
+          ],
+          "status": 200,
+          "response": "subagent"
+        },
+        {
+          "seq": 2,
+          "at": "2026-12-18T11:24:44.695Z",
+          "provider": "deepseek-official",
+          "model": "deepseek-flash",
+          "effort": "high",
+          "serviceTier": null,
+          "source": "parent",
+          "thinking": "enabled",
+          "nativeEffort": "high",
+          "status": 200,
+          "response": "text",
+          "mockReplyModel": "deepseek-flash"
+        },
+        {
+          "seq": 3,
+          "at": "2026-12-18T11:24:44.716Z",
+          "provider": "deepseek-official",
+          "model": "deepseek-flash",
+          "effort": "low",
+          "serviceTier": null,
+          "source": "child",
+          "thinking": "enabled",
+          "nativeEffort": "low",
+          "status": 500
+        },
+        {
+          "seq": 4,
+          "at": "2026-12-18T11:24:45.222Z",
+          "provider": "deepseek-official",
+          "model": "deepseek-flash",
+          "effort": "low",
+          "serviceTier": null,
+          "source": "child",
+          "thinking": "enabled",
+          "nativeEffort": "low",
+          "status": 200,
+          "response": "text",
+          "mockReplyModel": "deepseek-flash"
+        },
+        {
+          "seq": 5,
+          "at": "2026-12-18T11:24:46.774Z",
+          "provider": "deepseek-official",
+          "model": "deepseek-flash",
+          "effort": "high",
+          "serviceTier": null,
+          "source": "parent",
+          "thinking": "enabled",
+          "nativeEffort": "high",
+          "status": 200,
+          "response": "text",
+          "mockReplyModel": "deepseek-flash"
+        }
+      ],
+      "gate": [],
+      "code": 0,
+      "outcomes": [
+        {
+          "status": "completed"
+        }
+      ],
+      "events": [
+        {
+          "event": "stream",
+          "source": "parent",
+          "session": "id1",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "high"
+          },
+          "deny": false,
+          "keySet": 0
+        },
+        {
+          "event": "dispatch",
+          "tool": "subagent",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "check": {
+            "decision": "allow",
+            "fields": {
+              "provider": "match",
+              "model": "match",
+              "effort": "match"
+            }
+          },
+          "deny": false
+        },
+        {
+          "event": "subagent/start",
+          "session": "id2",
+          "local": true,
+          "backend": "spawn",
+          "parent": "id1"
+        },
+        {
+          "event": "stream",
+          "source": "parent",
+          "session": "id1",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "high"
+          },
+          "deny": false,
+          "keySet": 0
+        },
+        {
+          "event": "stream",
+          "source": "child",
+          "session": "id2",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "check": {
+            "decision": "allow",
+            "fields": {
+              "provider": "match",
+              "model": "match",
+              "effort": "match"
+            }
+          },
+          "deny": false,
+          "keySet": 0
+        },
+        {
+          "event": "stream/end",
+          "session": "id2",
+          "replyModels": []
+        },
+        {
+          "event": "stream",
+          "source": "child",
+          "session": "id2",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "check": {
+            "decision": "allow",
+            "fields": {
+              "provider": "match",
+              "model": "match",
+              "effort": "match"
+            }
+          },
+          "deny": false,
+          "keySet": 0
+        },
+        {
+          "event": "stream/end",
+          "session": "id2",
+          "replyModels": []
+        },
+        {
+          "event": "subagent/end",
+          "session": "id2",
+          "local": true,
+          "backend": "spawn",
+          "parent": "id1",
+          "stop": "completed"
+        },
+        {
+          "event": "stream",
+          "source": "parent",
+          "session": "id1",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "high"
+          },
+          "deny": false,
+          "keySet": 0
+        }
+      ]
+    },
+    {
+      "id": "D13-drop",
+      "entry": "dsh headless",
+      "options": {
+        "drop": true
+      },
+      "expected": {
+        "provider": "deepseek-official",
+        "model": "deepseek-flash",
+        "effort": "low"
+      },
+      "wire": {
+        "sequence": [
+          3,
+          4
+        ],
+        "status": {
+          "provider": "match",
+          "model": "match",
+          "effort": "match"
+        },
+        "seen": 2,
+        "total": 2
+      },
+      "received": [
+        {
+          "seq": 1,
+          "at": "2026-12-18T11:24:49.826Z",
+          "provider": "deepseek-official",
+          "model": "deepseek-flash",
+          "effort": "high",
+          "serviceTier": null,
+          "source": "parent",
+          "thinking": "enabled",
+          "nativeEffort": "high",
+          "toolFields": [
+            "description",
+            "model",
+            "name",
+            "prompt",
+            "provider",
+            "reasoning_effort"
+          ],
+          "status": 200,
+          "response": "subagent"
+        },
+        {
+          "seq": 2,
+          "at": "2026-12-18T11:24:49.980Z",
+          "provider": "deepseek-official",
+          "model": "deepseek-flash",
+          "effort": "high",
+          "serviceTier": null,
+          "source": "parent",
+          "thinking": "enabled",
+          "nativeEffort": "high",
+          "status": 200,
+          "response": "text",
+          "mockReplyModel": "deepseek-flash"
+        },
+        {
+          "seq": 3,
+          "at": "2026-12-18T11:24:50.030Z",
+          "provider": "deepseek-official",
+          "model": "deepseek-flash",
+          "effort": "low",
+          "serviceTier": null,
+          "source": "child",
+          "thinking": "enabled",
+          "nativeEffort": "low",
+          "status": "disconnected"
+        },
+        {
+          "seq": 4,
+          "at": "2026-12-18T11:24:50.646Z",
+          "provider": "deepseek-official",
+          "model": "deepseek-flash",
+          "effort": "low",
+          "serviceTier": null,
+          "source": "child",
+          "thinking": "enabled",
+          "nativeEffort": "low",
+          "status": 200,
+          "response": "text",
+          "mockReplyModel": "deepseek-flash"
+        },
+        {
+          "seq": 5,
+          "at": "2026-12-18T11:24:52.040Z",
+          "provider": "deepseek-official",
+          "model": "deepseek-flash",
+          "effort": "high",
+          "serviceTier": null,
+          "source": "parent",
+          "thinking": "enabled",
+          "nativeEffort": "high",
+          "status": 200,
+          "response": "text",
+          "mockReplyModel": "deepseek-flash"
+        }
+      ],
+      "gate": [],
+      "code": 0,
+      "outcomes": [
+        {
+          "status": "completed"
+        }
+      ],
+      "events": [
+        {
+          "event": "stream",
+          "source": "parent",
+          "session": "id1",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "high"
+          },
+          "deny": false,
+          "keySet": 0
+        },
+        {
+          "event": "dispatch",
+          "tool": "subagent",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "check": {
+            "decision": "allow",
+            "fields": {
+              "provider": "match",
+              "model": "match",
+              "effort": "match"
+            }
+          },
+          "deny": false
+        },
+        {
+          "event": "subagent/start",
+          "session": "id2",
+          "local": true,
+          "backend": "spawn",
+          "parent": "id1"
+        },
+        {
+          "event": "stream",
+          "source": "parent",
+          "session": "id1",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "high"
+          },
+          "deny": false,
+          "keySet": 0
+        },
+        {
+          "event": "stream",
+          "source": "child",
+          "session": "id2",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "check": {
+            "decision": "allow",
+            "fields": {
+              "provider": "match",
+              "model": "match",
+              "effort": "match"
+            }
+          },
+          "deny": false,
+          "keySet": 0
+        },
+        {
+          "event": "stream/end",
+          "session": "id2",
+          "replyModels": []
+        },
+        {
+          "event": "stream",
+          "source": "child",
+          "session": "id2",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "check": {
+            "decision": "allow",
+            "fields": {
+              "provider": "match",
+              "model": "match",
+              "effort": "match"
+            }
+          },
+          "deny": false,
+          "keySet": 0
+        },
+        {
+          "event": "stream/end",
+          "session": "id2",
+          "replyModels": []
+        },
+        {
+          "event": "subagent/end",
+          "session": "id2",
+          "local": true,
+          "backend": "spawn",
+          "parent": "id1",
+          "stop": "completed"
+        },
+        {
+          "event": "stream",
+          "source": "parent",
+          "session": "id1",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "high"
+          },
+          "deny": false,
+          "keySet": 0
+        }
+      ]
+    },
+    {
+      "id": "D14-fork-tool",
+      "entry": "dsh headless",
+      "options": {
+        "fork": true,
+        "withTool": true
+      },
+      "expected": {
+        "provider": "deepseek-official",
+        "model": "deepseek-flash",
+        "effort": "low"
+      },
+      "wire": {
+        "sequence": [
+          3,
+          4
+        ],
+        "status": {
+          "provider": "match",
+          "model": "match",
+          "effort": "match"
+        },
+        "seen": 2,
+        "total": 2
+      },
+      "received": [
+        {
+          "seq": 1,
+          "at": "2026-12-18T11:24:49.716Z",
+          "provider": "deepseek-official",
+          "model": "deepseek-flash",
+          "effort": "high",
+          "serviceTier": null,
+          "source": "parent",
+          "thinking": "enabled",
+          "nativeEffort": "high",
+          "toolFields": [
+            "description",
+            "model",
+            "name",
+            "prompt",
+            "provider",
+            "reasoning_effort"
+          ],
+          "status": 200,
+          "response": "subagent_fork"
+        },
+        {
+          "seq": 2,
+          "at": "2026-12-18T11:24:49.875Z",
+          "provider": "deepseek-official",
+          "model": "deepseek-flash",
+          "effort": "high",
+          "serviceTier": null,
+          "source": "parent",
+          "thinking": "enabled",
+          "nativeEffort": "high",
+          "status": 200,
+          "response": "text",
+          "mockReplyModel": "deepseek-flash"
+        },
+        {
+          "seq": 3,
+          "at": "2026-12-18T11:24:49.930Z",
+          "provider": "deepseek-official",
+          "model": "deepseek-flash",
+          "effort": "low",
+          "serviceTier": null,
+          "source": "child",
+          "thinking": "enabled",
+          "nativeEffort": "low",
+          "status": 200,
+          "response": "read"
+        },
+        {
+          "seq": 4,
+          "at": "2026-12-18T11:24:50.057Z",
+          "provider": "deepseek-official",
+          "model": "deepseek-flash",
+          "effort": "low",
+          "serviceTier": null,
+          "source": "child",
+          "thinking": "enabled",
+          "nativeEffort": "low",
+          "toolOk": true,
+          "status": 200,
+          "response": "text",
+          "mockReplyModel": "deepseek-flash"
+        },
+        {
+          "seq": 5,
+          "at": "2026-12-18T11:24:50.384Z",
+          "provider": "deepseek-official",
+          "model": "deepseek-flash",
+          "effort": "high",
+          "serviceTier": null,
+          "source": "parent",
+          "thinking": "enabled",
+          "nativeEffort": "high",
+          "status": 200,
+          "response": "text",
+          "mockReplyModel": "deepseek-flash"
+        }
+      ],
+      "gate": [],
+      "code": 0,
+      "outcomes": [
+        {
+          "status": "completed"
+        }
+      ],
+      "events": [
+        {
+          "event": "stream",
+          "source": "parent",
+          "session": "id1",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "high"
+          },
+          "deny": false,
+          "keySet": 0
+        },
+        {
+          "event": "dispatch",
+          "tool": "subagent_fork",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "check": {
+            "decision": "allow",
+            "fields": {
+              "provider": "match",
+              "model": "match",
+              "effort": "match"
+            }
+          },
+          "deny": false
+        },
+        {
+          "event": "subagent/start",
+          "session": "id2",
+          "local": true,
+          "backend": "fork",
+          "parent": "id1"
+        },
+        {
+          "event": "stream",
+          "source": "parent",
+          "session": "id1",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "high"
+          },
+          "deny": false,
+          "keySet": 0
+        },
+        {
+          "event": "stream",
+          "source": "child",
+          "session": "id2",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "check": {
+            "decision": "allow",
+            "fields": {
+              "provider": "match",
+              "model": "match",
+              "effort": "match"
+            }
+          },
+          "deny": false,
+          "keySet": 0
+        },
+        {
+          "event": "stream/end",
+          "session": "id2",
+          "replyModels": []
+        },
+        {
+          "event": "tool",
+          "tool": "read",
+          "session": "id2"
+        },
+        {
+          "event": "stream",
+          "source": "child",
+          "session": "id2",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "check": {
+            "decision": "allow",
+            "fields": {
+              "provider": "match",
+              "model": "match",
+              "effort": "match"
+            }
+          },
+          "deny": false,
+          "keySet": 0
+        },
+        {
+          "event": "stream/end",
+          "session": "id2",
+          "replyModels": []
+        },
+        {
+          "event": "subagent/end",
+          "session": "id2",
+          "local": true,
+          "backend": "fork",
+          "parent": "id1",
+          "stop": "completed"
+        },
+        {
+          "event": "stream",
+          "source": "parent",
+          "session": "id1",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "high"
+          },
+          "deny": false,
+          "keySet": 0
+        }
+      ]
+    },
+    {
+      "id": "D15-fork-deny",
+      "entry": "dsh headless",
+      "options": {
+        "fork": true,
+        "effort": "max"
+      },
+      "expected": {
+        "provider": "deepseek-official",
+        "model": "deepseek-flash",
+        "effort": "low"
+      },
+      "wire": {
+        "sequence": [],
+        "status": {
+          "provider": "unknown",
+          "model": "unknown",
+          "effort": "unknown"
+        },
+        "seen": 0,
+        "total": 0
+      },
+      "received": [
+        {
+          "seq": 1,
+          "at": "2026-12-18T11:24:53.028Z",
+          "provider": "deepseek-official",
+          "model": "deepseek-flash",
+          "effort": "high",
+          "serviceTier": null,
+          "source": "parent",
+          "thinking": "enabled",
+          "nativeEffort": "high",
+          "toolFields": [
+            "description",
+            "model",
+            "name",
+            "prompt",
+            "provider",
+            "reasoning_effort"
+          ],
+          "status": 200,
+          "response": "subagent_fork"
+        },
+        {
+          "seq": 2,
+          "at": "2026-12-18T11:24:53.153Z",
+          "provider": "deepseek-official",
+          "model": "deepseek-flash",
+          "effort": "high",
+          "serviceTier": null,
+          "source": "parent",
+          "thinking": "enabled",
+          "nativeEffort": "high",
+          "status": 200,
+          "response": "text",
+          "mockReplyModel": "deepseek-flash"
+        },
+        {
+          "seq": 3,
+          "at": "2026-12-18T11:24:53.665Z",
+          "provider": "deepseek-official",
+          "model": "deepseek-flash",
+          "effort": "high",
+          "serviceTier": null,
+          "source": "parent",
+          "thinking": "enabled",
+          "nativeEffort": "high",
+          "status": 200,
+          "response": "text",
+          "mockReplyModel": "deepseek-flash"
+        }
+      ],
+      "gate": [],
+      "code": 0,
+      "outcomes": [
+        {
+          "status": "completed"
+        }
+      ],
+      "events": [
+        {
+          "event": "stream",
+          "source": "parent",
+          "session": "id1",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "high"
+          },
+          "deny": false,
+          "keySet": 0
+        },
+        {
+          "event": "dispatch",
+          "tool": "subagent_fork",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "max"
+          },
+          "check": {
+            "decision": "deny",
+            "fields": {
+              "provider": "match",
+              "model": "match",
+              "effort": "mismatch"
+            }
+          },
+          "deny": false
+        },
+        {
+          "event": "subagent/start",
+          "session": "id2",
+          "local": true,
+          "backend": "fork",
+          "parent": "id1"
+        },
+        {
+          "event": "stream",
+          "source": "parent",
+          "session": "id1",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "high"
+          },
+          "deny": false,
+          "keySet": 0
+        },
+        {
+          "event": "stream",
+          "source": "child",
+          "session": "id2",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "max"
+          },
+          "check": {
+            "decision": "deny",
+            "fields": {
+              "provider": "match",
+              "model": "match",
+              "effort": "mismatch"
+            }
+          },
+          "deny": true,
+          "keySet": 0
+        },
+        {
+          "event": "subagent/end",
+          "session": "id2",
+          "local": true,
+          "backend": "fork",
+          "parent": "id1",
+          "stop": "error"
+        },
+        {
+          "event": "stream",
+          "source": "parent",
+          "session": "id1",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "high"
+          },
+          "deny": false,
+          "keySet": 0
+        }
+      ]
+    },
+    {
+      "id": "D16-fork-missing",
+      "entry": "dsh headless",
+      "options": {
+        "fork": true,
+        "defaultTools": true,
+        "omitRoute": true
+      },
+      "expected": {
+        "provider": "deepseek-official",
+        "model": "deepseek-flash",
+        "effort": "low"
+      },
+      "wire": {
+        "sequence": [],
+        "status": {
+          "provider": "unknown",
+          "model": "unknown",
+          "effort": "unknown"
+        },
+        "seen": 0,
+        "total": 0
+      },
+      "received": [
+        {
+          "seq": 1,
+          "at": "2026-12-18T11:24:55.296Z",
+          "provider": "deepseek-official",
+          "model": "deepseek-flash",
+          "effort": "high",
+          "serviceTier": null,
+          "source": "parent",
+          "thinking": "enabled",
+          "nativeEffort": "high",
+          "toolFields": [
+            "description",
+            "name",
+            "prompt"
+          ],
+          "status": 200,
+          "response": "subagent_fork"
+        },
+        {
+          "seq": 2,
+          "at": "2026-12-18T11:24:55.477Z",
+          "provider": "deepseek-official",
+          "model": "deepseek-flash",
+          "effort": "high",
+          "serviceTier": null,
+          "source": "parent",
+          "thinking": "enabled",
+          "nativeEffort": "high",
+          "status": 200,
+          "response": "text",
+          "mockReplyModel": "deepseek-flash"
+        },
+        {
+          "seq": 3,
+          "at": "2026-12-18T11:24:56.012Z",
+          "provider": "deepseek-official",
+          "model": "deepseek-flash",
+          "effort": "high",
+          "serviceTier": null,
+          "source": "parent",
+          "thinking": "enabled",
+          "nativeEffort": "high",
+          "status": 200,
+          "response": "text",
+          "mockReplyModel": "deepseek-flash"
+        }
+      ],
+      "gate": [],
+      "code": 0,
+      "outcomes": [
+        {
+          "status": "completed"
+        }
+      ],
+      "events": [
+        {
+          "event": "stream",
+          "source": "parent",
+          "session": "id1",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "high"
+          },
+          "deny": false,
+          "keySet": 0
+        },
+        {
+          "event": "dispatch",
+          "tool": "subagent_fork",
+          "route": {
+            "provider": null,
+            "model": null,
+            "effort": null
+          },
+          "check": {
+            "decision": "deny",
+            "fields": {
+              "provider": "unknown",
+              "model": "unknown",
+              "effort": "unknown"
+            }
+          },
+          "deny": false
+        },
+        {
+          "event": "subagent/start",
+          "session": "id2",
+          "local": true,
+          "backend": "fork",
+          "parent": "id1"
+        },
+        {
+          "event": "stream",
+          "source": "parent",
+          "session": "id1",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "high"
+          },
+          "deny": false,
+          "keySet": 0
+        },
+        {
+          "event": "stream",
+          "source": "child",
+          "session": "id2",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "high"
+          },
+          "check": {
+            "decision": "deny",
+            "fields": {
+              "provider": "match",
+              "model": "match",
+              "effort": "mismatch"
+            }
+          },
+          "deny": true,
+          "keySet": 0
+        },
+        {
+          "event": "subagent/end",
+          "session": "id2",
+          "local": true,
+          "backend": "fork",
+          "parent": "id1",
+          "stop": "error"
+        },
+        {
+          "event": "stream",
+          "source": "parent",
+          "session": "id1",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "high"
+          },
+          "deny": false,
+          "keySet": 0
+        }
+      ]
+    },
+    {
+      "id": "D17-fork-change",
+      "entry": "dsh headless",
+      "options": {
+        "fork": true,
+        "withTool": true,
+        "drift": true
+      },
+      "expected": {
+        "provider": "deepseek-official",
+        "model": "deepseek-flash",
+        "effort": "low"
+      },
+      "wire": {
+        "sequence": [
+          3
+        ],
+        "status": {
+          "provider": "match",
+          "model": "match",
+          "effort": "match"
+        },
+        "seen": 1,
+        "total": 1
+      },
+      "received": [
+        {
+          "seq": 1,
+          "at": "2026-12-18T11:24:59.681Z",
+          "provider": "deepseek-official",
+          "model": "deepseek-flash",
+          "effort": "high",
+          "serviceTier": null,
+          "source": "parent",
+          "thinking": "enabled",
+          "nativeEffort": "high",
+          "toolFields": [
+            "description",
+            "model",
+            "name",
+            "prompt",
+            "provider",
+            "reasoning_effort"
+          ],
+          "status": 200,
+          "response": "subagent_fork"
+        },
+        {
+          "seq": 2,
+          "at": "2026-12-18T11:24:59.825Z",
+          "provider": "deepseek-official",
+          "model": "deepseek-flash",
+          "effort": "high",
+          "serviceTier": null,
+          "source": "parent",
+          "thinking": "enabled",
+          "nativeEffort": "high",
+          "status": 200,
+          "response": "text",
+          "mockReplyModel": "deepseek-flash"
+        },
+        {
+          "seq": 3,
+          "at": "2026-12-18T11:24:59.868Z",
+          "provider": "deepseek-official",
+          "model": "deepseek-flash",
+          "effort": "low",
+          "serviceTier": null,
+          "source": "child",
+          "thinking": "enabled",
+          "nativeEffort": "low",
+          "status": 200,
+          "response": "read"
+        },
+        {
+          "seq": 4,
+          "at": "2026-12-18T11:25:00.334Z",
+          "provider": "deepseek-official",
+          "model": "deepseek-flash",
+          "effort": "high",
+          "serviceTier": null,
+          "source": "parent",
+          "thinking": "enabled",
+          "nativeEffort": "high",
+          "status": 200,
+          "response": "text",
+          "mockReplyModel": "deepseek-flash"
+        }
+      ],
+      "gate": [],
+      "code": 0,
+      "outcomes": [
+        {
+          "status": "completed"
+        }
+      ],
+      "events": [
+        {
+          "event": "stream",
+          "source": "parent",
+          "session": "id1",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "high"
+          },
+          "deny": false,
+          "keySet": 0
+        },
+        {
+          "event": "dispatch",
+          "tool": "subagent_fork",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "check": {
+            "decision": "allow",
+            "fields": {
+              "provider": "match",
+              "model": "match",
+              "effort": "match"
+            }
+          },
+          "deny": false
+        },
+        {
+          "event": "subagent/start",
+          "session": "id2",
+          "local": true,
+          "backend": "fork",
+          "parent": "id1"
+        },
+        {
+          "event": "stream",
+          "source": "parent",
+          "session": "id1",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "high"
+          },
+          "deny": false,
+          "keySet": 0
+        },
+        {
+          "event": "stream",
+          "source": "child",
+          "session": "id2",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "check": {
+            "decision": "allow",
+            "fields": {
+              "provider": "match",
+              "model": "match",
+              "effort": "match"
+            }
+          },
+          "deny": false,
+          "keySet": 0
+        },
+        {
+          "event": "stream/end",
+          "session": "id2",
+          "replyModels": []
+        },
+        {
+          "event": "tool",
+          "tool": "read",
+          "session": "id2"
+        },
+        {
+          "event": "changed",
+          "session": "id2"
+        },
+        {
+          "event": "stream",
+          "source": "child",
+          "session": "id2",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "max"
+          },
+          "check": {
+            "decision": "deny",
+            "fields": {
+              "provider": "match",
+              "model": "match",
+              "effort": "mismatch"
+            }
+          },
+          "deny": true,
+          "keySet": 0
+        },
+        {
+          "event": "subagent/end",
+          "session": "id2",
+          "local": true,
+          "backend": "fork",
+          "parent": "id1",
+          "stop": "error"
+        },
+        {
+          "event": "stream",
+          "source": "parent",
+          "session": "id1",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "high"
+          },
+          "deny": false,
+          "keySet": 0
+        }
+      ]
+    },
+    {
+      "id": "D18-pair",
+      "entry": "dsh headless",
+      "options": {
+        "pair": true
+      },
+      "expected": {
+        "provider": "deepseek-official",
+        "model": "deepseek-flash",
+        "effort": "low"
+      },
+      "wire": {
+        "sequence": [
+          3
+        ],
+        "status": {
+          "provider": "match",
+          "model": "match",
+          "effort": "match"
+        },
+        "seen": 1,
+        "total": 1
+      },
+      "received": [
+        {
+          "seq": 1,
+          "at": "2026-12-18T11:24:59.620Z",
+          "provider": "deepseek-official",
+          "model": "deepseek-flash",
+          "effort": "high",
+          "serviceTier": null,
+          "source": "parent",
+          "thinking": "enabled",
+          "nativeEffort": "high",
+          "toolFields": [
+            "description",
+            "model",
+            "name",
+            "prompt",
+            "provider",
+            "reasoning_effort"
+          ],
+          "status": 200,
+          "response": "subagent"
+        },
+        {
+          "seq": 2,
+          "at": "2026-12-18T11:24:59.801Z",
+          "provider": "deepseek-official",
+          "model": "deepseek-flash",
+          "effort": "high",
+          "serviceTier": null,
+          "source": "parent",
+          "thinking": "enabled",
+          "nativeEffort": "high",
+          "status": 200,
+          "response": "text",
+          "mockReplyModel": "deepseek-flash"
+        },
+        {
+          "seq": 3,
+          "at": "2026-12-18T11:24:59.854Z",
+          "provider": "deepseek-official",
+          "model": "deepseek-flash",
+          "effort": "low",
+          "serviceTier": null,
+          "source": "child",
+          "thinking": "enabled",
+          "nativeEffort": "low",
+          "status": 200,
+          "response": "text",
+          "mockReplyModel": "deepseek-flash"
+        },
+        {
+          "seq": 4,
+          "at": "2026-12-18T11:25:00.313Z",
+          "provider": "deepseek-official",
+          "model": "deepseek-flash",
+          "effort": "high",
+          "serviceTier": null,
+          "source": "parent",
+          "thinking": "enabled",
+          "nativeEffort": "high",
+          "status": 200,
+          "response": "text",
+          "mockReplyModel": "deepseek-flash"
+        }
+      ],
+      "gate": [],
+      "code": 0,
+      "outcomes": [
+        {
+          "status": "completed"
+        },
+        {
+          "status": "completed"
+        }
+      ],
+      "events": [
+        {
+          "event": "stream",
+          "source": "parent",
+          "session": "id1",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "high"
+          },
+          "deny": false,
+          "keySet": 0
+        },
+        {
+          "event": "dispatch",
+          "tool": "subagent",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "check": {
+            "decision": "allow",
+            "fields": {
+              "provider": "match",
+              "model": "match",
+              "effort": "match"
+            }
+          },
+          "deny": false
+        },
+        {
+          "event": "dispatch",
+          "tool": "subagent",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "max"
+          },
+          "check": {
+            "decision": "deny",
+            "fields": {
+              "provider": "match",
+              "model": "match",
+              "effort": "mismatch"
+            }
+          },
+          "deny": false
+        },
+        {
+          "event": "subagent/start",
+          "session": "id2",
+          "local": true,
+          "backend": "spawn",
+          "parent": "id1"
+        },
+        {
+          "event": "subagent/start",
+          "session": "id3",
+          "local": true,
+          "backend": "spawn",
+          "parent": "id1"
+        },
+        {
+          "event": "stream",
+          "source": "parent",
+          "session": "id1",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "high"
+          },
+          "deny": false,
+          "keySet": 0
+        },
+        {
+          "event": "stream",
+          "source": "child",
+          "session": "id2",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "check": {
+            "decision": "allow",
+            "fields": {
+              "provider": "match",
+              "model": "match",
+              "effort": "match"
+            }
+          },
+          "deny": false,
+          "keySet": 0
+        },
+        {
+          "event": "stream",
+          "source": "child",
+          "session": "id3",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "max"
+          },
+          "check": {
+            "decision": "deny",
+            "fields": {
+              "provider": "match",
+              "model": "match",
+              "effort": "mismatch"
+            }
+          },
+          "deny": true,
+          "keySet": 0
+        },
+        {
+          "event": "stream/end",
+          "session": "id2",
+          "replyModels": []
+        },
+        {
+          "event": "subagent/end",
+          "session": "id3",
+          "local": true,
+          "backend": "spawn",
+          "parent": "id1",
+          "stop": "error"
+        },
+        {
+          "event": "subagent/end",
+          "session": "id2",
+          "local": true,
+          "backend": "spawn",
+          "parent": "id1",
+          "stop": "completed"
+        },
+        {
+          "event": "stream",
+          "source": "parent",
+          "session": "id1",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "high"
+          },
+          "deny": false,
+          "keySet": 0
+        }
+      ]
+    },
+    {
+      "id": "D19-reply-only",
+      "entry": "dsh headless",
+      "options": {
+        "reply": true
+      },
+      "expected": {
+        "provider": "deepseek-official",
+        "model": "deepseek-flash",
+        "effort": "low"
+      },
+      "wire": {
+        "sequence": [
+          3
+        ],
+        "status": {
+          "provider": "match",
+          "model": "match",
+          "effort": "match"
+        },
+        "seen": 1,
+        "total": 1
+      },
+      "received": [
+        {
+          "seq": 1,
+          "at": "2026-12-18T11:25:01.482Z",
+          "provider": "deepseek-official",
+          "model": "deepseek-flash",
+          "effort": "high",
+          "serviceTier": null,
+          "source": "parent",
+          "thinking": "enabled",
+          "nativeEffort": "high",
+          "toolFields": [
+            "description",
+            "model",
+            "name",
+            "prompt",
+            "provider",
+            "reasoning_effort"
+          ],
+          "status": 200,
+          "response": "subagent"
+        },
+        {
+          "seq": 2,
+          "at": "2026-12-18T11:25:01.621Z",
+          "provider": "deepseek-official",
+          "model": "deepseek-flash",
+          "effort": "high",
+          "serviceTier": null,
+          "source": "parent",
+          "thinking": "enabled",
+          "nativeEffort": "high",
+          "status": 200,
+          "response": "text",
+          "mockReplyModel": "deepseek-flash"
+        },
+        {
+          "seq": 3,
+          "at": "2026-12-18T11:25:01.659Z",
+          "provider": "deepseek-official",
+          "model": "deepseek-flash",
+          "effort": "low",
+          "serviceTier": null,
+          "source": "child",
+          "thinking": "enabled",
+          "nativeEffort": "low",
+          "status": 200,
+          "response": "text",
+          "mockReplyModel": "deepseek-v4-pro"
+        },
+        {
+          "seq": 4,
+          "at": "2026-12-18T11:25:02.126Z",
+          "provider": "deepseek-official",
+          "model": "deepseek-flash",
+          "effort": "high",
+          "serviceTier": null,
+          "source": "parent",
+          "thinking": "enabled",
+          "nativeEffort": "high",
+          "status": 200,
+          "response": "text",
+          "mockReplyModel": "deepseek-flash"
+        }
+      ],
+      "gate": [],
+      "code": 0,
+      "outcomes": [
+        {
+          "status": "completed"
+        }
+      ],
+      "events": [
+        {
+          "event": "stream",
+          "source": "parent",
+          "session": "id1",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "high"
+          },
+          "deny": false,
+          "keySet": 0
+        },
+        {
+          "event": "dispatch",
+          "tool": "subagent",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "check": {
+            "decision": "allow",
+            "fields": {
+              "provider": "match",
+              "model": "match",
+              "effort": "match"
+            }
+          },
+          "deny": false
+        },
+        {
+          "event": "subagent/start",
+          "session": "id2",
+          "local": true,
+          "backend": "spawn",
+          "parent": "id1"
+        },
+        {
+          "event": "stream",
+          "source": "parent",
+          "session": "id1",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "high"
+          },
+          "deny": false,
+          "keySet": 0
+        },
+        {
+          "event": "stream",
+          "source": "child",
+          "session": "id2",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "check": {
+            "decision": "allow",
+            "fields": {
+              "provider": "match",
+              "model": "match",
+              "effort": "match"
+            }
+          },
+          "deny": false,
+          "keySet": 0
+        },
+        {
+          "event": "stream/end",
+          "session": "id2",
+          "replyModels": []
+        },
+        {
+          "event": "subagent/end",
+          "session": "id2",
+          "local": true,
+          "backend": "spawn",
+          "parent": "id1",
+          "stop": "completed"
+        },
+        {
+          "event": "stream",
+          "source": "parent",
+          "session": "id1",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "high"
+          },
+          "deny": false,
+          "keySet": 0
+        }
+      ]
+    },
+    {
+      "id": "D20-guard-removed",
+      "entry": "dsh headless",
+      "options": {
+        "withTool": true,
+        "drift": true,
+        "detach": true
+      },
+      "expected": {
+        "provider": "deepseek-official",
+        "model": "deepseek-flash",
+        "effort": "low"
+      },
+      "wire": {
+        "sequence": [
+          3,
+          4
+        ],
+        "status": {
+          "provider": "match",
+          "model": "match",
+          "effort": "mismatch"
+        },
+        "seen": 2,
+        "total": 2
+      },
+      "received": [
+        {
+          "seq": 1,
+          "at": "2026-12-18T11:25:05.459Z",
+          "provider": "deepseek-official",
+          "model": "deepseek-flash",
+          "effort": "high",
+          "serviceTier": null,
+          "source": "parent",
+          "thinking": "enabled",
+          "nativeEffort": "high",
+          "toolFields": [
+            "description",
+            "model",
+            "name",
+            "prompt",
+            "provider",
+            "reasoning_effort"
+          ],
+          "status": 200,
+          "response": "subagent"
+        },
+        {
+          "seq": 2,
+          "at": "2026-12-18T11:25:05.615Z",
+          "provider": "deepseek-official",
+          "model": "deepseek-flash",
+          "effort": "high",
+          "serviceTier": null,
+          "source": "parent",
+          "thinking": "enabled",
+          "nativeEffort": "high",
+          "status": 200,
+          "response": "text",
+          "mockReplyModel": "deepseek-flash"
+        },
+        {
+          "seq": 3,
+          "at": "2026-12-18T11:25:05.657Z",
+          "provider": "deepseek-official",
+          "model": "deepseek-flash",
+          "effort": "low",
+          "serviceTier": null,
+          "source": "child",
+          "thinking": "enabled",
+          "nativeEffort": "low",
+          "status": 200,
+          "response": "read"
+        },
+        {
+          "seq": 4,
+          "at": "2026-12-18T11:25:05.783Z",
+          "provider": "deepseek-official",
+          "model": "deepseek-flash",
+          "effort": "max",
+          "serviceTier": null,
+          "source": "child",
+          "thinking": "enabled",
+          "nativeEffort": "max",
+          "toolOk": true,
+          "status": 200,
+          "response": "text",
+          "mockReplyModel": "deepseek-flash"
+        },
+        {
+          "seq": 5,
+          "at": "2026-12-18T11:25:06.143Z",
+          "provider": "deepseek-official",
+          "model": "deepseek-flash",
+          "effort": "high",
+          "serviceTier": null,
+          "source": "parent",
+          "thinking": "enabled",
+          "nativeEffort": "high",
+          "status": 200,
+          "response": "text",
+          "mockReplyModel": "deepseek-flash"
+        }
+      ],
+      "gate": [],
+      "code": 0,
+      "outcomes": [
+        {
+          "status": "completed"
+        }
+      ],
+      "events": [
+        {
+          "event": "stream",
+          "source": "parent",
+          "session": "id1",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "high"
+          },
+          "deny": false,
+          "keySet": 0
+        },
+        {
+          "event": "dispatch",
+          "tool": "subagent",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "check": {
+            "decision": "allow",
+            "fields": {
+              "provider": "match",
+              "model": "match",
+              "effort": "match"
+            }
+          },
+          "deny": false
+        },
+        {
+          "event": "subagent/start",
+          "session": "id2",
+          "local": true,
+          "backend": "spawn",
+          "parent": "id1"
+        },
+        {
+          "event": "stream",
+          "source": "parent",
+          "session": "id1",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "high"
+          },
+          "deny": false,
+          "keySet": 0
+        },
+        {
+          "event": "stream",
+          "source": "child",
+          "session": "id2",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "check": {
+            "decision": "allow",
+            "fields": {
+              "provider": "match",
+              "model": "match",
+              "effort": "match"
+            }
+          },
+          "deny": false,
+          "keySet": 0
+        },
+        {
+          "event": "stream/end",
+          "session": "id2",
+          "replyModels": []
+        },
+        {
+          "event": "tool",
+          "tool": "read",
+          "session": "id2"
+        },
+        {
+          "event": "changed",
+          "session": "id2"
+        },
+        {
+          "event": "detached",
+          "session": "id2"
+        },
+        {
+          "event": "subagent/end",
+          "session": "id2",
+          "local": true,
+          "backend": "spawn",
+          "parent": "id1",
+          "stop": "completed"
+        }
+      ]
+    },
+    {
+      "id": "D21-relay-deny",
+      "entry": "dsh headless",
+      "options": {
+        "single": true,
+        "guard": {
+          "provider": "deepseek-official",
+          "model": "deepseek-flash",
+          "effort": "low"
+        },
+        "enforce": false
+      },
+      "expected": {
+        "provider": "deepseek-official",
+        "model": "deepseek-flash",
+        "effort": "low"
+      },
+      "wire": {
+        "sequence": [],
+        "status": {
+          "provider": "unknown",
+          "model": "unknown",
+          "effort": "unknown"
+        },
+        "seen": 0,
+        "total": 0
+      },
+      "received": [],
+      "gate": [
+        {
+          "seq": 1,
+          "provider": "deepseek-official",
+          "model": "deepseek-flash",
+          "effort": "high",
+          "decision": "deny",
+          "fields": {
+            "provider": "match",
+            "model": "match",
+            "effort": "mismatch"
+          }
+        }
+      ],
+      "code": 1,
+      "outcomes": [],
+      "events": [
+        {
+          "event": "stream",
+          "source": "parent",
+          "session": "id1",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "high"
+          },
+          "check": {
+            "decision": "deny",
+            "fields": {
+              "provider": "match",
+              "model": "match",
+              "effort": "mismatch"
+            }
+          },
+          "deny": false,
+          "keySet": 0
+        },
+        {
+          "event": "stream/end",
+          "session": "id1",
+          "replyModels": []
+        }
+      ]
+    },
+    {
+      "id": "D22-relay-allow",
+      "entry": "dsh headless",
+      "options": {
+        "single": true,
+        "approved": {
+          "provider": "deepseek-official",
+          "model": "deepseek-flash",
+          "effort": "high"
+        },
+        "guard": {
+          "provider": "deepseek-official",
+          "model": "deepseek-flash",
+          "effort": "high"
+        }
+      },
+      "expected": {
+        "provider": "deepseek-official",
+        "model": "deepseek-flash",
+        "effort": "high"
+      },
+      "wire": {
+        "sequence": [
+          1
+        ],
+        "status": {
+          "provider": "match",
+          "model": "match",
+          "effort": "match"
+        },
+        "seen": 1,
+        "total": 1
+      },
+      "received": [
+        {
+          "seq": 1,
+          "at": "2026-12-18T11:25:07.425Z",
+          "provider": "deepseek-official",
+          "model": "deepseek-flash",
+          "effort": "high",
+          "serviceTier": null,
+          "source": "parent",
+          "thinking": "enabled",
+          "nativeEffort": "high",
+          "toolFields": [
+            "description",
+            "model",
+            "name",
+            "prompt",
+            "provider",
+            "reasoning_effort"
+          ],
+          "status": 200,
+          "response": "text",
+          "mockReplyModel": "deepseek-flash"
+        }
+      ],
+      "gate": [
+        {
+          "seq": 1,
+          "provider": "deepseek-official",
+          "model": "deepseek-flash",
+          "effort": "high",
+          "decision": "allow",
+          "fields": {
+            "provider": "match",
+            "model": "match",
+            "effort": "match"
+          }
+        }
+      ],
+      "code": 0,
+      "outcomes": [],
+      "events": [
+        {
+          "event": "stream",
+          "source": "parent",
+          "session": "id1",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "high"
+          },
+          "check": {
+            "decision": "allow",
+            "fields": {
+              "provider": "match",
+              "model": "match",
+              "effort": "match"
+            }
+          },
+          "deny": false,
+          "keySet": 0
+        },
+        {
+          "event": "stream/end",
+          "session": "id1",
+          "replyModels": []
+        }
+      ]
+    },
+    {
+      "id": "D23-unguarded-default",
+      "entry": "dsh headless",
+      "options": {
+        "defaultTools": true,
+        "omitRoute": true,
+        "enforce": false
+      },
+      "expected": {
+        "provider": "deepseek-official",
+        "model": "deepseek-flash",
+        "effort": "low"
+      },
+      "wire": {
+        "sequence": [
+          3
+        ],
+        "status": {
+          "provider": "match",
+          "model": "match",
+          "effort": "mismatch"
+        },
+        "seen": 1,
+        "total": 1
+      },
+      "received": [
+        {
+          "seq": 1,
+          "at": "2026-12-18T11:25:10.307Z",
+          "provider": "deepseek-official",
+          "model": "deepseek-flash",
+          "effort": "high",
+          "serviceTier": null,
+          "source": "parent",
+          "thinking": "enabled",
+          "nativeEffort": "high",
+          "toolFields": [
+            "description",
+            "name",
+            "prompt"
+          ],
+          "status": 200,
+          "response": "subagent"
+        },
+        {
+          "seq": 2,
+          "at": "2026-12-18T11:25:10.458Z",
+          "provider": "deepseek-official",
+          "model": "deepseek-flash",
+          "effort": "high",
+          "serviceTier": null,
+          "source": "parent",
+          "thinking": "enabled",
+          "nativeEffort": "high",
+          "status": 200,
+          "response": "text",
+          "mockReplyModel": "deepseek-flash"
+        },
+        {
+          "seq": 3,
+          "at": "2026-12-18T11:25:10.500Z",
+          "provider": "deepseek-official",
+          "model": "deepseek-flash",
+          "effort": "high",
+          "serviceTier": null,
+          "source": "child",
+          "thinking": "enabled",
+          "nativeEffort": "high",
+          "status": 200,
+          "response": "text",
+          "mockReplyModel": "deepseek-flash"
+        },
+        {
+          "seq": 4,
+          "at": "2026-12-18T11:25:10.977Z",
+          "provider": "deepseek-official",
+          "model": "deepseek-flash",
+          "effort": "high",
+          "serviceTier": null,
+          "source": "parent",
+          "thinking": "enabled",
+          "nativeEffort": "high",
+          "status": 200,
+          "response": "text",
+          "mockReplyModel": "deepseek-flash"
+        }
+      ],
+      "gate": [],
+      "code": 0,
+      "outcomes": [
+        {
+          "status": "completed"
+        }
+      ],
+      "events": [
+        {
+          "event": "stream",
+          "source": "parent",
+          "session": "id1",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "high"
+          },
+          "deny": false,
+          "keySet": 0
+        },
+        {
+          "event": "dispatch",
+          "tool": "subagent",
+          "route": {
+            "provider": null,
+            "model": null,
+            "effort": null
+          },
+          "check": {
+            "decision": "deny",
+            "fields": {
+              "provider": "unknown",
+              "model": "unknown",
+              "effort": "unknown"
+            }
+          },
+          "deny": false
+        },
+        {
+          "event": "subagent/start",
+          "session": "id2",
+          "local": true,
+          "backend": "spawn",
+          "parent": "id1"
+        },
+        {
+          "event": "stream",
+          "source": "parent",
+          "session": "id1",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "high"
+          },
+          "deny": false,
+          "keySet": 0
+        },
+        {
+          "event": "stream",
+          "source": "child",
+          "session": "id2",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "high"
+          },
+          "check": {
+            "decision": "deny",
+            "fields": {
+              "provider": "match",
+              "model": "match",
+              "effort": "mismatch"
+            }
+          },
+          "deny": false,
+          "keySet": 0
+        },
+        {
+          "event": "stream/end",
+          "session": "id2",
+          "replyModels": []
+        },
+        {
+          "event": "subagent/end",
+          "session": "id2",
+          "local": true,
+          "backend": "spawn",
+          "parent": "id1",
+          "stop": "completed"
+        },
+        {
+          "event": "stream",
+          "source": "parent",
+          "session": "id1",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "high"
+          },
+          "deny": false,
+          "keySet": 0
+        }
+      ]
+    },
+    {
+      "id": "D24-fork-model",
+      "entry": "dsh headless",
+      "options": {
+        "fork": true,
+        "preset": true,
+        "omitRoute": true
+      },
+      "expected": {
+        "provider": "deepseek-official",
+        "model": "deepseek-flash",
+        "effort": "low"
+      },
+      "wire": {
+        "sequence": [],
+        "status": {
+          "provider": "unknown",
+          "model": "unknown",
+          "effort": "unknown"
+        },
+        "seen": 0,
+        "total": 0
+      },
+      "received": [
+        {
+          "seq": 1,
+          "at": "2026-12-18T11:25:11.392Z",
+          "provider": "deepseek-official",
+          "model": "deepseek-flash",
+          "effort": "high",
+          "serviceTier": null,
+          "source": "parent",
+          "thinking": "enabled",
+          "nativeEffort": "high",
+          "toolFields": [
+            "description",
+            "model",
+            "name",
+            "prompt",
+            "provider",
+            "reasoning_effort"
+          ],
+          "status": 200,
+          "response": "subagent_fork"
+        },
+        {
+          "seq": 2,
+          "at": "2026-12-18T11:25:11.517Z",
+          "provider": "deepseek-official",
+          "model": "deepseek-flash",
+          "effort": "high",
+          "serviceTier": null,
+          "source": "parent",
+          "thinking": "enabled",
+          "nativeEffort": "high",
+          "status": 200,
+          "response": "text",
+          "mockReplyModel": "deepseek-flash"
+        },
+        {
+          "seq": 3,
+          "at": "2026-12-18T11:25:12.031Z",
+          "provider": "deepseek-official",
+          "model": "deepseek-flash",
+          "effort": "high",
+          "serviceTier": null,
+          "source": "parent",
+          "thinking": "enabled",
+          "nativeEffort": "high",
+          "status": 200,
+          "response": "text",
+          "mockReplyModel": "deepseek-flash"
+        }
+      ],
+      "gate": [],
+      "code": 0,
+      "outcomes": [
+        {
+          "status": "completed"
+        }
+      ],
+      "events": [
+        {
+          "event": "stream",
+          "source": "parent",
+          "session": "id1",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "high"
+          },
+          "deny": false,
+          "keySet": 0
+        },
+        {
+          "event": "dispatch",
+          "tool": "subagent_fork",
+          "route": {
+            "provider": null,
+            "model": null,
+            "effort": null
+          },
+          "check": {
+            "decision": "deny",
+            "fields": {
+              "provider": "unknown",
+              "model": "unknown",
+              "effort": "unknown"
+            }
+          },
+          "deny": false
+        },
+        {
+          "event": "subagent/start",
+          "session": "id2",
+          "local": true,
+          "backend": "fork",
+          "parent": "id1"
+        },
+        {
+          "event": "stream",
+          "source": "parent",
+          "session": "id1",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "high"
+          },
+          "deny": false,
+          "keySet": 0
+        },
+        {
+          "event": "stream",
+          "source": "child",
+          "session": "id2",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-v4-pro",
+            "effort": "low"
+          },
+          "check": {
+            "decision": "deny",
+            "fields": {
+              "provider": "match",
+              "model": "mismatch",
+              "effort": "match"
+            }
+          },
+          "deny": true,
+          "keySet": 0
+        },
+        {
+          "event": "subagent/end",
+          "session": "id2",
+          "local": true,
+          "backend": "fork",
+          "parent": "id1",
+          "stop": "error"
+        },
+        {
+          "event": "stream",
+          "source": "parent",
+          "session": "id1",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "high"
+          },
+          "deny": false,
+          "keySet": 0
+        }
+      ]
+    },
+    {
+      "id": "D25-fork-drop",
+      "entry": "dsh headless",
+      "options": {
+        "fork": true,
+        "drop": true
+      },
+      "expected": {
+        "provider": "deepseek-official",
+        "model": "deepseek-flash",
+        "effort": "low"
+      },
+      "wire": {
+        "sequence": [
+          3,
+          4
+        ],
+        "status": {
+          "provider": "match",
+          "model": "match",
+          "effort": "match"
+        },
+        "seen": 2,
+        "total": 2
+      },
+      "received": [
+        {
+          "seq": 1,
+          "at": "2026-12-18T11:25:12.035Z",
+          "provider": "deepseek-official",
+          "model": "deepseek-flash",
+          "effort": "high",
+          "serviceTier": null,
+          "source": "parent",
+          "thinking": "enabled",
+          "nativeEffort": "high",
+          "toolFields": [
+            "description",
+            "model",
+            "name",
+            "prompt",
+            "provider",
+            "reasoning_effort"
+          ],
+          "status": 200,
+          "response": "subagent_fork"
+        },
+        {
+          "seq": 2,
+          "at": "2026-12-18T11:25:12.140Z",
+          "provider": "deepseek-official",
+          "model": "deepseek-flash",
+          "effort": "high",
+          "serviceTier": null,
+          "source": "parent",
+          "thinking": "enabled",
+          "nativeEffort": "high",
+          "status": 200,
+          "response": "text",
+          "mockReplyModel": "deepseek-flash"
+        },
+        {
+          "seq": 3,
+          "at": "2026-12-18T11:25:12.173Z",
+          "provider": "deepseek-official",
+          "model": "deepseek-flash",
+          "effort": "low",
+          "serviceTier": null,
+          "source": "child",
+          "thinking": "enabled",
+          "nativeEffort": "low",
+          "status": "disconnected"
+        },
+        {
+          "seq": 4,
+          "at": "2026-12-18T11:25:12.707Z",
+          "provider": "deepseek-official",
+          "model": "deepseek-flash",
+          "effort": "low",
+          "serviceTier": null,
+          "source": "child",
+          "thinking": "enabled",
+          "nativeEffort": "low",
+          "status": 200,
+          "response": "text",
+          "mockReplyModel": "deepseek-flash"
+        },
+        {
+          "seq": 5,
+          "at": "2026-12-18T11:25:14.194Z",
+          "provider": "deepseek-official",
+          "model": "deepseek-flash",
+          "effort": "high",
+          "serviceTier": null,
+          "source": "parent",
+          "thinking": "enabled",
+          "nativeEffort": "high",
+          "status": 200,
+          "response": "text",
+          "mockReplyModel": "deepseek-flash"
+        }
+      ],
+      "gate": [],
+      "code": 0,
+      "outcomes": [
+        {
+          "status": "completed"
+        }
+      ],
+      "events": [
+        {
+          "event": "stream",
+          "source": "parent",
+          "session": "id1",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "high"
+          },
+          "deny": false,
+          "keySet": 0
+        },
+        {
+          "event": "dispatch",
+          "tool": "subagent_fork",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "check": {
+            "decision": "allow",
+            "fields": {
+              "provider": "match",
+              "model": "match",
+              "effort": "match"
+            }
+          },
+          "deny": false
+        },
+        {
+          "event": "subagent/start",
+          "session": "id2",
+          "local": true,
+          "backend": "fork",
+          "parent": "id1"
+        },
+        {
+          "event": "stream",
+          "source": "parent",
+          "session": "id1",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "high"
+          },
+          "deny": false,
+          "keySet": 0
+        },
+        {
+          "event": "stream",
+          "source": "child",
+          "session": "id2",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "check": {
+            "decision": "allow",
+            "fields": {
+              "provider": "match",
+              "model": "match",
+              "effort": "match"
+            }
+          },
+          "deny": false,
+          "keySet": 0
+        },
+        {
+          "event": "stream/end",
+          "session": "id2",
+          "replyModels": []
+        },
+        {
+          "event": "stream",
+          "source": "child",
+          "session": "id2",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "check": {
+            "decision": "allow",
+            "fields": {
+              "provider": "match",
+              "model": "match",
+              "effort": "match"
+            }
+          },
+          "deny": false,
+          "keySet": 0
+        },
+        {
+          "event": "stream/end",
+          "session": "id2",
+          "replyModels": []
+        },
+        {
+          "event": "subagent/end",
+          "session": "id2",
+          "local": true,
+          "backend": "fork",
+          "parent": "id1",
+          "stop": "completed"
+        },
+        {
+          "event": "stream",
+          "source": "parent",
+          "session": "id1",
+          "route": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "high"
+          },
+          "deny": false,
+          "keySet": 0
+        }
+      ]
+    }
+  ]
+}

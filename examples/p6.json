@@ -1,0 +1,45 @@
+{
+  "goal": "核对本机预览的迁移证据，准备文档和公告，不对外发布",
+  "preference": "balanced",
+  "roles": {
+    "draft/notice": {
+      "name": "预览运营",
+      "duty": "仅按已经确认的材料写预览邀请",
+      "deliverable": "三行中文公告草稿",
+      "acceptance": "保留本机范围，写明两条依据",
+      "delivery": {
+        "format": "notice",
+        "minChars": 4,
+        "maxChars": 140,
+        "sources": ["F1", "F2"],
+        "required": ["本机"],
+        "forbidden": ["立即购买"],
+        "noLinks": true
+      },
+      "policy": {"tools": ["read"]}
+    }
+  },
+  "tasks": [
+    {
+      "id": "Review",
+      "title": "审阅迁移证据。F1 只验证过本机预览。F2 没有旧目录导入或降级验证记录。只列验证方案，不执行。",
+      "kind": "review",
+      "judgment": "bounded",
+      "delivery": {"format": "evidence", "sources": ["F1", "F2"], "required": ["导入", "降级"]}
+    },
+    {
+      "id": "Doc",
+      "title": "按前序证据说明适用范围和待验证项，保留 F1 和 F2 编号",
+      "kind": "document",
+      "delivery": {"format": "sections", "sources": ["F1", "F2"]},
+      "dependsOn": ["Review"]
+    },
+    {
+      "id": "News",
+      "title": "根据文档改写公告，不能承诺导入和降级",
+      "kind": "outreach",
+      "role": "draft/notice",
+      "dependsOn": ["Doc"]
+    }
+  ]
+}

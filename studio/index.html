@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; object-src 'none'; base-uri 'none'"/>
+<title>Rolecast · 人设与分工</title>
+<style>/*STYLE*/</style>
+</head>
+<body>
+<header><div class="wrap bar">
+<div class="brand"><svg width="34" height="34" viewBox="0 0 36 36" fill="none" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#125544"/><path d="M8 25V11h9a5 5 0 0 1 0 10h-3l6 6" stroke="white" stroke-width="3" stroke-linejoin="round"/><circle cx="26.5" cy="10" r="3" fill="#c4ed8c"/><circle cx="27" cy="26" r="3" fill="#c4ed8c"/></svg>Rolecast</div>
+<nav><button data-action="tasks" id="planNav">分工方案</button><button data-action="team" id="teamNav">人设库</button></nav>
+<div class="actions"><span class="offline">离线草稿</span><button class="soft" data-action="loadPlan">导入</button><button class="primary" data-action="savePlan">导出草稿</button></div></div></header>
+<main class="wrap" id="app"></main>
+<footer class="wrap">P1 离线规划 · 不连接账号，不启动模型，不执行脚本或发布。关闭页面前请导出草稿，下次可重新导入。</footer>
+<dialog id="modal"></dialog>
+<input id="pick" type="file" hidden accept=".json,.md,.markdown,text/markdown,application/json">
+<div id="notice" role="status" aria-live="polite" hidden></div>
+<script>/*SCRIPT*/</script>
+</body>
+</html>

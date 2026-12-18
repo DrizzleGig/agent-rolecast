@@ -1,0 +1,53 @@
+{
+  "verifiedAt": "2026-12-18T13:04:03.699Z",
+  "version": "0.179.0-alpha.5.1",
+  "mode": "installed Codex · ChatGPT · user-confirmed single turn",
+  "route": {
+    "provider": "openai",
+    "model": "gpt-6.2-sol",
+    "effort": "low"
+  },
+  "approval": "Sol / low / Standard",
+  "emptyDirectory": true,
+  "isolatedDynamicTools": true,
+  "tools": 0,
+  "turnStarts": 1,
+  "threadBound": true,
+  "turnBound": true,
+  "terminal": "completed",
+  "replyWasOK": true,
+  "thread": {
+    "provider": "openai",
+    "model": "gpt-6.2-sol",
+    "effort": "low",
+    "speed": "standard"
+  },
+  "submitted": {
+    "provider": "openai",
+    "model": "gpt-6.2-sol",
+    "effort": "low",
+    "speed": "standard"
+  },
+  "settings": [],
+  "reroutes": [],
+  "usage": {
+    "totalTokens": 14,
+    "inputTokens": 9,
+    "outputTokens": 5,
+    "cachedInputTokens": 0,
+    "cacheWriteInputTokens": 0,
+    "reasoningOutputTokens": 0
+  },
+  "retriesObserved": 0,
+  "interruptRequested": false,
+  "deviation": null,
+  "request": {
+    "model": null,
+    "effort": null,
+    "count": null
+  },
+  "service": {
+    "model": null,
+    "effort": null
+  }
+}

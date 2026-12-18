@@ -1,0 +1,50 @@
+{
+  "version": "0.3.0-rc.3",
+  "approved": {
+    "provider": "deepseek-account",
+    "model": "deepseek-flash",
+    "effort": "low"
+  },
+  "requestLimit": 1,
+  "retryLimit": 0,
+  "tools": 0,
+  "allowed": 1,
+  "attempts": [
+    {
+      "index": 1,
+      "kind": "first",
+      "selected": {
+        "provider": "deepseek-account",
+        "model": "deepseek-flash",
+        "effort": "low"
+      },
+      "header": {
+        "provider": "deepseek-account",
+        "model": "deepseek-flash",
+        "effort": "low"
+      },
+      "headerSeq": 12,
+      "inherited": false,
+      "stream": {
+        "provider": "deepseek-account",
+        "model": "deepseek-flash",
+        "effort": "low"
+      },
+      "sent": true,
+      "wire": {
+        "provider": "deepseek-account",
+        "model": "deepseek-flash",
+        "effort": "low"
+      },
+      "status": 200,
+      "reported": "deepseek-flash",
+      "usage": {
+        "totalTokens": 341
+      }
+    }
+  ],
+  "terminal": "completed",
+  "receivedOK": true,
+  "deviation": null,
+  "observedAt": "2026-12-18T13:41:54.931Z"
+}

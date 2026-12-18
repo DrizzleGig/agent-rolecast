@@ -1,0 +1,1497 @@
+{
+  "version": "0.3.0-rc.3",
+  "provider": "deepseek-official",
+  "models": [
+    {
+      "model": "deepseek-flash",
+      "efforts": [
+        "off",
+        "low",
+        "high",
+        "max"
+      ],
+      "context": 1048576
+    }
+  ],
+  "upstream": "127.0.0.1",
+  "cases": [
+    {
+      "name": "concurrent",
+      "received": [
+        [
+          "deepseek-flash",
+          "low"
+        ],
+        [
+          "deepseek-flash",
+          "high"
+        ]
+      ],
+      "distinctChildren": true
+    },
+    {
+      "name": "crash/boundary",
+      "before": 0,
+      "after": 0,
+      "state": "unknown"
+    },
+    {
+      "name": "crash/claim",
+      "before": 0,
+      "after": 1,
+      "state": "completed"
+    },
+    {
+      "name": "crash/receipt",
+      "before": 1,
+      "after": 1,
+      "state": "completed"
+    },
+    {
+      "name": "crash/response",
+      "before": 1,
+      "after": 1,
+      "state": "unknown"
+    },
+    {
+      "name": "first",
+      "state": "completed",
+      "received": [
+        [
+          "deepseek-flash",
+          "low",
+          200
+        ]
+      ],
+      "attempts": [
+        {
+          "kind": "first",
+          "selected": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "header": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "inherited": false,
+          "stream": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "wire": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "permitted": true,
+          "reported": "deepseek-flash"
+        }
+      ],
+      "reason": null
+    },
+    {
+      "name": "first/change-effort",
+      "state": "failed",
+      "received": [],
+      "attempts": [
+        {
+          "kind": "first",
+          "selected": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "max"
+          },
+          "header": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "max"
+          },
+          "inherited": false,
+          "stream": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "max"
+          },
+          "wire": null,
+          "permitted": false,
+          "reported": null,
+          "blocked": "转交适配器前发现模型、档位、请求头或授权变化"
+        }
+      ],
+      "reason": "发送前已阻止。转交适配器前发现模型、档位、请求头或授权变化"
+    },
+    {
+      "name": "first/change-model",
+      "state": "failed",
+      "received": [],
+      "attempts": [
+        {
+          "kind": "first",
+          "selected": {
+            "provider": "deepseek-official",
+            "model": "deepseek-v4-pro",
+            "effort": "low"
+          },
+          "header": {
+            "provider": "deepseek-official",
+            "model": "deepseek-v4-pro",
+            "effort": "low"
+          },
+          "inherited": false,
+          "stream": {
+            "provider": "deepseek-official",
+            "model": "deepseek-v4-pro",
+            "effort": "low"
+          },
+          "wire": null,
+          "permitted": false,
+          "reported": null,
+          "blocked": "转交适配器前发现模型、档位、请求头或授权变化"
+        }
+      ],
+      "reason": "发送前已阻止。转交适配器前发现模型、档位、请求头或授权变化"
+    },
+    {
+      "name": "first/detach-true",
+      "state": "failed",
+      "received": [],
+      "attempts": [],
+      "reason": "发送前已阻止。缺少本次调用的流检查记录，已在网络出口拒绝"
+    },
+    {
+      "name": "first/disconnected",
+      "state": "unknown",
+      "received": [
+        [
+          "deepseek-flash",
+          "low",
+          "disconnected"
+        ]
+      ],
+      "attempts": [
+        {
+          "kind": "first",
+          "selected": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "header": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "inherited": false,
+          "stream": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "wire": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "permitted": true,
+          "reported": null
+        }
+      ],
+      "reason": "已跨过发送边界，可能消耗额度。仅可按原运行号查回执，禁止自动重发。"
+    },
+    {
+      "name": "first/high",
+      "state": "completed",
+      "received": [
+        [
+          "deepseek-flash",
+          "high",
+          200
+        ]
+      ],
+      "attempts": [
+        {
+          "kind": "first",
+          "selected": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "high"
+          },
+          "header": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "high"
+          },
+          "inherited": false,
+          "stream": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "high"
+          },
+          "wire": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "high"
+          },
+          "permitted": true,
+          "reported": "deepseek-flash"
+        }
+      ],
+      "reason": null
+    },
+    {
+      "name": "first/max",
+      "state": "completed",
+      "received": [
+        [
+          "deepseek-flash",
+          "max",
+          200
+        ]
+      ],
+      "attempts": [
+        {
+          "kind": "first",
+          "selected": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "max"
+          },
+          "header": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "max"
+          },
+          "inherited": false,
+          "stream": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "max"
+          },
+          "wire": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "max"
+          },
+          "permitted": true,
+          "reported": "deepseek-flash"
+        }
+      ],
+      "reason": null
+    },
+    {
+      "name": "first/off",
+      "state": "completed",
+      "received": [
+        [
+          "deepseek-flash",
+          "off",
+          200
+        ]
+      ],
+      "attempts": [
+        {
+          "kind": "first",
+          "selected": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "off"
+          },
+          "header": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "off"
+          },
+          "inherited": false,
+          "stream": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "off"
+          },
+          "wire": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "off"
+          },
+          "permitted": true,
+          "reported": "deepseek-flash"
+        }
+      ],
+      "reason": null
+    },
+    {
+      "name": "first/reported-drift",
+      "state": "quarantined",
+      "received": [
+        [
+          "deepseek-flash",
+          "low",
+          200
+        ]
+      ],
+      "attempts": [
+        {
+          "kind": "first",
+          "selected": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "header": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "inherited": false,
+          "stream": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "wire": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "permitted": true,
+          "reported": "deepseek-v4-pro"
+        }
+      ],
+      "reason": "响应声明模型不符，请求可能已计费"
+    },
+    {
+      "name": "first/wire-effort",
+      "state": "failed",
+      "received": [],
+      "attempts": [
+        {
+          "kind": "first",
+          "selected": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "header": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "inherited": false,
+          "stream": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "wire": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "max"
+          },
+          "permitted": false,
+          "reported": null,
+          "blocked": "出站前发现序列化参数、会话、工具或出口与确认不符"
+        }
+      ],
+      "reason": "发送前已阻止。出站前发现序列化参数、会话、工具或出口与确认不符"
+    },
+    {
+      "name": "first/wire-model",
+      "state": "failed",
+      "received": [],
+      "attempts": [
+        {
+          "kind": "first",
+          "selected": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "header": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "inherited": false,
+          "stream": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "wire": {
+            "provider": "deepseek-official",
+            "model": "deepseek-v4-pro",
+            "effort": "low"
+          },
+          "permitted": false,
+          "reported": null,
+          "blocked": "出站前发现序列化参数、会话、工具或出口与确认不符"
+        }
+      ],
+      "reason": "发送前已阻止。出站前发现序列化参数、会话、工具或出口与确认不符"
+    },
+    {
+      "name": "interrupt",
+      "state": "cancelled",
+      "received": 1
+    },
+    {
+      "name": "pro-preset",
+      "state": "completed",
+      "received": [
+        [
+          "deepseek-v4-pro",
+          "low",
+          200
+        ]
+      ],
+      "attempts": [
+        [
+          "first",
+          true
+        ]
+      ],
+      "retries": 0
+    },
+    {
+      "name": "retry",
+      "state": "completed",
+      "received": [
+        [
+          "deepseek-flash",
+          "low",
+          500
+        ],
+        [
+          "deepseek-flash",
+          "low",
+          200
+        ]
+      ],
+      "attempts": [
+        {
+          "kind": "first",
+          "selected": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "header": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "inherited": false,
+          "stream": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "wire": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "permitted": true,
+          "reported": null
+        },
+        {
+          "kind": "retry",
+          "selected": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "header": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "inherited": true,
+          "stream": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "wire": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "permitted": true,
+          "reported": "deepseek-flash"
+        }
+      ],
+      "reason": null
+    },
+    {
+      "name": "retry-ceiling",
+      "state": "quarantined",
+      "received": [
+        [
+          "deepseek-flash",
+          "low",
+          500
+        ],
+        [
+          "deepseek-flash",
+          "low",
+          500
+        ]
+      ],
+      "attempts": [
+        [
+          "first",
+          true
+        ],
+        [
+          "retry",
+          true
+        ],
+        [
+          "retry",
+          false
+        ]
+      ],
+      "retries": 1
+    },
+    {
+      "name": "retry/change-effort",
+      "state": "quarantined",
+      "received": [
+        [
+          "deepseek-flash",
+          "low",
+          500
+        ]
+      ],
+      "attempts": [
+        {
+          "kind": "first",
+          "selected": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "header": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "inherited": false,
+          "stream": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "wire": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "permitted": true,
+          "reported": null
+        },
+        {
+          "kind": "retry",
+          "selected": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "max"
+          },
+          "header": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "inherited": true,
+          "stream": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "wire": null,
+          "permitted": false,
+          "reported": null,
+          "blocked": "转交适配器前发现模型、档位、请求头或授权变化"
+        }
+      ],
+      "reason": "转交适配器前发现模型、档位、请求头或授权变化"
+    },
+    {
+      "name": "retry/change-model",
+      "state": "quarantined",
+      "received": [
+        [
+          "deepseek-flash",
+          "low",
+          500
+        ]
+      ],
+      "attempts": [
+        {
+          "kind": "first",
+          "selected": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "header": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "inherited": false,
+          "stream": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "wire": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "permitted": true,
+          "reported": null
+        },
+        {
+          "kind": "retry",
+          "selected": {
+            "provider": "deepseek-official",
+            "model": "deepseek-v4-pro",
+            "effort": "low"
+          },
+          "header": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "inherited": true,
+          "stream": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "wire": null,
+          "permitted": false,
+          "reported": null,
+          "blocked": "转交适配器前发现模型、档位、请求头或授权变化"
+        }
+      ],
+      "reason": "转交适配器前发现模型、档位、请求头或授权变化"
+    },
+    {
+      "name": "retry/detach-true",
+      "state": "quarantined",
+      "received": [
+        [
+          "deepseek-flash",
+          "low",
+          500
+        ]
+      ],
+      "attempts": [
+        {
+          "kind": "first",
+          "selected": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "header": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "inherited": false,
+          "stream": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "wire": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "permitted": true,
+          "reported": null
+        }
+      ],
+      "reason": "缺少本次调用的流检查记录，已在网络出口拒绝"
+    },
+    {
+      "name": "retry/no-auto",
+      "state": "failed",
+      "received": [
+        [
+          "deepseek-flash",
+          "low",
+          500
+        ]
+      ],
+      "attempts": [
+        {
+          "kind": "first",
+          "selected": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "header": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "inherited": false,
+          "stream": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "wire": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "permitted": true,
+          "reported": null
+        }
+      ],
+      "reason": "宿主报告执行失败，消耗可能已发生"
+    },
+    {
+      "name": "retry/providerChange-true",
+      "state": "quarantined",
+      "received": [
+        [
+          "deepseek-flash",
+          "low",
+          500
+        ]
+      ],
+      "attempts": [
+        {
+          "kind": "first",
+          "selected": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "header": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "inherited": false,
+          "stream": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "wire": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "permitted": true,
+          "reported": null
+        },
+        {
+          "kind": "retry",
+          "selected": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "header": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "inherited": true,
+          "stream": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "wire": null,
+          "permitted": false,
+          "reported": null,
+          "blocked": "转交适配器前发现模型、档位、请求头或授权变化"
+        }
+      ],
+      "reason": "转交适配器前发现模型、档位、请求头或授权变化"
+    },
+    {
+      "name": "retry/reload-true",
+      "state": "quarantined",
+      "received": [
+        [
+          "deepseek-flash",
+          "low",
+          500
+        ]
+      ],
+      "attempts": [
+        {
+          "kind": "first",
+          "selected": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "header": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "inherited": false,
+          "stream": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "wire": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "permitted": true,
+          "reported": null
+        },
+        {
+          "kind": "retry",
+          "selected": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "header": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "inherited": true,
+          "stream": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "wire": null,
+          "permitted": false,
+          "reported": null,
+          "blocked": "转交适配器前发现模型、档位、请求头或授权变化"
+        }
+      ],
+      "reason": "转交适配器前发现模型、档位、请求头或授权变化"
+    },
+    {
+      "name": "retry/wire-effort",
+      "state": "quarantined",
+      "received": [
+        [
+          "deepseek-flash",
+          "low",
+          500
+        ]
+      ],
+      "attempts": [
+        {
+          "kind": "first",
+          "selected": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "header": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "inherited": false,
+          "stream": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "wire": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "permitted": true,
+          "reported": null
+        },
+        {
+          "kind": "retry",
+          "selected": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "header": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "inherited": true,
+          "stream": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "wire": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "max"
+          },
+          "permitted": false,
+          "reported": null,
+          "blocked": "出站前发现序列化参数、会话、工具或出口与确认不符"
+        }
+      ],
+      "reason": "出站前发现序列化参数、会话、工具或出口与确认不符"
+    },
+    {
+      "name": "retry/wire-model",
+      "state": "quarantined",
+      "received": [
+        [
+          "deepseek-flash",
+          "low",
+          500
+        ]
+      ],
+      "attempts": [
+        {
+          "kind": "first",
+          "selected": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "header": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "inherited": false,
+          "stream": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "wire": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "permitted": true,
+          "reported": null
+        },
+        {
+          "kind": "retry",
+          "selected": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "header": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "inherited": true,
+          "stream": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "wire": {
+            "provider": "deepseek-official",
+            "model": "deepseek-v4-pro",
+            "effort": "low"
+          },
+          "permitted": false,
+          "reported": null,
+          "blocked": "出站前发现序列化参数、会话、工具或出口与确认不符"
+        }
+      ],
+      "reason": "出站前发现序列化参数、会话、工具或出口与确认不符"
+    },
+    {
+      "name": "tool",
+      "state": "completed",
+      "received": [
+        [
+          "deepseek-flash",
+          "low",
+          200
+        ],
+        [
+          "deepseek-flash",
+          "low",
+          200
+        ]
+      ],
+      "attempts": [
+        {
+          "kind": "first",
+          "selected": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "header": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "inherited": false,
+          "stream": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "wire": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "permitted": true,
+          "reported": "deepseek-flash"
+        },
+        {
+          "kind": "tool",
+          "selected": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "header": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "inherited": true,
+          "stream": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "wire": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "permitted": true,
+          "reported": "deepseek-flash"
+        }
+      ],
+      "reason": null
+    },
+    {
+      "name": "tool-then-retry",
+      "state": "completed",
+      "received": [
+        [
+          "deepseek-flash",
+          "low",
+          200
+        ],
+        [
+          "deepseek-flash",
+          "low",
+          500
+        ],
+        [
+          "deepseek-flash",
+          "low",
+          200
+        ]
+      ],
+      "attempts": [
+        [
+          "first",
+          true
+        ],
+        [
+          "tool",
+          true
+        ],
+        [
+          "retry",
+          true
+        ]
+      ],
+      "retries": 1
+    },
+    {
+      "name": "tool/change-effort",
+      "state": "quarantined",
+      "received": [
+        [
+          "deepseek-flash",
+          "low",
+          200
+        ]
+      ],
+      "attempts": [
+        {
+          "kind": "first",
+          "selected": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "header": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "inherited": false,
+          "stream": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "wire": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "permitted": true,
+          "reported": "deepseek-flash"
+        },
+        {
+          "kind": "tool",
+          "selected": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "max"
+          },
+          "header": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "max"
+          },
+          "inherited": false,
+          "stream": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "max"
+          },
+          "wire": null,
+          "permitted": false,
+          "reported": null,
+          "blocked": "转交适配器前发现模型、档位、请求头或授权变化"
+        }
+      ],
+      "reason": "转交适配器前发现模型、档位、请求头或授权变化"
+    },
+    {
+      "name": "tool/change-model",
+      "state": "quarantined",
+      "received": [
+        [
+          "deepseek-flash",
+          "low",
+          200
+        ]
+      ],
+      "attempts": [
+        {
+          "kind": "first",
+          "selected": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "header": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "inherited": false,
+          "stream": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "wire": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "permitted": true,
+          "reported": "deepseek-flash"
+        },
+        {
+          "kind": "tool",
+          "selected": {
+            "provider": "deepseek-official",
+            "model": "deepseek-v4-pro",
+            "effort": "low"
+          },
+          "header": {
+            "provider": "deepseek-official",
+            "model": "deepseek-v4-pro",
+            "effort": "low"
+          },
+          "inherited": false,
+          "stream": {
+            "provider": "deepseek-official",
+            "model": "deepseek-v4-pro",
+            "effort": "low"
+          },
+          "wire": null,
+          "permitted": false,
+          "reported": null,
+          "blocked": "转交适配器前发现模型、档位、请求头或授权变化"
+        }
+      ],
+      "reason": "转交适配器前发现模型、档位、请求头或授权变化"
+    },
+    {
+      "name": "tool/detach-true",
+      "state": "quarantined",
+      "received": [
+        [
+          "deepseek-flash",
+          "low",
+          200
+        ]
+      ],
+      "attempts": [
+        {
+          "kind": "first",
+          "selected": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "header": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "inherited": false,
+          "stream": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "wire": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "permitted": true,
+          "reported": "deepseek-flash"
+        }
+      ],
+      "reason": "缺少本次调用的流检查记录，已在网络出口拒绝"
+    },
+    {
+      "name": "tool/request-limit",
+      "state": "quarantined",
+      "received": [
+        [
+          "deepseek-flash",
+          "low",
+          200
+        ]
+      ],
+      "attempts": [
+        {
+          "kind": "first",
+          "selected": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "header": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "inherited": false,
+          "stream": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "wire": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "permitted": true,
+          "reported": "deepseek-flash"
+        },
+        {
+          "kind": "tool",
+          "selected": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "header": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "inherited": true,
+          "stream": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "wire": null,
+          "permitted": false,
+          "reported": null,
+          "blocked": "已达到本项批准的请求上限"
+        }
+      ],
+      "reason": "已达到本项批准的请求上限"
+    },
+    {
+      "name": "tool/wire-effort",
+      "state": "quarantined",
+      "received": [
+        [
+          "deepseek-flash",
+          "low",
+          200
+        ]
+      ],
+      "attempts": [
+        {
+          "kind": "first",
+          "selected": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "header": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "inherited": false,
+          "stream": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "wire": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "permitted": true,
+          "reported": "deepseek-flash"
+        },
+        {
+          "kind": "tool",
+          "selected": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "header": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "inherited": true,
+          "stream": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "wire": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "max"
+          },
+          "permitted": false,
+          "reported": null,
+          "blocked": "出站前发现序列化参数、会话、工具或出口与确认不符"
+        }
+      ],
+      "reason": "出站前发现序列化参数、会话、工具或出口与确认不符"
+    },
+    {
+      "name": "tool/wire-model",
+      "state": "quarantined",
+      "received": [
+        [
+          "deepseek-flash",
+          "low",
+          200
+        ]
+      ],
+      "attempts": [
+        {
+          "kind": "first",
+          "selected": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "header": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "inherited": false,
+          "stream": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "wire": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "permitted": true,
+          "reported": "deepseek-flash"
+        },
+        {
+          "kind": "tool",
+          "selected": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "header": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "inherited": true,
+          "stream": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "effort": "low"
+          },
+          "wire": {
+            "provider": "deepseek-official",
+            "model": "deepseek-v4-pro",
+            "effort": "low"
+          },
+          "permitted": false,
+          "reported": null,
+          "blocked": "出站前发现序列化参数、会话、工具或出口与确认不符"
+        }
+      ],
+      "reason": "出站前发现序列化参数、会话、工具或出口与确认不符"
+    }
+  ]
+}

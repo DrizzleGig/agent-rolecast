@@ -1,0 +1,61 @@
+{
+  "goal": "复核兼容证据，准备测试草稿和用户说明",
+  "preference": "balanced",
+  "tasks": [
+    {
+      "id": "Facts",
+      "title": "核对兼容与迁移证据",
+      "kind": "review",
+      "reviewScope": "facts",
+      "delivery": {
+        "format": "evidence",
+        "strictSections": true,
+        "sources": [
+          "F1",
+          "F2"
+        ]
+      },
+      "materials": [
+        "F1 与 F2 是两条记录，文件数量未知。仅核对给定信息。"
+      ]
+    },
+    {
+      "id": "Tests",
+      "title": "依据已核对的事实编写回归用例",
+      "kind": "build",
+      "tools": [
+        "read",
+        "test"
+      ],
+      "verification": "independent",
+      "dependsOn": [
+        "Facts"
+      ]
+    },
+    {
+      "id": "Doc",
+      "title": "整理兼容说明",
+      "kind": "document",
+      "dependsOn": [
+        "Facts",
+        "Tests"
+      ],
+      "receiveFrom": [
+        "Facts"
+      ]
+    },
+    {
+      "id": "News",
+      "title": "起草社区公告",
+      "kind": "outreach",
+      "dependsOn": [
+        "Doc"
+      ]
+    },
+    {
+      "id": "Index",
+      "title": "整理独立的文档目录",
+      "kind": "document"
+    }
+  ]
+}

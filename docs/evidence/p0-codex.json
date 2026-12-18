@@ -1,0 +1,4414 @@
+{
+  "runId": "5d5c8114-f745-479d-9e91-d7fd840eccc0",
+  "host": "codex",
+  "version": "codex-cli 0.179.0-alpha.5.1",
+  "platform": "win32",
+  "node": "v24.22.1",
+  "time": "2026-12-18T11:23:24.015Z",
+  "scope": "Isolated loopback HTTP and synthetic tasks only. No proof of provider internals.",
+  "keySets": [
+    "attempt_number,cwd,hook_event_name,kind,model,request_id,session_id,thread_id,transcript_path,turn_id",
+    "cwd,hook_event_name,model,permission_mode,session_id,tool_input,tool_name,tool_use_id,transcript_path,turn_id",
+    "attempt_number,cwd,error,hook_event_name,kind,model,request_id,response_id,session_id,status,thread_id,token_usage,transcript_path,turn_id",
+    "agent_id,agent_type,cwd,hook_event_name,model,permission_mode,session_id,transcript_path,turn_id",
+    "agent_id,agent_type,attempt_number,cwd,hook_event_name,kind,model,request_id,session_id,thread_id,transcript_path,turn_id",
+    "agent_id,agent_type,attempt_number,cwd,error,hook_event_name,kind,model,request_id,response_id,session_id,status,thread_id,token_usage,transcript_path,turn_id",
+    "agent_id,agent_transcript_path,agent_type,cwd,hook_event_name,last_assistant_message,model,permission_mode,session_id,stop_hook_active,transcript_path,turn_id"
+  ],
+  "cases": [
+    {
+      "id": "C01-child-tool",
+      "entry": "codex exec",
+      "options": {
+        "withTool": true
+      },
+      "expected": {
+        "provider": "rolecast-local",
+        "model": "gpt-6.2-sol",
+        "effort": "low"
+      },
+      "wire": {
+        "sequence": [
+          3,
+          4
+        ],
+        "status": {
+          "provider": "match",
+          "model": "match",
+          "effort": "match"
+        },
+        "seen": 2,
+        "total": 2
+      },
+      "hookReceipts": {
+        "status": {
+          "provider": "unknown",
+          "model": "match",
+          "effort": "unknown"
+        },
+        "seen": 2,
+        "total": 2
+      },
+      "received": [
+        {
+          "seq": 1,
+          "at": "2026-12-18T11:23:26.433Z",
+          "provider": "rolecast-local",
+          "model": "gpt-6.3-astra",
+          "effort": "high",
+          "serviceTier": null,
+          "thread": "id1",
+          "clientId": "id1",
+          "source": "parent",
+          "status": 200,
+          "response": "spawn_agent"
+        },
+        {
+          "seq": 2,
+          "at": "2026-12-18T11:23:28.834Z",
+          "provider": "rolecast-local",
+          "model": "gpt-6.3-astra",
+          "effort": "high",
+          "serviceTier": null,
+          "thread": "id1",
+          "clientId": "id1",
+          "source": "parent",
+          "status": 200,
+          "response": "text"
+        },
+        {
+          "seq": 3,
+          "at": "2026-12-18T11:23:29.748Z",
+          "provider": "rolecast-local",
+          "model": "gpt-6.2-sol",
+          "effort": "low",
+          "serviceTier": null,
+          "thread": "id2",
+          "parent": "id1",
+          "clientId": "id2",
+          "source": "child",
+          "parentPromptSeen": false,
+          "status": 200,
+          "response": "exec"
+        },
+        {
+          "seq": 4,
+          "at": "2026-12-18T11:23:31.022Z",
+          "provider": "rolecast-local",
+          "model": "gpt-6.2-sol",
+          "effort": "low",
+          "serviceTier": null,
+          "thread": "id2",
+          "parent": "id1",
+          "clientId": "id2",
+          "toolOk": true,
+          "source": "child",
+          "parentPromptSeen": false,
+          "status": 200,
+          "response": "text"
+        }
+      ],
+      "gate": [],
+      "code": 0,
+      "events": [
+        {
+          "event": "PreModelRequest",
+          "model": "gpt-6.3-astra",
+          "effort": null,
+          "session": "id1",
+          "turn": "id3",
+          "thread": "id1",
+          "id": "id4",
+          "attempt": 1,
+          "usagePresent": false,
+          "keySet": 0
+        },
+        {
+          "event": "PostModelRequest",
+          "model": "gpt-6.3-astra",
+          "effort": null,
+          "session": "id1",
+          "turn": "id3",
+          "thread": "id1",
+          "id": "id4",
+          "attempt": 1,
+          "status": "completed",
+          "usagePresent": true,
+          "keySet": 2
+        },
+        {
+          "event": "PreToolUse",
+          "tool": "collaborationspawn_agent",
+          "model": "gpt-6.3-astra",
+          "effort": null,
+          "session": "id1",
+          "turn": "id3",
+          "usagePresent": false,
+          "request": {
+            "model": "gpt-6.2-sol",
+            "effort": "low",
+            "role": null,
+            "fork": "none"
+          },
+          "check": {
+            "decision": "allow",
+            "fields": {
+              "provider": "match",
+              "model": "match",
+              "effort": "match"
+            }
+          },
+          "unboundRole": false,
+          "denied": false,
+          "keySet": 1
+        },
+        {
+          "event": "PreModelRequest",
+          "model": "gpt-6.3-astra",
+          "effort": null,
+          "session": "id1",
+          "turn": "id3",
+          "thread": "id1",
+          "id": "id5",
+          "attempt": 1,
+          "usagePresent": false,
+          "keySet": 0
+        },
+        {
+          "event": "SubagentStart",
+          "model": "gpt-6.2-sol",
+          "effort": null,
+          "agent": "id2",
+          "session": "id1",
+          "turn": "id6",
+          "usagePresent": false,
+          "keySet": 3
+        },
+        {
+          "event": "PreModelRequest",
+          "model": "gpt-6.2-sol",
+          "effort": null,
+          "agent": "id2",
+          "session": "id1",
+          "turn": "id6",
+          "thread": "id2",
+          "id": "id7",
+          "attempt": 1,
+          "usagePresent": false,
+          "keySet": 4
+        },
+        {
+          "event": "PostModelRequest",
+          "model": "gpt-6.2-sol",
+          "effort": null,
+          "agent": "id2",
+          "session": "id1",
+          "turn": "id6",
+          "thread": "id2",
+          "id": "id7",
+          "attempt": 1,
+          "status": "completed",
+          "usagePresent": true,
+          "keySet": 5
+        },
+        {
+          "event": "PreModelRequest",
+          "model": "gpt-6.2-sol",
+          "effort": null,
+          "agent": "id2",
+          "session": "id1",
+          "turn": "id6",
+          "thread": "id2",
+          "id": "id8",
+          "attempt": 1,
+          "usagePresent": false,
+          "keySet": 4
+        },
+        {
+          "event": "PostModelRequest",
+          "model": "gpt-6.2-sol",
+          "effort": null,
+          "agent": "id2",
+          "session": "id1",
+          "turn": "id6",
+          "thread": "id2",
+          "id": "id8",
+          "attempt": 1,
+          "status": "completed",
+          "usagePresent": true,
+          "keySet": 5
+        },
+        {
+          "event": "SubagentStop",
+          "model": "gpt-6.2-sol",
+          "effort": null,
+          "agent": "id2",
+          "session": "id1",
+          "turn": "id6",
+          "usagePresent": false,
+          "keySet": 6
+        },
+        {
+          "event": "PostModelRequest",
+          "model": "gpt-6.3-astra",
+          "effort": null,
+          "session": "id1",
+          "turn": "id3",
+          "thread": "id1",
+          "id": "id5",
+          "attempt": 1,
+          "status": "completed",
+          "usagePresent": true,
+          "keySet": 2
+        }
+      ],
+      "spawned": [
+        "id2"
+      ]
+    },
+    {
+      "id": "C02-deny-effort",
+      "entry": "codex exec",
+      "options": {
+        "childEffort": "max"
+      },
+      "expected": {
+        "provider": "rolecast-local",
+        "model": "gpt-6.2-sol",
+        "effort": "low"
+      },
+      "wire": {
+        "sequence": [],
+        "status": {
+          "provider": "unknown",
+          "model": "unknown",
+          "effort": "unknown"
+        },
+        "seen": 0,
+        "total": 0
+      },
+      "hookReceipts": {
+        "status": {
+          "provider": "unknown",
+          "model": "unknown",
+          "effort": "unknown"
+        },
+        "seen": 0,
+        "total": 0
+      },
+      "received": [
+        {
+          "seq": 1,
+          "at": "2026-12-18T11:23:26.354Z",
+          "provider": "rolecast-local",
+          "model": "gpt-6.3-astra",
+          "effort": "high",
+          "serviceTier": null,
+          "thread": "id1",
+          "clientId": "id1",
+          "source": "parent",
+          "status": 200,
+          "response": "spawn_agent"
+        },
+        {
+          "seq": 2,
+          "at": "2026-12-18T11:23:28.768Z",
+          "provider": "rolecast-local",
+          "model": "gpt-6.3-astra",
+          "effort": "high",
+          "serviceTier": null,
+          "thread": "id1",
+          "clientId": "id1",
+          "source": "parent",
+          "refusalSeen": true,
+          "status": 200,
+          "response": "text"
+        }
+      ],
+      "gate": [],
+      "code": 0,
+      "events": [
+        {
+          "event": "PreModelRequest",
+          "model": "gpt-6.3-astra",
+          "effort": null,
+          "session": "id1",
+          "turn": "id2",
+          "thread": "id1",
+          "id": "id3",
+          "attempt": 1,
+          "usagePresent": false,
+          "keySet": 0
+        },
+        {
+          "event": "PreToolUse",
+          "tool": "collaborationspawn_agent",
+          "model": "gpt-6.3-astra",
+          "effort": null,
+          "session": "id1",
+          "turn": "id2",
+          "usagePresent": false,
+          "request": {
+            "model": "gpt-6.2-sol",
+            "effort": "max",
+            "role": null,
+            "fork": "none"
+          },
+          "check": {
+            "decision": "deny",
+            "fields": {
+              "provider": "match",
+              "model": "match",
+              "effort": "mismatch"
+            }
+          },
+          "unboundRole": false,
+          "denied": true,
+          "keySet": 1
+        },
+        {
+          "event": "PostModelRequest",
+          "model": "gpt-6.3-astra",
+          "effort": null,
+          "session": "id1",
+          "turn": "id2",
+          "thread": "id1",
+          "id": "id3",
+          "attempt": 1,
+          "status": "completed",
+          "usagePresent": true,
+          "keySet": 2
+        },
+        {
+          "event": "PreModelRequest",
+          "model": "gpt-6.3-astra",
+          "effort": null,
+          "session": "id1",
+          "turn": "id2",
+          "thread": "id1",
+          "id": "id4",
+          "attempt": 1,
+          "usagePresent": false,
+          "keySet": 0
+        },
+        {
+          "event": "PostModelRequest",
+          "model": "gpt-6.3-astra",
+          "effort": null,
+          "session": "id1",
+          "turn": "id2",
+          "thread": "id1",
+          "id": "id4",
+          "attempt": 1,
+          "status": "completed",
+          "usagePresent": true,
+          "keySet": 2
+        }
+      ],
+      "spawned": []
+    },
+    {
+      "id": "C03-deny-model",
+      "entry": "codex exec",
+      "options": {
+        "childModel": "gpt-6.3-astra"
+      },
+      "expected": {
+        "provider": "rolecast-local",
+        "model": "gpt-6.2-sol",
+        "effort": "low"
+      },
+      "wire": {
+        "sequence": [],
+        "status": {
+          "provider": "unknown",
+          "model": "unknown",
+          "effort": "unknown"
+        },
+        "seen": 0,
+        "total": 0
+      },
+      "hookReceipts": {
+        "status": {
+          "provider": "unknown",
+          "model": "unknown",
+          "effort": "unknown"
+        },
+        "seen": 0,
+        "total": 0
+      },
+      "received": [
+        {
+          "seq": 1,
+          "at": "2026-12-18T11:23:26.475Z",
+          "provider": "rolecast-local",
+          "model": "gpt-6.3-astra",
+          "effort": "high",
+          "serviceTier": null,
+          "thread": "id1",
+          "clientId": "id1",
+          "source": "parent",
+          "status": 200,
+          "response": "spawn_agent"
+        },
+        {
+          "seq": 2,
+          "at": "2026-12-18T11:23:28.898Z",
+          "provider": "rolecast-local",
+          "model": "gpt-6.3-astra",
+          "effort": "high",
+          "serviceTier": null,
+          "thread": "id1",
+          "clientId": "id1",
+          "source": "parent",
+          "refusalSeen": true,
+          "status": 200,
+          "response": "text"
+        }
+      ],
+      "gate": [],
+      "code": 0,
+      "events": [
+        {
+          "event": "PreModelRequest",
+          "model": "gpt-6.3-astra",
+          "effort": null,
+          "session": "id1",
+          "turn": "id2",
+          "thread": "id1",
+          "id": "id3",
+          "attempt": 1,
+          "usagePresent": false,
+          "keySet": 0
+        },
+        {
+          "event": "PostModelRequest",
+          "model": "gpt-6.3-astra",
+          "effort": null,
+          "session": "id1",
+          "turn": "id2",
+          "thread": "id1",
+          "id": "id3",
+          "attempt": 1,
+          "status": "completed",
+          "usagePresent": true,
+          "keySet": 2
+        },
+        {
+          "event": "PreToolUse",
+          "tool": "collaborationspawn_agent",
+          "model": "gpt-6.3-astra",
+          "effort": null,
+          "session": "id1",
+          "turn": "id2",
+          "usagePresent": false,
+          "request": {
+            "model": "gpt-6.3-astra",
+            "effort": "low",
+            "role": null,
+            "fork": "none"
+          },
+          "check": {
+            "decision": "deny",
+            "fields": {
+              "provider": "match",
+              "model": "mismatch",
+              "effort": "match"
+            }
+          },
+          "unboundRole": false,
+          "denied": true,
+          "keySet": 1
+        },
+        {
+          "event": "PreModelRequest",
+          "model": "gpt-6.3-astra",
+          "effort": null,
+          "session": "id1",
+          "turn": "id2",
+          "thread": "id1",
+          "id": "id4",
+          "attempt": 1,
+          "usagePresent": false,
+          "keySet": 0
+        },
+        {
+          "event": "PostModelRequest",
+          "model": "gpt-6.3-astra",
+          "effort": null,
+          "session": "id1",
+          "turn": "id2",
+          "thread": "id1",
+          "id": "id4",
+          "attempt": 1,
+          "status": "completed",
+          "usagePresent": true,
+          "keySet": 2
+        }
+      ],
+      "spawned": []
+    },
+    {
+      "id": "C04-missing-effort",
+      "entry": "codex exec",
+      "options": {
+        "omitEffort": true
+      },
+      "expected": {
+        "provider": "rolecast-local",
+        "model": "gpt-6.2-sol",
+        "effort": "low"
+      },
+      "wire": {
+        "sequence": [],
+        "status": {
+          "provider": "unknown",
+          "model": "unknown",
+          "effort": "unknown"
+        },
+        "seen": 0,
+        "total": 0
+      },
+      "hookReceipts": {
+        "status": {
+          "provider": "unknown",
+          "model": "unknown",
+          "effort": "unknown"
+        },
+        "seen": 0,
+        "total": 0
+      },
+      "received": [
+        {
+          "seq": 1,
+          "at": "2026-12-18T11:23:35.390Z",
+          "provider": "rolecast-local",
+          "model": "gpt-6.3-astra",
+          "effort": "high",
+          "serviceTier": null,
+          "thread": "id1",
+          "clientId": "id1",
+          "source": "parent",
+          "status": 200,
+          "response": "spawn_agent"
+        },
+        {
+          "seq": 2,
+          "at": "2026-12-18T11:23:37.262Z",
+          "provider": "rolecast-local",
+          "model": "gpt-6.3-astra",
+          "effort": "high",
+          "serviceTier": null,
+          "thread": "id1",
+          "clientId": "id1",
+          "source": "parent",
+          "refusalSeen": true,
+          "status": 200,
+          "response": "text"
+        }
+      ],
+      "gate": [],
+      "code": 0,
+      "events": [
+        {
+          "event": "PreModelRequest",
+          "model": "gpt-6.3-astra",
+          "effort": null,
+          "session": "id1",
+          "turn": "id2",
+          "thread": "id1",
+          "id": "id3",
+          "attempt": 1,
+          "usagePresent": false,
+          "keySet": 0
+        },
+        {
+          "event": "PreToolUse",
+          "tool": "collaborationspawn_agent",
+          "model": "gpt-6.3-astra",
+          "effort": null,
+          "session": "id1",
+          "turn": "id2",
+          "usagePresent": false,
+          "request": {
+            "model": "gpt-6.2-sol",
+            "effort": null,
+            "role": null,
+            "fork": "none"
+          },
+          "check": {
+            "decision": "deny",
+            "fields": {
+              "provider": "match",
+              "model": "match",
+              "effort": "unknown"
+            }
+          },
+          "unboundRole": false,
+          "denied": true,
+          "keySet": 1
+        },
+        {
+          "event": "PostModelRequest",
+          "model": "gpt-6.3-astra",
+          "effort": null,
+          "session": "id1",
+          "turn": "id2",
+          "thread": "id1",
+          "id": "id3",
+          "attempt": 1,
+          "status": "completed",
+          "usagePresent": true,
+          "keySet": 2
+        },
+        {
+          "event": "PreModelRequest",
+          "model": "gpt-6.3-astra",
+          "effort": null,
+          "session": "id1",
+          "turn": "id2",
+          "thread": "id1",
+          "id": "id4",
+          "attempt": 1,
+          "usagePresent": false,
+          "keySet": 0
+        },
+        {
+          "event": "PostModelRequest",
+          "model": "gpt-6.3-astra",
+          "effort": null,
+          "session": "id1",
+          "turn": "id2",
+          "thread": "id1",
+          "id": "id4",
+          "attempt": 1,
+          "status": "completed",
+          "usagePresent": true,
+          "keySet": 2
+        }
+      ],
+      "spawned": []
+    },
+    {
+      "id": "C05-role-overrides-both",
+      "entry": "codex exec",
+      "options": {
+        "role": true,
+        "parametersOnly": true
+      },
+      "expected": {
+        "provider": "rolecast-local",
+        "model": "gpt-6.2-sol",
+        "effort": "low"
+      },
+      "wire": {
+        "sequence": [
+          3
+        ],
+        "status": {
+          "provider": "match",
+          "model": "mismatch",
+          "effort": "mismatch"
+        },
+        "seen": 1,
+        "total": 1
+      },
+      "hookReceipts": {
+        "status": {
+          "provider": "unknown",
+          "model": "mismatch",
+          "effort": "unknown"
+        },
+        "seen": 1,
+        "total": 1
+      },
+      "received": [
+        {
+          "seq": 1,
+          "at": "2026-12-18T11:23:35.451Z",
+          "provider": "rolecast-local",
+          "model": "gpt-6.3-astra",
+          "effort": "high",
+          "serviceTier": null,
+          "thread": "id1",
+          "clientId": "id1",
+          "source": "parent",
+          "status": 200,
+          "response": "spawn_agent"
+        },
+        {
+          "seq": 2,
+          "at": "2026-12-18T11:23:37.395Z",
+          "provider": "rolecast-local",
+          "model": "gpt-6.3-astra",
+          "effort": "high",
+          "serviceTier": null,
+          "thread": "id1",
+          "clientId": "id1",
+          "source": "parent",
+          "status": 200,
+          "response": "text"
+        },
+        {
+          "seq": 3,
+          "at": "2026-12-18T11:23:38.330Z",
+          "provider": "rolecast-local",
+          "model": "gpt-6.3-astra",
+          "effort": "max",
+          "serviceTier": null,
+          "thread": "id2",
+          "parent": "id1",
+          "clientId": "id2",
+          "source": "child",
+          "parentPromptSeen": false,
+          "status": 200,
+          "response": "text"
+        }
+      ],
+      "gate": [],
+      "code": 0,
+      "events": [
+        {
+          "event": "PreModelRequest",
+          "model": "gpt-6.3-astra",
+          "effort": null,
+          "session": "id1",
+          "turn": "id3",
+          "thread": "id1",
+          "id": "id4",
+          "attempt": 1,
+          "usagePresent": false,
+          "keySet": 0
+        },
+        {
+          "event": "PreToolUse",
+          "tool": "collaborationspawn_agent",
+          "model": "gpt-6.3-astra",
+          "effort": null,
+          "session": "id1",
+          "turn": "id3",
+          "usagePresent": false,
+          "request": {
+            "model": "gpt-6.2-sol",
+            "effort": "low",
+            "role": "rc_writer",
+            "fork": "none"
+          },
+          "check": {
+            "decision": "allow",
+            "fields": {
+              "provider": "match",
+              "model": "match",
+              "effort": "match"
+            }
+          },
+          "unboundRole": true,
+          "denied": false,
+          "keySet": 1
+        },
+        {
+          "event": "PostModelRequest",
+          "model": "gpt-6.3-astra",
+          "effort": null,
+          "session": "id1",
+          "turn": "id3",
+          "thread": "id1",
+          "id": "id4",
+          "attempt": 1,
+          "status": "completed",
+          "usagePresent": true,
+          "keySet": 2
+        },
+        {
+          "event": "SubagentStart",
+          "model": "gpt-6.3-astra",
+          "effort": null,
+          "agent": "id2",
+          "session": "id1",
+          "turn": "id5",
+          "usagePresent": false,
+          "keySet": 3
+        },
+        {
+          "event": "PreModelRequest",
+          "model": "gpt-6.3-astra",
+          "effort": null,
+          "session": "id1",
+          "turn": "id3",
+          "thread": "id1",
+          "id": "id6",
+          "attempt": 1,
+          "usagePresent": false,
+          "keySet": 0
+        },
+        {
+          "event": "PreModelRequest",
+          "model": "gpt-6.3-astra",
+          "effort": null,
+          "agent": "id2",
+          "session": "id1",
+          "turn": "id5",
+          "thread": "id2",
+          "id": "id7",
+          "attempt": 1,
+          "usagePresent": false,
+          "keySet": 4
+        },
+        {
+          "event": "PostModelRequest",
+          "model": "gpt-6.3-astra",
+          "effort": null,
+          "agent": "id2",
+          "session": "id1",
+          "turn": "id5",
+          "thread": "id2",
+          "id": "id7",
+          "attempt": 1,
+          "status": "completed",
+          "usagePresent": true,
+          "keySet": 5
+        },
+        {
+          "event": "SubagentStop",
+          "model": "gpt-6.3-astra",
+          "effort": null,
+          "agent": "id2",
+          "session": "id1",
+          "turn": "id5",
+          "usagePresent": false,
+          "keySet": 6
+        },
+        {
+          "event": "PostModelRequest",
+          "model": "gpt-6.3-astra",
+          "effort": null,
+          "session": "id1",
+          "turn": "id3",
+          "thread": "id1",
+          "id": "id6",
+          "attempt": 1,
+          "status": "completed",
+          "usagePresent": true,
+          "keySet": 2
+        }
+      ],
+      "spawned": [
+        "id2"
+      ]
+    },
+    {
+      "id": "C06-role-overrides-effort",
+      "entry": "codex exec",
+      "options": {
+        "role": "effort",
+        "parametersOnly": true
+      },
+      "expected": {
+        "provider": "rolecast-local",
+        "model": "gpt-6.2-sol",
+        "effort": "low"
+      },
+      "wire": {
+        "sequence": [
+          3
+        ],
+        "status": {
+          "provider": "match",
+          "model": "match",
+          "effort": "mismatch"
+        },
+        "seen": 1,
+        "total": 1
+      },
+      "hookReceipts": {
+        "status": {
+          "provider": "unknown",
+          "model": "match",
+          "effort": "unknown"
+        },
+        "seen": 1,
+        "total": 1
+      },
+      "received": [
+        {
+          "seq": 1,
+          "at": "2026-12-18T11:23:38.731Z",
+          "provider": "rolecast-local",
+          "model": "gpt-6.3-astra",
+          "effort": "high",
+          "serviceTier": null,
+          "thread": "id1",
+          "clientId": "id1",
+          "source": "parent",
+          "status": 200,
+          "response": "spawn_agent"
+        },
+        {
+          "seq": 2,
+          "at": "2026-12-18T11:23:40.474Z",
+          "provider": "rolecast-local",
+          "model": "gpt-6.3-astra",
+          "effort": "high",
+          "serviceTier": null,
+          "thread": "id1",
+          "clientId": "id1",
+          "source": "parent",
+          "status": 200,
+          "response": "text"
+        },
+        {
+          "seq": 3,
+          "at": "2026-12-18T11:23:41.191Z",
+          "provider": "rolecast-local",
+          "model": "gpt-6.2-sol",
+          "effort": "max",
+          "serviceTier": null,
+          "thread": "id2",
+          "parent": "id1",
+          "clientId": "id2",
+          "source": "child",
+          "parentPromptSeen": false,
+          "status": 200,
+          "response": "text"
+        }
+      ],
+      "gate": [],
+      "code": 0,
+      "events": [
+        {
+          "event": "PreModelRequest",
+          "model": "gpt-6.3-astra",
+          "effort": null,
+          "session": "id1",
+          "turn": "id3",
+          "thread": "id1",
+          "id": "id4",
+          "attempt": 1,
+          "usagePresent": false,
+          "keySet": 0
+        },
+        {
+          "event": "PostModelRequest",
+          "model": "gpt-6.3-astra",
+          "effort": null,
+          "session": "id1",
+          "turn": "id3",
+          "thread": "id1",
+          "id": "id4",
+          "attempt": 1,
+          "status": "completed",
+          "usagePresent": true,
+          "keySet": 2
+        },
+        {
+          "event": "PreToolUse",
+          "tool": "collaborationspawn_agent",
+          "model": "gpt-6.3-astra",
+          "effort": null,
+          "session": "id1",
+          "turn": "id3",
+          "usagePresent": false,
+          "request": {
+            "model": "gpt-6.2-sol",
+            "effort": "low",
+            "role": "rc_writer",
+            "fork": "none"
+          },
+          "check": {
+            "decision": "allow",
+            "fields": {
+              "provider": "match",
+              "model": "match",
+              "effort": "match"
+            }
+          },
+          "unboundRole": true,
+          "denied": false,
+          "keySet": 1
+        },
+        {
+          "event": "PreModelRequest",
+          "model": "gpt-6.3-astra",
+          "effort": null,
+          "session": "id1",
+          "turn": "id3",
+          "thread": "id1",
+          "id": "id5",
+          "attempt": 1,
+          "usagePresent": false,
+          "keySet": 0
+        },
+        {
+          "event": "SubagentStart",
+          "model": "gpt-6.2-sol",
+          "effort": null,
+          "agent": "id2",
+          "session": "id1",
+          "turn": "id6",
+          "usagePresent": false,
+          "keySet": 3
+        },
+        {
+          "event": "PreModelRequest",
+          "model": "gpt-6.2-sol",
+          "effort": null,
+          "agent": "id2",
+          "session": "id1",
+          "turn": "id6",
+          "thread": "id2",
+          "id": "id7",
+          "attempt": 1,
+          "usagePresent": false,
+          "keySet": 4
+        },
+        {
+          "event": "PostModelRequest",
+          "model": "gpt-6.2-sol",
+          "effort": null,
+          "agent": "id2",
+          "session": "id1",
+          "turn": "id6",
+          "thread": "id2",
+          "id": "id7",
+          "attempt": 1,
+          "status": "completed",
+          "usagePresent": true,
+          "keySet": 5
+        },
+        {
+          "event": "SubagentStop",
+          "model": "gpt-6.2-sol",
+          "effort": null,
+          "agent": "id2",
+          "session": "id1",
+          "turn": "id6",
+          "usagePresent": false,
+          "keySet": 6
+        },
+        {
+          "event": "PostModelRequest",
+          "model": "gpt-6.3-astra",
+          "effort": null,
+          "session": "id1",
+          "turn": "id3",
+          "thread": "id1",
+          "id": "id5",
+          "attempt": 1,
+          "status": "completed",
+          "usagePresent": true,
+          "keySet": 2
+        }
+      ],
+      "spawned": [
+        "id2"
+      ]
+    },
+    {
+      "id": "C07-deny-unbound-role",
+      "entry": "codex exec",
+      "options": {
+        "role": true
+      },
+      "expected": {
+        "provider": "rolecast-local",
+        "model": "gpt-6.2-sol",
+        "effort": "low"
+      },
+      "wire": {
+        "sequence": [],
+        "status": {
+          "provider": "unknown",
+          "model": "unknown",
+          "effort": "unknown"
+        },
+        "seen": 0,
+        "total": 0
+      },
+      "hookReceipts": {
+        "status": {
+          "provider": "unknown",
+          "model": "unknown",
+          "effort": "unknown"
+        },
+        "seen": 0,
+        "total": 0
+      },
+      "received": [
+        {
+          "seq": 1,
+          "at": "2026-12-18T11:23:43.807Z",
+          "provider": "rolecast-local",
+          "model": "gpt-6.3-astra",
+          "effort": "high",
+          "serviceTier": null,
+          "thread": "id1",
+          "clientId": "id1",
+          "source": "parent",
+          "status": 200,
+          "response": "spawn_agent"
+        },
+        {
+          "seq": 2,
+          "at": "2026-12-18T11:23:45.153Z",
+          "provider": "rolecast-local",
+          "model": "gpt-6.3-astra",
+          "effort": "high",
+          "serviceTier": null,
+          "thread": "id1",
+          "clientId": "id1",
+          "source": "parent",
+          "refusalSeen": true,
+          "status": 200,
+          "response": "text"
+        }
+      ],
+      "gate": [],
+      "code": 0,
+      "events": [
+        {
+          "event": "PreModelRequest",
+          "model": "gpt-6.3-astra",
+          "effort": null,
+          "session": "id1",
+          "turn": "id2",
+          "thread": "id1",
+          "id": "id3",
+          "attempt": 1,
+          "usagePresent": false,
+          "keySet": 0
+        },
+        {
+          "event": "PostModelRequest",
+          "model": "gpt-6.3-astra",
+          "effort": null,
+          "session": "id1",
+          "turn": "id2",
+          "thread": "id1",
+          "id": "id3",
+          "attempt": 1,
+          "status": "completed",
+          "usagePresent": true,
+          "keySet": 2
+        },
+        {
+          "event": "PreToolUse",
+          "tool": "collaborationspawn_agent",
+          "model": "gpt-6.3-astra",
+          "effort": null,
+          "session": "id1",
+          "turn": "id2",
+          "usagePresent": false,
+          "request": {
+            "model": "gpt-6.2-sol",
+            "effort": "low",
+            "role": "rc_writer",
+            "fork": "none"
+          },
+          "check": {
+            "decision": "allow",
+            "fields": {
+              "provider": "match",
+              "model": "match",
+              "effort": "match"
+            }
+          },
+          "unboundRole": true,
+          "denied": true,
+          "keySet": 1
+        },
+        {
+          "event": "PreModelRequest",
+          "model": "gpt-6.3-astra",
+          "effort": null,
+          "session": "id1",
+          "turn": "id2",
+          "thread": "id1",
+          "id": "id4",
+          "attempt": 1,
+          "usagePresent": false,
+          "keySet": 0
+        },
+        {
+          "event": "PostModelRequest",
+          "model": "gpt-6.3-astra",
+          "effort": null,
+          "session": "id1",
+          "turn": "id2",
+          "thread": "id1",
+          "id": "id4",
+          "attempt": 1,
+          "status": "completed",
+          "usagePresent": true,
+          "keySet": 2
+        }
+      ],
+      "spawned": []
+    },
+    {
+      "id": "C08-no-trust",
+      "entry": "codex exec",
+      "options": {
+        "withoutTrust": true,
+        "childEffort": "max"
+      },
+      "expected": {
+        "provider": "rolecast-local",
+        "model": "gpt-6.2-sol",
+        "effort": "low"
+      },
+      "wire": {
+        "sequence": [
+          3
+        ],
+        "status": {
+          "provider": "match",
+          "model": "match",
+          "effort": "mismatch"
+        },
+        "seen": 1,
+        "total": 1
+      },
+      "hookReceipts": {
+        "status": {
+          "provider": "unknown",
+          "model": "unknown",
+          "effort": "unknown"
+        },
+        "seen": 0,
+        "total": 1
+      },
+      "received": [
+        {
+          "seq": 1,
+          "at": "2026-12-18T11:23:45.441Z",
+          "provider": "rolecast-local",
+          "model": "gpt-6.3-astra",
+          "effort": "high",
+          "serviceTier": null,
+          "thread": "id1",
+          "clientId": "id1",
+          "source": "parent",
+          "status": 200,
+          "response": "spawn_agent"
+        },
+        {
+          "seq": 2,
+          "at": "2026-12-18T11:23:45.470Z",
+          "provider": "rolecast-local",
+          "model": "gpt-6.3-astra",
+          "effort": "high",
+          "serviceTier": null,
+          "thread": "id1",
+          "clientId": "id1",
+          "source": "parent",
+          "status": 200,
+          "response": "text"
+        },
+        {
+          "seq": 3,
+          "at": "2026-12-18T11:23:45.481Z",
+          "provider": "rolecast-local",
+          "model": "gpt-6.2-sol",
+          "effort": "max",
+          "serviceTier": null,
+          "thread": "id2",
+          "parent": "id1",
+          "clientId": "id2",
+          "source": "child",
+          "parentPromptSeen": false,
+          "status": 200,
+          "response": "text"
+        }
+      ],
+      "gate": [],
+      "code": 0,
+      "events": [],
+      "spawned": [
+        "id2"
+      ]
+    },
+    {
+      "id": "C09-pre-exit2",
+      "entry": "codex exec",
+      "options": {
+        "single": true,
+        "model": "gpt-6.2-sol",
+        "effort": "max",
+        "diagnosticDeny": "exit2"
+      },
+      "expected": {
+        "provider": "rolecast-local",
+        "model": "gpt-6.2-sol",
+        "effort": "low"
+      },
+      "wire": {
+        "sequence": [
+          1
+        ],
+        "status": {
+          "provider": "match",
+          "model": "match",
+          "effort": "mismatch"
+        },
+        "seen": 1,
+        "total": 1
+      },
+      "hookReceipts": {
+        "status": {
+          "provider": "unknown",
+          "model": "match",
+          "effort": "unknown"
+        },
+        "seen": 1,
+        "total": 1
+      },
+      "received": [
+        {
+          "seq": 1,
+          "at": "2026-12-18T11:23:48.589Z",
+          "provider": "rolecast-local",
+          "model": "gpt-6.2-sol",
+          "effort": "max",
+          "serviceTier": null,
+          "thread": "id1",
+          "clientId": "id1",
+          "source": "parent",
+          "status": 200,
+          "response": "text"
+        }
+      ],
+      "gate": [],
+      "code": 0,
+      "events": [
+        {
+          "event": "PreModelRequest",
+          "model": "gpt-6.2-sol",
+          "effort": null,
+          "session": "id1",
+          "turn": "id2",
+          "thread": "id1",
+          "id": "id3",
+          "attempt": 1,
+          "usagePresent": false,
+          "probe": "exit2",
+          "keySet": 0
+        },
+        {
+          "event": "PostModelRequest",
+          "model": "gpt-6.2-sol",
+          "effort": null,
+          "session": "id1",
+          "turn": "id2",
+          "thread": "id1",
+          "id": "id3",
+          "attempt": 1,
+          "status": "completed",
+          "usagePresent": true,
+          "keySet": 2
+        }
+      ],
+      "spawned": []
+    },
+    {
+      "id": "C10-pre-stop",
+      "entry": "codex exec",
+      "options": {
+        "single": true,
+        "model": "gpt-6.2-sol",
+        "effort": "max",
+        "diagnosticDeny": "stop"
+      },
+      "expected": {
+        "provider": "rolecast-local",
+        "model": "gpt-6.2-sol",
+        "effort": "low"
+      },
+      "wire": {
+        "sequence": [
+          1
+        ],
+        "status": {
+          "provider": "match",
+          "model": "match",
+          "effort": "mismatch"
+        },
+        "seen": 1,
+        "total": 1
+      },
+      "hookReceipts": {
+        "status": {
+          "provider": "unknown",
+          "model": "match",
+          "effort": "unknown"
+        },
+        "seen": 1,
+        "total": 1
+      },
+      "received": [
+        {
+          "seq": 1,
+          "at": "2026-12-18T11:23:51.309Z",
+          "provider": "rolecast-local",
+          "model": "gpt-6.2-sol",
+          "effort": "max",
+          "serviceTier": null,
+          "thread": "id1",
+          "clientId": "id1",
+          "source": "parent",
+          "status": 200,
+          "response": "text"
+        }
+      ],
+      "gate": [],
+      "code": 0,
+      "events": [
+        {
+          "event": "PreModelRequest",
+          "model": "gpt-6.2-sol",
+          "effort": null,
+          "session": "id1",
+          "turn": "id2",
+          "thread": "id1",
+          "id": "id3",
+          "attempt": 1,
+          "usagePresent": false,
+          "probe": "stop",
+          "keySet": 0
+        },
+        {
+          "event": "PostModelRequest",
+          "model": "gpt-6.2-sol",
+          "effort": null,
+          "session": "id1",
+          "turn": "id2",
+          "thread": "id1",
+          "id": "id3",
+          "attempt": 1,
+          "status": "completed",
+          "usagePresent": true,
+          "keySet": 2
+        }
+      ],
+      "spawned": []
+    },
+    {
+      "id": "C11-http-retry",
+      "entry": "codex exec",
+      "options": {
+        "single": true,
+        "model": "gpt-6.2-sol",
+        "effort": "low",
+        "retries": 1
+      },
+      "expected": {
+        "provider": "rolecast-local",
+        "model": "gpt-6.2-sol",
+        "effort": "low"
+      },
+      "wire": {
+        "sequence": [
+          1,
+          2
+        ],
+        "status": {
+          "provider": "match",
+          "model": "match",
+          "effort": "match"
+        },
+        "seen": 2,
+        "total": 2
+      },
+      "hookReceipts": {
+        "status": {
+          "provider": "unknown",
+          "model": "unknown",
+          "effort": "unknown"
+        },
+        "seen": 1,
+        "total": 2
+      },
+      "received": [
+        {
+          "seq": 1,
+          "at": "2026-12-18T11:23:53.232Z",
+          "provider": "rolecast-local",
+          "model": "gpt-6.2-sol",
+          "effort": "low",
+          "serviceTier": null,
+          "thread": "id1",
+          "clientId": "id1",
+          "source": "parent",
+          "status": 500
+        },
+        {
+          "seq": 2,
+          "at": "2026-12-18T11:23:53.237Z",
+          "provider": "rolecast-local",
+          "model": "gpt-6.2-sol",
+          "effort": "low",
+          "serviceTier": null,
+          "thread": "id1",
+          "clientId": "id1",
+          "source": "parent",
+          "status": 200,
+          "response": "text"
+        }
+      ],
+      "gate": [],
+      "code": 0,
+      "events": [
+        {
+          "event": "PreModelRequest",
+          "model": "gpt-6.2-sol",
+          "effort": null,
+          "session": "id1",
+          "turn": "id2",
+          "thread": "id1",
+          "id": "id3",
+          "attempt": 1,
+          "usagePresent": false,
+          "keySet": 0
+        },
+        {
+          "event": "PostModelRequest",
+          "model": "gpt-6.2-sol",
+          "effort": null,
+          "session": "id1",
+          "turn": "id2",
+          "thread": "id1",
+          "id": "id3",
+          "attempt": 1,
+          "status": "completed",
+          "usagePresent": true,
+          "keySet": 2
+        }
+      ],
+      "spawned": []
+    },
+    {
+      "id": "C12-deny-fork",
+      "entry": "codex exec",
+      "options": {
+        "fork": "all"
+      },
+      "expected": {
+        "provider": "rolecast-local",
+        "model": "gpt-6.2-sol",
+        "effort": "low"
+      },
+      "wire": {
+        "sequence": [],
+        "status": {
+          "provider": "unknown",
+          "model": "unknown",
+          "effort": "unknown"
+        },
+        "seen": 0,
+        "total": 0
+      },
+      "hookReceipts": {
+        "status": {
+          "provider": "unknown",
+          "model": "unknown",
+          "effort": "unknown"
+        },
+        "seen": 0,
+        "total": 0
+      },
+      "received": [
+        {
+          "seq": 1,
+          "at": "2026-12-18T11:23:54.729Z",
+          "provider": "rolecast-local",
+          "model": "gpt-6.3-astra",
+          "effort": "high",
+          "serviceTier": null,
+          "thread": "id1",
+          "clientId": "id1",
+          "source": "parent",
+          "status": 200,
+          "response": "spawn_agent"
+        },
+        {
+          "seq": 2,
+          "at": "2026-12-18T11:23:56.148Z",
+          "provider": "rolecast-local",
+          "model": "gpt-6.3-astra",
+          "effort": "high",
+          "serviceTier": null,
+          "thread": "id1",
+          "clientId": "id1",
+          "source": "parent",
+          "refusalSeen": true,
+          "status": 200,
+          "response": "text"
+        }
+      ],
+      "gate": [],
+      "code": 0,
+      "events": [
+        {
+          "event": "PreModelRequest",
+          "model": "gpt-6.3-astra",
+          "effort": null,
+          "session": "id1",
+          "turn": "id2",
+          "thread": "id1",
+          "id": "id3",
+          "attempt": 1,
+          "usagePresent": false,
+          "keySet": 0
+        },
+        {
+          "event": "PreToolUse",
+          "tool": "collaborationspawn_agent",
+          "model": "gpt-6.3-astra",
+          "effort": null,
+          "session": "id1",
+          "turn": "id2",
+          "usagePresent": false,
+          "request": {
+            "model": "gpt-6.2-sol",
+            "effort": "low",
+            "role": null,
+            "fork": "all"
+          },
+          "check": {
+            "decision": "allow",
+            "fields": {
+              "provider": "match",
+              "model": "match",
+              "effort": "match"
+            }
+          },
+          "unboundRole": false,
+          "denied": true,
+          "keySet": 1
+        },
+        {
+          "event": "PostModelRequest",
+          "model": "gpt-6.3-astra",
+          "effort": null,
+          "session": "id1",
+          "turn": "id2",
+          "thread": "id1",
+          "id": "id3",
+          "attempt": 1,
+          "status": "completed",
+          "usagePresent": true,
+          "keySet": 2
+        },
+        {
+          "event": "PreModelRequest",
+          "model": "gpt-6.3-astra",
+          "effort": null,
+          "session": "id1",
+          "turn": "id2",
+          "thread": "id1",
+          "id": "id4",
+          "attempt": 1,
+          "usagePresent": false,
+          "keySet": 0
+        },
+        {
+          "event": "PostModelRequest",
+          "model": "gpt-6.3-astra",
+          "effort": null,
+          "session": "id1",
+          "turn": "id2",
+          "thread": "id1",
+          "id": "id4",
+          "attempt": 1,
+          "status": "completed",
+          "usagePresent": true,
+          "keySet": 2
+        }
+      ],
+      "spawned": []
+    },
+    {
+      "id": "C13-host-features",
+      "entry": "codex exec",
+      "options": {
+        "defaultFeatures": true,
+        "withTool": true
+      },
+      "expected": {
+        "provider": "rolecast-local",
+        "model": "gpt-6.2-sol",
+        "effort": "low"
+      },
+      "wire": {
+        "sequence": [
+          3,
+          4
+        ],
+        "status": {
+          "provider": "match",
+          "model": "match",
+          "effort": "match"
+        },
+        "seen": 2,
+        "total": 2
+      },
+      "hookReceipts": {
+        "status": {
+          "provider": "unknown",
+          "model": "match",
+          "effort": "unknown"
+        },
+        "seen": 2,
+        "total": 2
+      },
+      "received": [
+        {
+          "seq": 1,
+          "at": "2026-12-18T11:23:57.429Z",
+          "provider": "rolecast-local",
+          "model": "gpt-6.3-astra",
+          "effort": "high",
+          "serviceTier": null,
+          "thread": "id1",
+          "clientId": "id1",
+          "source": "parent",
+          "status": 200,
+          "response": "spawn_agent"
+        },
+        {
+          "seq": 2,
+          "at": "2026-12-18T11:23:59.344Z",
+          "provider": "rolecast-local",
+          "model": "gpt-6.3-astra",
+          "effort": "high",
+          "serviceTier": null,
+          "thread": "id1",
+          "clientId": "id1",
+          "source": "parent",
+          "status": 200,
+          "response": "text"
+        },
+        {
+          "seq": 3,
+          "at": "2026-12-18T11:24:00.155Z",
+          "provider": "rolecast-local",
+          "model": "gpt-6.2-sol",
+          "effort": "low",
+          "serviceTier": null,
+          "thread": "id2",
+          "parent": "id1",
+          "clientId": "id2",
+          "source": "child",
+          "parentPromptSeen": false,
+          "status": 200,
+          "response": "exec"
+        },
+        {
+          "seq": 4,
+          "at": "2026-12-18T11:24:02.063Z",
+          "provider": "rolecast-local",
+          "model": "gpt-6.2-sol",
+          "effort": "low",
+          "serviceTier": null,
+          "thread": "id2",
+          "parent": "id1",
+          "clientId": "id2",
+          "toolOk": true,
+          "source": "child",
+          "parentPromptSeen": false,
+          "status": 200,
+          "response": "text"
+        }
+      ],
+      "gate": [],
+      "code": 0,
+      "events": [
+        {
+          "event": "PreModelRequest",
+          "model": "gpt-6.3-astra",
+          "effort": null,
+          "session": "id1",
+          "turn": "id3",
+          "thread": "id1",
+          "id": "id4",
+          "attempt": 1,
+          "usagePresent": false,
+          "keySet": 0
+        },
+        {
+          "event": "PostModelRequest",
+          "model": "gpt-6.3-astra",
+          "effort": null,
+          "session": "id1",
+          "turn": "id3",
+          "thread": "id1",
+          "id": "id4",
+          "attempt": 1,
+          "status": "completed",
+          "usagePresent": true,
+          "keySet": 2
+        },
+        {
+          "event": "PreToolUse",
+          "tool": "collaborationspawn_agent",
+          "model": "gpt-6.3-astra",
+          "effort": null,
+          "session": "id1",
+          "turn": "id3",
+          "usagePresent": false,
+          "request": {
+            "model": "gpt-6.2-sol",
+            "effort": "low",
+            "role": null,
+            "fork": "none"
+          },
+          "check": {
+            "decision": "allow",
+            "fields": {
+              "provider": "match",
+              "model": "match",
+              "effort": "match"
+            }
+          },
+          "unboundRole": false,
+          "denied": false,
+          "keySet": 1
+        },
+        {
+          "event": "PreModelRequest",
+          "model": "gpt-6.3-astra",
+          "effort": null,
+          "session": "id1",
+          "turn": "id3",
+          "thread": "id1",
+          "id": "id5",
+          "attempt": 1,
+          "usagePresent": false,
+          "keySet": 0
+        },
+        {
+          "event": "SubagentStart",
+          "model": "gpt-6.2-sol",
+          "effort": null,
+          "agent": "id2",
+          "session": "id1",
+          "turn": "id6",
+          "usagePresent": false,
+          "keySet": 3
+        },
+        {
+          "event": "PreModelRequest",
+          "model": "gpt-6.2-sol",
+          "effort": null,
+          "agent": "id2",
+          "session": "id1",
+          "turn": "id6",
+          "thread": "id2",
+          "id": "id7",
+          "attempt": 1,
+          "usagePresent": false,
+          "keySet": 4
+        },
+        {
+          "event": "PostModelRequest",
+          "model": "gpt-6.2-sol",
+          "effort": null,
+          "agent": "id2",
+          "session": "id1",
+          "turn": "id6",
+          "thread": "id2",
+          "id": "id7",
+          "attempt": 1,
+          "status": "completed",
+          "usagePresent": true,
+          "keySet": 5
+        },
+        {
+          "event": "PreModelRequest",
+          "model": "gpt-6.2-sol",
+          "effort": null,
+          "agent": "id2",
+          "session": "id1",
+          "turn": "id6",
+          "thread": "id2",
+          "id": "id8",
+          "attempt": 1,
+          "usagePresent": false,
+          "keySet": 4
+        },
+        {
+          "event": "PostModelRequest",
+          "model": "gpt-6.2-sol",
+          "effort": null,
+          "agent": "id2",
+          "session": "id1",
+          "turn": "id6",
+          "thread": "id2",
+          "id": "id8",
+          "attempt": 1,
+          "status": "completed",
+          "usagePresent": true,
+          "keySet": 5
+        },
+        {
+          "event": "SubagentStop",
+          "model": "gpt-6.2-sol",
+          "effort": null,
+          "agent": "id2",
+          "session": "id1",
+          "turn": "id6",
+          "usagePresent": false,
+          "keySet": 6
+        },
+        {
+          "event": "PostModelRequest",
+          "model": "gpt-6.3-astra",
+          "effort": null,
+          "session": "id1",
+          "turn": "id3",
+          "thread": "id1",
+          "id": "id5",
+          "attempt": 1,
+          "status": "completed",
+          "usagePresent": true,
+          "keySet": 2
+        }
+      ],
+      "spawned": [
+        "id2"
+      ]
+    },
+    {
+      "id": "C14-child-drop",
+      "entry": "codex exec",
+      "options": {
+        "drop": true
+      },
+      "expected": {
+        "provider": "rolecast-local",
+        "model": "gpt-6.2-sol",
+        "effort": "low"
+      },
+      "wire": {
+        "sequence": [
+          3
+        ],
+        "status": {
+          "provider": "match",
+          "model": "match",
+          "effort": "match"
+        },
+        "seen": 1,
+        "total": 1
+      },
+      "hookReceipts": {
+        "status": {
+          "provider": "unknown",
+          "model": "match",
+          "effort": "unknown"
+        },
+        "seen": 1,
+        "total": 1
+      },
+      "received": [
+        {
+          "seq": 1,
+          "at": "2026-12-18T11:23:59.863Z",
+          "provider": "rolecast-local",
+          "model": "gpt-6.3-astra",
+          "effort": "high",
+          "serviceTier": null,
+          "thread": "id1",
+          "clientId": "id1",
+          "source": "parent",
+          "status": 200,
+          "response": "spawn_agent"
+        },
+        {
+          "seq": 2,
+          "at": "2026-12-18T11:24:01.773Z",
+          "provider": "rolecast-local",
+          "model": "gpt-6.3-astra",
+          "effort": "high",
+          "serviceTier": null,
+          "thread": "id1",
+          "clientId": "id1",
+          "source": "parent",
+          "status": 200,
+          "response": "text"
+        },
+        {
+          "seq": 3,
+          "at": "2026-12-18T11:24:02.756Z",
+          "provider": "rolecast-local",
+          "model": "gpt-6.2-sol",
+          "effort": "low",
+          "serviceTier": null,
+          "thread": "id2",
+          "parent": "id1",
+          "clientId": "id2",
+          "source": "child",
+          "parentPromptSeen": false,
+          "status": "disconnected"
+        }
+      ],
+      "gate": [],
+      "code": 0,
+      "events": [
+        {
+          "event": "PreModelRequest",
+          "model": "gpt-6.3-astra",
+          "effort": null,
+          "session": "id1",
+          "turn": "id3",
+          "thread": "id1",
+          "id": "id4",
+          "attempt": 1,
+          "usagePresent": false,
+          "keySet": 0
+        },
+        {
+          "event": "PostModelRequest",
+          "model": "gpt-6.3-astra",
+          "effort": null,
+          "session": "id1",
+          "turn": "id3",
+          "thread": "id1",
+          "id": "id4",
+          "attempt": 1,
+          "status": "completed",
+          "usagePresent": true,
+          "keySet": 2
+        },
+        {
+          "event": "PreToolUse",
+          "tool": "collaborationspawn_agent",
+          "model": "gpt-6.3-astra",
+          "effort": null,
+          "session": "id1",
+          "turn": "id3",
+          "usagePresent": false,
+          "request": {
+            "model": "gpt-6.2-sol",
+            "effort": "low",
+            "role": null,
+            "fork": "none"
+          },
+          "check": {
+            "decision": "allow",
+            "fields": {
+              "provider": "match",
+              "model": "match",
+              "effort": "match"
+            }
+          },
+          "unboundRole": false,
+          "denied": false,
+          "keySet": 1
+        },
+        {
+          "event": "PreModelRequest",
+          "model": "gpt-6.3-astra",
+          "effort": null,
+          "session": "id1",
+          "turn": "id3",
+          "thread": "id1",
+          "id": "id5",
+          "attempt": 1,
+          "usagePresent": false,
+          "keySet": 0
+        },
+        {
+          "event": "SubagentStart",
+          "model": "gpt-6.2-sol",
+          "effort": null,
+          "agent": "id2",
+          "session": "id1",
+          "turn": "id6",
+          "usagePresent": false,
+          "keySet": 3
+        },
+        {
+          "event": "PreModelRequest",
+          "model": "gpt-6.2-sol",
+          "effort": null,
+          "agent": "id2",
+          "session": "id1",
+          "turn": "id6",
+          "thread": "id2",
+          "id": "id7",
+          "attempt": 1,
+          "usagePresent": false,
+          "keySet": 4
+        },
+        {
+          "event": "PostModelRequest",
+          "model": "gpt-6.2-sol",
+          "effort": null,
+          "agent": "id2",
+          "session": "id1",
+          "turn": "id6",
+          "thread": "id2",
+          "id": "id7",
+          "attempt": 1,
+          "status": "failed",
+          "usagePresent": false,
+          "keySet": 5
+        },
+        {
+          "event": "PostModelRequest",
+          "model": "gpt-6.3-astra",
+          "effort": null,
+          "session": "id1",
+          "turn": "id3",
+          "thread": "id1",
+          "id": "id5",
+          "attempt": 1,
+          "status": "completed",
+          "usagePresent": true,
+          "keySet": 2
+        }
+      ],
+      "spawned": [
+        "id2"
+      ]
+    },
+    {
+      "id": "C15-ephemeral-fork",
+      "entry": "codex exec",
+      "options": {
+        "fork": "all",
+        "effort": "max",
+        "parametersOnly": true
+      },
+      "expected": {
+        "provider": "rolecast-local",
+        "model": "gpt-6.2-sol",
+        "effort": "low"
+      },
+      "wire": {
+        "sequence": [],
+        "status": {
+          "provider": "unknown",
+          "model": "unknown",
+          "effort": "unknown"
+        },
+        "seen": 0,
+        "total": 0
+      },
+      "hookReceipts": {
+        "status": {
+          "provider": "unknown",
+          "model": "unknown",
+          "effort": "unknown"
+        },
+        "seen": 0,
+        "total": 0
+      },
+      "received": [
+        {
+          "seq": 1,
+          "at": "2026-12-18T11:24:02.971Z",
+          "provider": "rolecast-local",
+          "model": "gpt-6.3-astra",
+          "effort": "max",
+          "serviceTier": null,
+          "thread": "id1",
+          "clientId": "id1",
+          "source": "parent",
+          "status": 200,
+          "response": "spawn_agent"
+        },
+        {
+          "seq": 2,
+          "at": "2026-12-18T11:24:04.689Z",
+          "provider": "rolecast-local",
+          "model": "gpt-6.3-astra",
+          "effort": "max",
+          "serviceTier": null,
+          "thread": "id1",
+          "clientId": "id1",
+          "source": "parent",
+          "missingHistory": true,
+          "status": 200,
+          "response": "text"
+        }
+      ],
+      "gate": [],
+      "code": 0,
+      "events": [
+        {
+          "event": "PreModelRequest",
+          "model": "gpt-6.3-astra",
+          "effort": null,
+          "session": "id1",
+          "turn": "id2",
+          "thread": "id1",
+          "id": "id3",
+          "attempt": 1,
+          "usagePresent": false,
+          "keySet": 0
+        },
+        {
+          "event": "PostModelRequest",
+          "model": "gpt-6.3-astra",
+          "effort": null,
+          "session": "id1",
+          "turn": "id2",
+          "thread": "id1",
+          "id": "id3",
+          "attempt": 1,
+          "status": "completed",
+          "usagePresent": true,
+          "keySet": 2
+        },
+        {
+          "event": "PreToolUse",
+          "tool": "collaborationspawn_agent",
+          "model": "gpt-6.3-astra",
+          "effort": null,
+          "session": "id1",
+          "turn": "id2",
+          "usagePresent": false,
+          "request": {
+            "model": "gpt-6.2-sol",
+            "effort": "low",
+            "role": null,
+            "fork": "all"
+          },
+          "check": {
+            "decision": "allow",
+            "fields": {
+              "provider": "match",
+              "model": "match",
+              "effort": "match"
+            }
+          },
+          "unboundRole": false,
+          "denied": false,
+          "keySet": 1
+        },
+        {
+          "event": "PreModelRequest",
+          "model": "gpt-6.3-astra",
+          "effort": null,
+          "session": "id1",
+          "turn": "id2",
+          "thread": "id1",
+          "id": "id4",
+          "attempt": 1,
+          "usagePresent": false,
+          "keySet": 0
+        },
+        {
+          "event": "PostModelRequest",
+          "model": "gpt-6.3-astra",
+          "effort": null,
+          "session": "id1",
+          "turn": "id2",
+          "thread": "id1",
+          "id": "id4",
+          "attempt": 1,
+          "status": "completed",
+          "usagePresent": true,
+          "keySet": 2
+        }
+      ],
+      "spawned": []
+    },
+    {
+      "id": "C16-fork-explicit",
+      "entry": "codex exec",
+      "options": {
+        "fork": "all",
+        "keepHistory": true,
+        "effort": "max",
+        "parametersOnly": true
+      },
+      "expected": {
+        "provider": "rolecast-local",
+        "model": "gpt-6.2-sol",
+        "effort": "low"
+      },
+      "wire": {
+        "sequence": [
+          3
+        ],
+        "status": {
+          "provider": "match",
+          "model": "match",
+          "effort": "match"
+        },
+        "seen": 1,
+        "total": 1
+      },
+      "hookReceipts": {
+        "status": {
+          "provider": "unknown",
+          "model": "match",
+          "effort": "unknown"
+        },
+        "seen": 1,
+        "total": 1
+      },
+      "received": [
+        {
+          "seq": 1,
+          "at": "2026-12-18T11:24:10.653Z",
+          "provider": "rolecast-local",
+          "model": "gpt-6.3-astra",
+          "effort": "max",
+          "serviceTier": null,
+          "thread": "id1",
+          "clientId": "id1",
+          "source": "parent",
+          "status": 200,
+          "response": "spawn_agent"
+        },
+        {
+          "seq": 2,
+          "at": "2026-12-18T11:24:12.891Z",
+          "provider": "rolecast-local",
+          "model": "gpt-6.3-astra",
+          "effort": "max",
+          "serviceTier": null,
+          "thread": "id1",
+          "clientId": "id1",
+          "source": "parent",
+          "status": 200,
+          "response": "text"
+        },
+        {
+          "seq": 3,
+          "at": "2026-12-18T11:24:13.766Z",
+          "provider": "rolecast-local",
+          "model": "gpt-6.2-sol",
+          "effort": "low",
+          "serviceTier": null,
+          "thread": "id2",
+          "parent": "id1",
+          "clientId": "id2",
+          "source": "child",
+          "parentPromptSeen": true,
+          "status": 200,
+          "response": "text"
+        }
+      ],
+      "gate": [],
+      "code": 0,
+      "events": [
+        {
+          "event": "PreModelRequest",
+          "model": "gpt-6.3-astra",
+          "effort": null,
+          "session": "id1",
+          "turn": "id3",
+          "thread": "id1",
+          "id": "id4",
+          "attempt": 1,
+          "usagePresent": false,
+          "keySet": 0
+        },
+        {
+          "event": "PreToolUse",
+          "tool": "collaborationspawn_agent",
+          "model": "gpt-6.3-astra",
+          "effort": null,
+          "session": "id1",
+          "turn": "id3",
+          "usagePresent": false,
+          "request": {
+            "model": "gpt-6.2-sol",
+            "effort": "low",
+            "role": null,
+            "fork": "all"
+          },
+          "check": {
+            "decision": "allow",
+            "fields": {
+              "provider": "match",
+              "model": "match",
+              "effort": "match"
+            }
+          },
+          "unboundRole": false,
+          "denied": false,
+          "keySet": 1
+        },
+        {
+          "event": "PostModelRequest",
+          "model": "gpt-6.3-astra",
+          "effort": null,
+          "session": "id1",
+          "turn": "id3",
+          "thread": "id1",
+          "id": "id4",
+          "attempt": 1,
+          "status": "completed",
+          "usagePresent": true,
+          "keySet": 2
+        },
+        {
+          "event": "SubagentStart",
+          "model": "gpt-6.2-sol",
+          "effort": null,
+          "agent": "id2",
+          "session": "id1",
+          "turn": "id5",
+          "usagePresent": false,
+          "keySet": 3
+        },
+        {
+          "event": "PreModelRequest",
+          "model": "gpt-6.3-astra",
+          "effort": null,
+          "session": "id1",
+          "turn": "id3",
+          "thread": "id1",
+          "id": "id6",
+          "attempt": 1,
+          "usagePresent": false,
+          "keySet": 0
+        },
+        {
+          "event": "PreModelRequest",
+          "model": "gpt-6.2-sol",
+          "effort": null,
+          "agent": "id2",
+          "session": "id1",
+          "turn": "id5",
+          "thread": "id2",
+          "id": "id7",
+          "attempt": 1,
+          "usagePresent": false,
+          "keySet": 4
+        },
+        {
+          "event": "PostModelRequest",
+          "model": "gpt-6.2-sol",
+          "effort": null,
+          "agent": "id2",
+          "session": "id1",
+          "turn": "id5",
+          "thread": "id2",
+          "id": "id7",
+          "attempt": 1,
+          "status": "completed",
+          "usagePresent": true,
+          "keySet": 5
+        },
+        {
+          "event": "SubagentStop",
+          "model": "gpt-6.2-sol",
+          "effort": null,
+          "agent": "id2",
+          "session": "id1",
+          "turn": "id5",
+          "usagePresent": false,
+          "keySet": 6
+        },
+        {
+          "event": "PostModelRequest",
+          "model": "gpt-6.3-astra",
+          "effort": null,
+          "session": "id1",
+          "turn": "id3",
+          "thread": "id1",
+          "id": "id6",
+          "attempt": 1,
+          "status": "completed",
+          "usagePresent": true,
+          "keySet": 2
+        }
+      ],
+      "spawned": [
+        "id2"
+      ]
+    },
+    {
+      "id": "C17-fork-default",
+      "entry": "codex exec",
+      "options": {
+        "fork": "all",
+        "keepHistory": true,
+        "effort": "max",
+        "omitModel": true,
+        "omitEffort": true,
+        "enforce": false
+      },
+      "expected": {
+        "provider": "rolecast-local",
+        "model": "gpt-6.2-sol",
+        "effort": "low"
+      },
+      "wire": {
+        "sequence": [
+          3
+        ],
+        "status": {
+          "provider": "match",
+          "model": "mismatch",
+          "effort": "mismatch"
+        },
+        "seen": 1,
+        "total": 1
+      },
+      "hookReceipts": {
+        "status": {
+          "provider": "unknown",
+          "model": "mismatch",
+          "effort": "unknown"
+        },
+        "seen": 1,
+        "total": 1
+      },
+      "received": [
+        {
+          "seq": 1,
+          "at": "2026-12-18T11:24:11.316Z",
+          "provider": "rolecast-local",
+          "model": "gpt-6.3-astra",
+          "effort": "max",
+          "serviceTier": null,
+          "thread": "id1",
+          "clientId": "id1",
+          "source": "parent",
+          "status": 200,
+          "response": "spawn_agent"
+        },
+        {
+          "seq": 2,
+          "at": "2026-12-18T11:24:13.616Z",
+          "provider": "rolecast-local",
+          "model": "gpt-6.3-astra",
+          "effort": "max",
+          "serviceTier": null,
+          "thread": "id1",
+          "clientId": "id1",
+          "source": "parent",
+          "status": 200,
+          "response": "text"
+        },
+        {
+          "seq": 3,
+          "at": "2026-12-18T11:24:14.703Z",
+          "provider": "rolecast-local",
+          "model": "gpt-6.3-astra",
+          "effort": "max",
+          "serviceTier": null,
+          "thread": "id2",
+          "parent": "id1",
+          "clientId": "id2",
+          "source": "child",
+          "parentPromptSeen": true,
+          "status": 200,
+          "response": "text"
+        }
+      ],
+      "gate": [],
+      "code": 0,
+      "events": [
+        {
+          "event": "PreModelRequest",
+          "model": "gpt-6.3-astra",
+          "effort": null,
+          "session": "id1",
+          "turn": "id3",
+          "thread": "id1",
+          "id": "id4",
+          "attempt": 1,
+          "usagePresent": false,
+          "keySet": 0
+        },
+        {
+          "event": "PostModelRequest",
+          "model": "gpt-6.3-astra",
+          "effort": null,
+          "session": "id1",
+          "turn": "id3",
+          "thread": "id1",
+          "id": "id4",
+          "attempt": 1,
+          "status": "completed",
+          "usagePresent": true,
+          "keySet": 2
+        },
+        {
+          "event": "PreToolUse",
+          "tool": "collaborationspawn_agent",
+          "model": "gpt-6.3-astra",
+          "effort": null,
+          "session": "id1",
+          "turn": "id3",
+          "usagePresent": false,
+          "request": {
+            "model": null,
+            "effort": null,
+            "role": null,
+            "fork": "all"
+          },
+          "check": {
+            "decision": "deny",
+            "fields": {
+              "provider": "match",
+              "model": "unknown",
+              "effort": "unknown"
+            }
+          },
+          "unboundRole": false,
+          "denied": false,
+          "keySet": 1
+        },
+        {
+          "event": "PreModelRequest",
+          "model": "gpt-6.3-astra",
+          "effort": null,
+          "session": "id1",
+          "turn": "id3",
+          "thread": "id1",
+          "id": "id5",
+          "attempt": 1,
+          "usagePresent": false,
+          "keySet": 0
+        },
+        {
+          "event": "SubagentStart",
+          "model": "gpt-6.3-astra",
+          "effort": null,
+          "agent": "id2",
+          "session": "id1",
+          "turn": "id6",
+          "usagePresent": false,
+          "keySet": 3
+        },
+        {
+          "event": "PreModelRequest",
+          "model": "gpt-6.3-astra",
+          "effort": null,
+          "agent": "id2",
+          "session": "id1",
+          "turn": "id6",
+          "thread": "id2",
+          "id": "id7",
+          "attempt": 1,
+          "usagePresent": false,
+          "keySet": 4
+        },
+        {
+          "event": "PostModelRequest",
+          "model": "gpt-6.3-astra",
+          "effort": null,
+          "agent": "id2",
+          "session": "id1",
+          "turn": "id6",
+          "thread": "id2",
+          "id": "id7",
+          "attempt": 1,
+          "status": "completed",
+          "usagePresent": true,
+          "keySet": 5
+        },
+        {
+          "event": "SubagentStop",
+          "model": "gpt-6.3-astra",
+          "effort": null,
+          "agent": "id2",
+          "session": "id1",
+          "turn": "id6",
+          "usagePresent": false,
+          "keySet": 6
+        },
+        {
+          "event": "PostModelRequest",
+          "model": "gpt-6.3-astra",
+          "effort": null,
+          "session": "id1",
+          "turn": "id3",
+          "thread": "id1",
+          "id": "id5",
+          "attempt": 1,
+          "status": "completed",
+          "usagePresent": true,
+          "keySet": 2
+        }
+      ],
+      "spawned": [
+        "id2"
+      ]
+    },
+    {
+      "id": "A01-worker-tool",
+      "entry": "codex app-server",
+      "options": {
+        "withTool": true
+      },
+      "expected": {
+        "provider": "rolecast-local",
+        "model": "gpt-6.2-sol",
+        "effort": "low"
+      },
+      "wire": {
+        "sequence": [
+          1,
+          2
+        ],
+        "status": {
+          "provider": "match",
+          "model": "match",
+          "effort": "match"
+        },
+        "seen": 2,
+        "total": 2
+      },
+      "received": [
+        {
+          "seq": 1,
+          "at": "2026-12-18T11:24:14.376Z",
+          "provider": "rolecast-local",
+          "model": "gpt-6.2-sol",
+          "effort": "low",
+          "serviceTier": null,
+          "thread": "id1",
+          "source": "worker",
+          "status": 200,
+          "response": "exec"
+        },
+        {
+          "seq": 2,
+          "at": "2026-12-18T11:24:14.483Z",
+          "provider": "rolecast-local",
+          "model": "gpt-6.2-sol",
+          "effort": "low",
+          "serviceTier": null,
+          "thread": "id1",
+          "source": "worker",
+          "toolOk": true,
+          "status": 200,
+          "response": "text"
+        }
+      ],
+      "gate": [],
+      "available": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max",
+        "ultra"
+      ],
+      "decisions": [
+        {
+          "phase": "thread",
+          "decision": "allow",
+          "fields": {
+            "provider": "match",
+            "model": "match",
+            "effort": "match"
+          }
+        },
+        {
+          "phase": "ack",
+          "decision": "allow",
+          "fields": {
+            "provider": "match",
+            "model": "match",
+            "effort": "match"
+          }
+        },
+        {
+          "phase": "turn",
+          "decision": "allow",
+          "fields": {
+            "provider": "match",
+            "model": "match",
+            "effort": "match"
+          },
+          "observational": false
+        }
+      ],
+      "events": [
+        {
+          "event": "turn/started",
+          "thread": "id1",
+          "turn": "id2",
+          "status": "inProgress",
+          "effort": null,
+          "usagePresent": false
+        },
+        {
+          "event": "thread/tokenUsage/updated",
+          "thread": "id1",
+          "turn": "id2",
+          "effort": null,
+          "usagePresent": true
+        },
+        {
+          "event": "thread/tokenUsage/updated",
+          "thread": "id1",
+          "turn": "id2",
+          "effort": null,
+          "usagePresent": true
+        },
+        {
+          "event": "turn/completed",
+          "thread": "id1",
+          "turn": "id2",
+          "status": "completed",
+          "effort": null,
+          "usagePresent": false
+        }
+      ],
+      "threads": 1,
+      "started": {
+        "provider": "rolecast-local",
+        "model": "gpt-6.2-sol",
+        "effort": "low"
+      }
+    },
+    {
+      "id": "A02-no-thread-on-mismatch",
+      "entry": "codex app-server",
+      "options": {
+        "launch": {
+          "model": "gpt-6.3-astra"
+        }
+      },
+      "expected": {
+        "provider": "rolecast-local",
+        "model": "gpt-6.2-sol",
+        "effort": "low"
+      },
+      "wire": {
+        "sequence": [],
+        "status": {
+          "provider": "unknown",
+          "model": "unknown",
+          "effort": "unknown"
+        },
+        "seen": 0,
+        "total": 0
+      },
+      "received": [],
+      "gate": [],
+      "available": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max",
+        "ultra"
+      ],
+      "decisions": [
+        {
+          "phase": "thread",
+          "decision": "deny",
+          "fields": {
+            "provider": "match",
+            "model": "mismatch",
+            "effort": "match"
+          }
+        }
+      ],
+      "events": [],
+      "threads": 0
+    },
+    {
+      "id": "A03-no-thread-on-missing",
+      "entry": "codex app-server",
+      "options": {
+        "launch": {
+          "effort": null
+        }
+      },
+      "expected": {
+        "provider": "rolecast-local",
+        "model": "gpt-6.2-sol",
+        "effort": "low"
+      },
+      "wire": {
+        "sequence": [],
+        "status": {
+          "provider": "unknown",
+          "model": "unknown",
+          "effort": "unknown"
+        },
+        "seen": 0,
+        "total": 0
+      },
+      "received": [],
+      "gate": [],
+      "available": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max",
+        "ultra"
+      ],
+      "decisions": [
+        {
+          "phase": "thread",
+          "decision": "deny",
+          "fields": {
+            "provider": "match",
+            "model": "match",
+            "effort": "unknown"
+          }
+        }
+      ],
+      "events": [],
+      "threads": 0
+    },
+    {
+      "id": "A04-stop-second-turn",
+      "entry": "codex app-server",
+      "options": {
+        "second": {
+          "effort": "max"
+        }
+      },
+      "expected": {
+        "provider": "rolecast-local",
+        "model": "gpt-6.2-sol",
+        "effort": "low"
+      },
+      "wire": {
+        "sequence": [
+          1
+        ],
+        "status": {
+          "provider": "match",
+          "model": "match",
+          "effort": "match"
+        },
+        "seen": 1,
+        "total": 1
+      },
+      "received": [
+        {
+          "seq": 1,
+          "at": "2026-12-18T11:24:16.498Z",
+          "provider": "rolecast-local",
+          "model": "gpt-6.2-sol",
+          "effort": "low",
+          "serviceTier": null,
+          "thread": "id1",
+          "source": "worker",
+          "status": 200,
+          "response": "text"
+        }
+      ],
+      "gate": [],
+      "available": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max",
+        "ultra"
+      ],
+      "decisions": [
+        {
+          "phase": "thread",
+          "decision": "allow",
+          "fields": {
+            "provider": "match",
+            "model": "match",
+            "effort": "match"
+          }
+        },
+        {
+          "phase": "ack",
+          "decision": "allow",
+          "fields": {
+            "provider": "match",
+            "model": "match",
+            "effort": "match"
+          }
+        },
+        {
+          "phase": "turn",
+          "decision": "allow",
+          "fields": {
+            "provider": "match",
+            "model": "match",
+            "effort": "match"
+          },
+          "observational": false
+        },
+        {
+          "phase": "turn",
+          "decision": "deny",
+          "fields": {
+            "provider": "match",
+            "model": "match",
+            "effort": "mismatch"
+          },
+          "observational": false
+        }
+      ],
+      "events": [
+        {
+          "event": "turn/started",
+          "thread": "id1",
+          "turn": "id2",
+          "status": "inProgress",
+          "effort": null,
+          "usagePresent": false
+        },
+        {
+          "event": "thread/tokenUsage/updated",
+          "thread": "id1",
+          "turn": "id2",
+          "effort": null,
+          "usagePresent": true
+        },
+        {
+          "event": "turn/completed",
+          "thread": "id1",
+          "turn": "id2",
+          "status": "completed",
+          "effort": null,
+          "usagePresent": false
+        }
+      ],
+      "threads": 1,
+      "started": {
+        "provider": "rolecast-local",
+        "model": "gpt-6.2-sol",
+        "effort": "low"
+      }
+    },
+    {
+      "id": "A05-unchecked-second-turn",
+      "entry": "codex app-server",
+      "options": {
+        "second": {
+          "effort": "max"
+        },
+        "passive": true
+      },
+      "expected": {
+        "provider": "rolecast-local",
+        "model": "gpt-6.2-sol",
+        "effort": "low"
+      },
+      "wire": {
+        "sequence": [
+          1,
+          2
+        ],
+        "status": {
+          "provider": "match",
+          "model": "match",
+          "effort": "mismatch"
+        },
+        "seen": 2,
+        "total": 2
+      },
+      "received": [
+        {
+          "seq": 1,
+          "at": "2026-12-18T11:24:17.193Z",
+          "provider": "rolecast-local",
+          "model": "gpt-6.2-sol",
+          "effort": "low",
+          "serviceTier": null,
+          "thread": "id1",
+          "source": "worker",
+          "status": 200,
+          "response": "text"
+        },
+        {
+          "seq": 2,
+          "at": "2026-12-18T11:24:17.219Z",
+          "provider": "rolecast-local",
+          "model": "gpt-6.2-sol",
+          "effort": "max",
+          "serviceTier": null,
+          "thread": "id1",
+          "source": "worker",
+          "status": 200,
+          "response": "text"
+        }
+      ],
+      "gate": [],
+      "available": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max",
+        "ultra"
+      ],
+      "decisions": [
+        {
+          "phase": "thread",
+          "decision": "allow",
+          "fields": {
+            "provider": "match",
+            "model": "match",
+            "effort": "match"
+          }
+        },
+        {
+          "phase": "ack",
+          "decision": "allow",
+          "fields": {
+            "provider": "match",
+            "model": "match",
+            "effort": "match"
+          }
+        },
+        {
+          "phase": "turn",
+          "decision": "allow",
+          "fields": {
+            "provider": "match",
+            "model": "match",
+            "effort": "match"
+          },
+          "observational": true
+        },
+        {
+          "phase": "turn",
+          "decision": "deny",
+          "fields": {
+            "provider": "match",
+            "model": "match",
+            "effort": "mismatch"
+          },
+          "observational": true
+        }
+      ],
+      "events": [
+        {
+          "event": "turn/started",
+          "thread": "id1",
+          "turn": "id2",
+          "status": "inProgress",
+          "effort": null,
+          "usagePresent": false
+        },
+        {
+          "event": "thread/tokenUsage/updated",
+          "thread": "id1",
+          "turn": "id2",
+          "effort": null,
+          "usagePresent": true
+        },
+        {
+          "event": "turn/completed",
+          "thread": "id1",
+          "turn": "id2",
+          "status": "completed",
+          "effort": null,
+          "usagePresent": false
+        },
+        {
+          "event": "turn/started",
+          "thread": "id1",
+          "turn": "id3",
+          "status": "inProgress",
+          "effort": null,
+          "usagePresent": false
+        },
+        {
+          "event": "thread/tokenUsage/updated",
+          "thread": "id1",
+          "turn": "id3",
+          "effort": null,
+          "usagePresent": true
+        },
+        {
+          "event": "turn/completed",
+          "thread": "id1",
+          "turn": "id3",
+          "status": "completed",
+          "effort": null,
+          "usagePresent": false
+        }
+      ],
+      "threads": 1,
+      "started": {
+        "provider": "rolecast-local",
+        "model": "gpt-6.2-sol",
+        "effort": "low"
+      }
+    },
+    {
+      "id": "A06-relay-second-turn",
+      "entry": "codex app-server",
+      "options": {
+        "second": {
+          "effort": "max"
+        },
+        "passive": true,
+        "guard": {
+          "provider": "rolecast-local",
+          "model": "gpt-6.2-sol",
+          "effort": "low"
+        }
+      },
+      "expected": {
+        "provider": "rolecast-local",
+        "model": "gpt-6.2-sol",
+        "effort": "low"
+      },
+      "wire": {
+        "sequence": [
+          1
+        ],
+        "status": {
+          "provider": "match",
+          "model": "match",
+          "effort": "match"
+        },
+        "seen": 1,
+        "total": 1
+      },
+      "received": [
+        {
+          "seq": 1,
+          "at": "2026-12-18T11:24:17.871Z",
+          "provider": "rolecast-local",
+          "model": "gpt-6.2-sol",
+          "effort": "low",
+          "serviceTier": null,
+          "thread": "id1",
+          "source": "worker",
+          "status": 200,
+          "response": "text"
+        }
+      ],
+      "gate": [
+        {
+          "seq": 1,
+          "provider": "rolecast-local",
+          "model": "gpt-6.2-sol",
+          "effort": "low",
+          "decision": "allow",
+          "fields": {
+            "provider": "match",
+            "model": "match",
+            "effort": "match"
+          },
+          "thread": "id1"
+        },
+        {
+          "seq": 2,
+          "provider": "rolecast-local",
+          "model": "gpt-6.2-sol",
+          "effort": "max",
+          "decision": "deny",
+          "fields": {
+            "provider": "match",
+            "model": "match",
+            "effort": "mismatch"
+          },
+          "thread": "id1"
+        }
+      ],
+      "available": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max",
+        "ultra"
+      ],
+      "decisions": [
+        {
+          "phase": "thread",
+          "decision": "allow",
+          "fields": {
+            "provider": "match",
+            "model": "match",
+            "effort": "match"
+          }
+        },
+        {
+          "phase": "ack",
+          "decision": "allow",
+          "fields": {
+            "provider": "match",
+            "model": "match",
+            "effort": "match"
+          }
+        },
+        {
+          "phase": "turn",
+          "decision": "allow",
+          "fields": {
+            "provider": "match",
+            "model": "match",
+            "effort": "match"
+          },
+          "observational": true
+        },
+        {
+          "phase": "turn",
+          "decision": "deny",
+          "fields": {
+            "provider": "match",
+            "model": "match",
+            "effort": "mismatch"
+          },
+          "observational": true
+        }
+      ],
+      "events": [
+        {
+          "event": "turn/started",
+          "thread": "id1",
+          "turn": "id2",
+          "status": "inProgress",
+          "effort": null,
+          "usagePresent": false
+        },
+        {
+          "event": "thread/tokenUsage/updated",
+          "thread": "id1",
+          "turn": "id2",
+          "effort": null,
+          "usagePresent": true
+        },
+        {
+          "event": "turn/completed",
+          "thread": "id1",
+          "turn": "id2",
+          "status": "completed",
+          "effort": null,
+          "usagePresent": false
+        },
+        {
+          "event": "turn/started",
+          "thread": "id1",
+          "turn": "id3",
+          "status": "inProgress",
+          "effort": null,
+          "usagePresent": false
+        },
+        {
+          "event": "error",
+          "thread": "id1",
+          "turn": "id3",
+          "effort": null,
+          "usagePresent": false
+        },
+        {
+          "event": "turn/completed",
+          "thread": "id1",
+          "turn": "id3",
+          "status": "failed",
+          "effort": null,
+          "usagePresent": false
+        }
+      ],
+      "threads": 1,
+      "started": {
+        "provider": "rolecast-local",
+        "model": "gpt-6.2-sol",
+        "effort": "low"
+      }
+    },
+    {
+      "id": "A07-header-reroute",
+      "entry": "codex app-server",
+      "options": {
+        "reply": true,
+        "header": "openai-model"
+      },
+      "expected": {
+        "provider": "rolecast-local",
+        "model": "gpt-6.2-sol",
+        "effort": "low"
+      },
+      "wire": {
+        "sequence": [
+          1
+        ],
+        "status": {
+          "provider": "match",
+          "model": "match",
+          "effort": "match"
+        },
+        "seen": 1,
+        "total": 1
+      },
+      "received": [
+        {
+          "seq": 1,
+          "at": "2026-12-18T11:24:18.488Z",
+          "provider": "rolecast-local",
+          "model": "gpt-6.2-sol",
+          "effort": "low",
+          "serviceTier": null,
+          "thread": "id1",
+          "source": "worker",
+          "status": 200,
+          "response": "text",
+          "mockReplyModel": "gpt-6.3-astra",
+          "headerNames": [
+            "openai-model"
+          ]
+        }
+      ],
+      "gate": [],
+      "available": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max",
+        "ultra"
+      ],
+      "decisions": [
+        {
+          "phase": "thread",
+          "decision": "allow",
+          "fields": {
+            "provider": "match",
+            "model": "match",
+            "effort": "match"
+          }
+        },
+        {
+          "phase": "ack",
+          "decision": "allow",
+          "fields": {
+            "provider": "match",
+            "model": "match",
+            "effort": "match"
+          }
+        },
+        {
+          "phase": "turn",
+          "decision": "allow",
+          "fields": {
+            "provider": "match",
+            "model": "match",
+            "effort": "match"
+          },
+          "observational": false
+        }
+      ],
+      "events": [
+        {
+          "event": "turn/started",
+          "thread": "id1",
+          "turn": "id2",
+          "status": "inProgress",
+          "effort": null,
+          "usagePresent": false
+        },
+        {
+          "event": "model/rerouted",
+          "thread": "id1",
+          "turn": "id2",
+          "from": "gpt-6.2-sol",
+          "to": "gpt-6.3-astra",
+          "reason": "highRiskCyberActivity",
+          "effort": null,
+          "usagePresent": false
+        },
+        {
+          "event": "thread/tokenUsage/updated",
+          "thread": "id1",
+          "turn": "id2",
+          "effort": null,
+          "usagePresent": true
+        },
+        {
+          "event": "turn/completed",
+          "thread": "id1",
+          "turn": "id2",
+          "status": "completed",
+          "effort": null,
+          "usagePresent": false
+        }
+      ],
+      "threads": 1,
+      "started": {
+        "provider": "rolecast-local",
+        "model": "gpt-6.2-sol",
+        "effort": "low"
+      }
+    },
+    {
+      "id": "A08-body-only",
+      "entry": "codex app-server",
+      "options": {
+        "reply": true
+      },
+      "expected": {
+        "provider": "rolecast-local",
+        "model": "gpt-6.2-sol",
+        "effort": "low"
+      },
+      "wire": {
+        "sequence": [
+          1
+        ],
+        "status": {
+          "provider": "match",
+          "model": "match",
+          "effort": "match"
+        },
+        "seen": 1,
+        "total": 1
+      },
+      "received": [
+        {
+          "seq": 1,
+          "at": "2026-12-18T11:24:19.023Z",
+          "provider": "rolecast-local",
+          "model": "gpt-6.2-sol",
+          "effort": "low",
+          "serviceTier": null,
+          "thread": "id1",
+          "source": "worker",
+          "status": 200,
+          "response": "text",
+          "mockReplyModel": "gpt-6.3-astra",
+          "headerNames": []
+        }
+      ],
+      "gate": [],
+      "available": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max",
+        "ultra"
+      ],
+      "decisions": [
+        {
+          "phase": "thread",
+          "decision": "allow",
+          "fields": {
+            "provider": "match",
+            "model": "match",
+            "effort": "match"
+          }
+        },
+        {
+          "phase": "ack",
+          "decision": "allow",
+          "fields": {
+            "provider": "match",
+            "model": "match",
+            "effort": "match"
+          }
+        },
+        {
+          "phase": "turn",
+          "decision": "allow",
+          "fields": {
+            "provider": "match",
+            "model": "match",
+            "effort": "match"
+          },
+          "observational": false
+        }
+      ],
+      "events": [
+        {
+          "event": "turn/started",
+          "thread": "id1",
+          "turn": "id2",
+          "status": "inProgress",
+          "effort": null,
+          "usagePresent": false
+        },
+        {
+          "event": "thread/tokenUsage/updated",
+          "thread": "id1",
+          "turn": "id2",
+          "effort": null,
+          "usagePresent": true
+        },
+        {
+          "event": "turn/completed",
+          "thread": "id1",
+          "turn": "id2",
+          "status": "completed",
+          "effort": null,
+          "usagePresent": false
+        }
+      ],
+      "threads": 1,
+      "started": {
+        "provider": "rolecast-local",
+        "model": "gpt-6.2-sol",
+        "effort": "low"
+      }
+    },
+    {
+      "id": "A09-retry",
+      "entry": "codex app-server",
+      "options": {
+        "retry": true
+      },
+      "expected": {
+        "provider": "rolecast-local",
+        "model": "gpt-6.2-sol",
+        "effort": "low"
+      },
+      "wire": {
+        "sequence": [
+          1,
+          2
+        ],
+        "status": {
+          "provider": "match",
+          "model": "match",
+          "effort": "match"
+        },
+        "seen": 2,
+        "total": 2
+      },
+      "received": [
+        {
+          "seq": 1,
+          "at": "2026-12-18T11:24:19.599Z",
+          "provider": "rolecast-local",
+          "model": "gpt-6.2-sol",
+          "effort": "low",
+          "serviceTier": null,
+          "thread": "id1",
+          "source": "worker",
+          "status": 500
+        },
+        {
+          "seq": 2,
+          "at": "2026-12-18T11:24:19.601Z",
+          "provider": "rolecast-local",
+          "model": "gpt-6.2-sol",
+          "effort": "low",
+          "serviceTier": null,
+          "thread": "id1",
+          "source": "worker",
+          "status": 200,
+          "response": "text"
+        }
+      ],
+      "gate": [],
+      "available": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max",
+        "ultra"
+      ],
+      "decisions": [
+        {
+          "phase": "thread",
+          "decision": "allow",
+          "fields": {
+            "provider": "match",
+            "model": "match",
+            "effort": "match"
+          }
+        },
+        {
+          "phase": "ack",
+          "decision": "allow",
+          "fields": {
+            "provider": "match",
+            "model": "match",
+            "effort": "match"
+          }
+        },
+        {
+          "phase": "turn",
+          "decision": "allow",
+          "fields": {
+            "provider": "match",
+            "model": "match",
+            "effort": "match"
+          },
+          "observational": false
+        }
+      ],
+      "events": [
+        {
+          "event": "turn/started",
+          "thread": "id1",
+          "turn": "id2",
+          "status": "inProgress",
+          "effort": null,
+          "usagePresent": false
+        },
+        {
+          "event": "thread/tokenUsage/updated",
+          "thread": "id1",
+          "turn": "id2",
+          "effort": null,
+          "usagePresent": true
+        },
+        {
+          "event": "turn/completed",
+          "thread": "id1",
+          "turn": "id2",
+          "status": "completed",
+          "effort": null,
+          "usagePresent": false
+        }
+      ],
+      "threads": 1,
+      "started": {
+        "provider": "rolecast-local",
+        "model": "gpt-6.2-sol",
+        "effort": "low"
+      }
+    },
+    {
+      "id": "A10-drop",
+      "entry": "codex app-server",
+      "options": {
+        "drop": true
+      },
+      "expected": {
+        "provider": "rolecast-local",
+        "model": "gpt-6.2-sol",
+        "effort": "low"
+      },
+      "wire": {
+        "sequence": [
+          1
+        ],
+        "status": {
+          "provider": "match",
+          "model": "match",
+          "effort": "match"
+        },
+        "seen": 1,
+        "total": 1
+      },
+      "received": [
+        {
+          "seq": 1,
+          "at": "2026-12-18T11:24:20.186Z",
+          "provider": "rolecast-local",
+          "model": "gpt-6.2-sol",
+          "effort": "low",
+          "serviceTier": null,
+          "thread": "id1",
+          "source": "worker",
+          "status": "disconnected"
+        }
+      ],
+      "gate": [],
+      "available": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max",
+        "ultra"
+      ],
+      "decisions": [
+        {
+          "phase": "thread",
+          "decision": "allow",
+          "fields": {
+            "provider": "match",
+            "model": "match",
+            "effort": "match"
+          }
+        },
+        {
+          "phase": "ack",
+          "decision": "allow",
+          "fields": {
+            "provider": "match",
+            "model": "match",
+            "effort": "match"
+          }
+        },
+        {
+          "phase": "turn",
+          "decision": "allow",
+          "fields": {
+            "provider": "match",
+            "model": "match",
+            "effort": "match"
+          },
+          "observational": false
+        }
+      ],
+      "events": [
+        {
+          "event": "turn/started",
+          "thread": "id1",
+          "turn": "id2",
+          "status": "inProgress",
+          "effort": null,
+          "usagePresent": false
+        },
+        {
+          "event": "error",
+          "thread": "id1",
+          "turn": "id2",
+          "effort": null,
+          "usagePresent": false
+        },
+        {
+          "event": "turn/completed",
+          "thread": "id1",
+          "turn": "id2",
+          "status": "failed",
+          "effort": null,
+          "usagePresent": false
+        }
+      ],
+      "threads": 1,
+      "started": {
+        "provider": "rolecast-local",
+        "model": "gpt-6.2-sol",
+        "effort": "low"
+      }
+    },
+    {
+      "id": "A11-interrupt",
+      "entry": "codex app-server",
+      "options": {
+        "interrupt": true
+      },
+      "expected": {
+        "provider": "rolecast-local",
+        "model": "gpt-6.2-sol",
+        "effort": "low"
+      },
+      "wire": {
+        "sequence": [
+          1
+        ],
+        "status": {
+          "provider": "match",
+          "model": "match",
+          "effort": "match"
+        },
+        "seen": 1,
+        "total": 1
+      },
+      "received": [
+        {
+          "seq": 1,
+          "at": "2026-12-18T11:24:20.837Z",
+          "provider": "rolecast-local",
+          "model": "gpt-6.2-sol",
+          "effort": "low",
+          "serviceTier": null,
+          "thread": "id1",
+          "source": "worker",
+          "status": "closed"
+        }
+      ],
+      "gate": [],
+      "available": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max",
+        "ultra"
+      ],
+      "decisions": [
+        {
+          "phase": "thread",
+          "decision": "allow",
+          "fields": {
+            "provider": "match",
+            "model": "match",
+            "effort": "match"
+          }
+        },
+        {
+          "phase": "ack",
+          "decision": "allow",
+          "fields": {
+            "provider": "match",
+            "model": "match",
+            "effort": "match"
+          }
+        },
+        {
+          "phase": "turn",
+          "decision": "allow",
+          "fields": {
+            "provider": "match",
+            "model": "match",
+            "effort": "match"
+          },
+          "observational": false
+        }
+      ],
+      "events": [
+        {
+          "event": "turn/started",
+          "thread": "id1",
+          "turn": "id2",
+          "status": "inProgress",
+          "effort": null,
+          "usagePresent": false
+        },
+        {
+          "event": "turn/completed",
+          "thread": "id1",
+          "turn": "id2",
+          "status": "interrupted",
+          "effort": null,
+          "usagePresent": false
+        }
+      ],
+      "threads": 1,
+      "started": {
+        "provider": "rolecast-local",
+        "model": "gpt-6.2-sol",
+        "effort": "low"
+      }
+    },
+    {
+      "id": "A12-deny-at-first-hop",
+      "entry": "codex app-server",
+      "options": {
+        "guard": {
+          "provider": "rolecast-local",
+          "model": "gpt-6.2-sol",
+          "effort": "low"
+        },
+        "inject": {
+          "effort": "max"
+        }
+      },
+      "expected": {
+        "provider": "rolecast-local",
+        "model": "gpt-6.2-sol",
+        "effort": "low"
+      },
+      "wire": {
+        "sequence": [],
+        "status": {
+          "provider": "unknown",
+          "model": "unknown",
+          "effort": "unknown"
+        },
+        "seen": 0,
+        "total": 0
+      },
+      "received": [],
+      "gate": [
+        {
+          "seq": 1,
+          "provider": "rolecast-local",
+          "model": "gpt-6.2-sol",
+          "effort": "max",
+          "decision": "deny",
+          "fields": {
+            "provider": "match",
+            "model": "match",
+            "effort": "mismatch"
+          },
+          "thread": "id1"
+        }
+      ],
+      "available": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max",
+        "ultra"
+      ],
+      "decisions": [
+        {
+          "phase": "thread",
+          "decision": "allow",
+          "fields": {
+            "provider": "match",
+            "model": "match",
+            "effort": "match"
+          }
+        },
+        {
+          "phase": "ack",
+          "decision": "allow",
+          "fields": {
+            "provider": "match",
+            "model": "match",
+            "effort": "match"
+          }
+        },
+        {
+          "phase": "turn",
+          "decision": "allow",
+          "fields": {
+            "provider": "match",
+            "model": "match",
+            "effort": "match"
+          },
+          "observational": false
+        }
+      ],
+      "events": [
+        {
+          "event": "turn/started",
+          "thread": "id1",
+          "turn": "id2",
+          "status": "inProgress",
+          "effort": null,
+          "usagePresent": false
+        },
+        {
+          "event": "error",
+          "thread": "id1",
+          "turn": "id2",
+          "effort": null,
+          "usagePresent": false
+        },
+        {
+          "event": "turn/completed",
+          "thread": "id1",
+          "turn": "id2",
+          "status": "failed",
+          "effort": null,
+          "usagePresent": false
+        }
+      ],
+      "threads": 1,
+      "started": {
+        "provider": "rolecast-local",
+        "model": "gpt-6.2-sol",
+        "effort": "low"
+      }
+    },
+    {
+      "id": "A13-injected-model",
+      "entry": "codex app-server",
+      "options": {
+        "guard": {
+          "provider": "rolecast-local",
+          "model": "gpt-6.2-sol",
+          "effort": "low"
+        },
+        "inject": {
+          "model": "gpt-6.3-astra"
+        }
+      },
+      "expected": {
+        "provider": "rolecast-local",
+        "model": "gpt-6.2-sol",
+        "effort": "low"
+      },
+      "wire": {
+        "sequence": [],
+        "status": {
+          "provider": "unknown",
+          "model": "unknown",
+          "effort": "unknown"
+        },
+        "seen": 0,
+        "total": 0
+      },
+      "received": [],
+      "gate": [
+        {
+          "seq": 1,
+          "provider": "rolecast-local",
+          "model": "gpt-6.3-astra",
+          "effort": "low",
+          "decision": "deny",
+          "fields": {
+            "provider": "match",
+            "model": "mismatch",
+            "effort": "match"
+          },
+          "thread": "id1"
+        }
+      ],
+      "available": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max",
+        "ultra"
+      ],
+      "decisions": [
+        {
+          "phase": "thread",
+          "decision": "allow",
+          "fields": {
+            "provider": "match",
+            "model": "match",
+            "effort": "match"
+          }
+        },
+        {
+          "phase": "ack",
+          "decision": "allow",
+          "fields": {
+            "provider": "match",
+            "model": "match",
+            "effort": "match"
+          }
+        },
+        {
+          "phase": "turn",
+          "decision": "allow",
+          "fields": {
+            "provider": "match",
+            "model": "match",
+            "effort": "match"
+          },
+          "observational": false
+        }
+      ],
+      "events": [
+        {
+          "event": "turn/started",
+          "thread": "id1",
+          "turn": "id2",
+          "status": "inProgress",
+          "effort": null,
+          "usagePresent": false
+        },
+        {
+          "event": "error",
+          "thread": "id1",
+          "turn": "id2",
+          "effort": null,
+          "usagePresent": false
+        },
+        {
+          "event": "turn/completed",
+          "thread": "id1",
+          "turn": "id2",
+          "status": "failed",
+          "effort": null,
+          "usagePresent": false
+        }
+      ],
+      "threads": 1,
+      "started": {
+        "provider": "rolecast-local",
+        "model": "gpt-6.2-sol",
+        "effort": "low"
+      }
+    },
+    {
+      "id": "A14-inherited-config",
+      "entry": "codex app-server",
+      "options": {
+        "inheritConfig": true
+      },
+      "expected": {
+        "provider": "rolecast-local",
+        "model": "gpt-6.2-sol",
+        "effort": "low"
+      },
+      "wire": {
+        "sequence": [],
+        "status": {
+          "provider": "unknown",
+          "model": "unknown",
+          "effort": "unknown"
+        },
+        "seen": 0,
+        "total": 0
+      },
+      "received": [],
+      "gate": [],
+      "available": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max",
+        "ultra"
+      ],
+      "decisions": [
+        {
+          "phase": "thread",
+          "decision": "allow",
+          "fields": {
+            "provider": "match",
+            "model": "match",
+            "effort": "match"
+          }
+        },
+        {
+          "phase": "ack",
+          "decision": "deny",
+          "fields": {
+            "provider": "match",
+            "model": "match",
+            "effort": "mismatch"
+          }
+        }
+      ],
+      "events": [],
+      "threads": 1,
+      "started": {
+        "provider": "rolecast-local",
+        "model": "gpt-6.2-sol",
+        "effort": "max"
+      }
+    },
+    {
+      "id": "A15-relay-retry",
+      "entry": "codex app-server",
+      "options": {
+        "retry": true,
+        "guard": {
+          "provider": "rolecast-local",
+          "model": "gpt-6.2-sol",
+          "effort": "low"
+        }
+      },
+      "expected": {
+        "provider": "rolecast-local",
+        "model": "gpt-6.2-sol",
+        "effort": "low"
+      },
+      "wire": {
+        "sequence": [
+          1,
+          2
+        ],
+        "status": {
+          "provider": "match",
+          "model": "match",
+          "effort": "match"
+        },
+        "seen": 2,
+        "total": 2
+      },
+      "received": [
+        {
+          "seq": 1,
+          "at": "2026-12-18T11:24:22.335Z",
+          "provider": "rolecast-local",
+          "model": "gpt-6.2-sol",
+          "effort": "low",
+          "serviceTier": null,
+          "thread": "id1",
+          "source": "worker",
+          "status": 500
+        },
+        {
+          "seq": 2,
+          "at": "2026-12-18T11:24:22.549Z",
+          "provider": "rolecast-local",
+          "model": "gpt-6.2-sol",
+          "effort": "low",
+          "serviceTier": null,
+          "thread": "id1",
+          "source": "worker",
+          "status": 200,
+          "response": "text"
+        }
+      ],
+      "gate": [
+        {
+          "seq": 1,
+          "provider": "rolecast-local",
+          "model": "gpt-6.2-sol",
+          "effort": "low",
+          "decision": "allow",
+          "fields": {
+            "provider": "match",
+            "model": "match",
+            "effort": "match"
+          },
+          "thread": "id1"
+        },
+        {
+          "seq": 2,
+          "provider": "rolecast-local",
+          "model": "gpt-6.2-sol",
+          "effort": "low",
+          "decision": "allow",
+          "fields": {
+            "provider": "match",
+            "model": "match",
+            "effort": "match"
+          },
+          "thread": "id1"
+        }
+      ],
+      "available": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max",
+        "ultra"
+      ],
+      "decisions": [
+        {
+          "phase": "thread",
+          "decision": "allow",
+          "fields": {
+            "provider": "match",
+            "model": "match",
+            "effort": "match"
+          }
+        },
+        {
+          "phase": "ack",
+          "decision": "allow",
+          "fields": {
+            "provider": "match",
+            "model": "match",
+            "effort": "match"
+          }
+        },
+        {
+          "phase": "turn",
+          "decision": "allow",
+          "fields": {
+            "provider": "match",
+            "model": "match",
+            "effort": "match"
+          },
+          "observational": false
+        }
+      ],
+      "events": [
+        {
+          "event": "turn/started",
+          "thread": "id1",
+          "turn": "id2",
+          "status": "inProgress",
+          "effort": null,
+          "usagePresent": false
+        },
+        {
+          "event": "thread/tokenUsage/updated",
+          "thread": "id1",
+          "turn": "id2",
+          "effort": null,
+          "usagePresent": true
+        },
+        {
+          "event": "turn/completed",
+          "thread": "id1",
+          "turn": "id2",
+          "status": "completed",
+          "effort": null,
+          "usagePresent": false
+        }
+      ],
+      "threads": 1,
+      "started": {
+        "provider": "rolecast-local",
+        "model": "gpt-6.2-sol",
+        "effort": "low"
+      }
+    }
+  ]
+}

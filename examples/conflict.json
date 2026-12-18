@@ -1,0 +1,63 @@
+{
+  "goal": "确认文档迁移条件，核查同一人设的两套模型策略",
+  "main": "6.3 Astra / Max（示例）",
+  "maxParallel": 2,
+  "preference": "balanced",
+  "policy": {
+    "control": "dispatch"
+  },
+  "tasks": [
+    {
+      "id": "T3",
+      "title": "根据已验证命令更新 README",
+      "kind": "document",
+      "judgment": "fixed",
+      "materials": [
+        "已确认安装步骤"
+      ],
+      "writes": [
+        "README.md"
+      ],
+      "dependsOn": [],
+      "role": "draft/doc",
+      "policy": {
+        "routes": {
+          "codex": {
+            "effort": "low"
+          }
+        }
+      },
+      "conflicts": [
+        "v4 与 v5 的迁移条件尚待工程师确认"
+      ],
+      "safePart": "只校对已验证的安装命令"
+    }
+  ],
+  "roles": {
+    "draft/doc": {
+      "name": "文档编辑",
+      "duty": "根据已核实材料写清用法与迁移条件",
+      "deliverable": "供审阅的文档草稿",
+      "acceptance": "命令和版本前提有来源，冲突条目单列",
+      "audience": "首次安装或升级的使用者",
+      "style": "简体中文，先给步骤，再写前提",
+      "escalation": "发现矛盾交工程师核实",
+      "exclusions": "不新增兼容性承诺",
+      "policy": {
+        "tools": [
+          "read",
+          "write",
+          "patch"
+        ],
+        "routes": {
+          "codex": {
+            "effort": "high"
+          },
+          "dsh": {
+            "effort": "low"
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,1049 @@
+{
+  "format": "agent-rolecast/p6.5-replay-1",
+  "pins": {
+    "s1": "b49b1f4d2ad00fc3903caf1d7a5ee8f8a19a298b7aa72f2cee840c202de8f2b9",
+    "s2-migration": "d03b6d39e4c6c54ea27c17d3b66e5e44f1ba572331d6ed393d3e081fca599aaa",
+    "s2-recovery": "3b3aaace173677b4f6126cb6b3aefca45d627af6f459a1cd871b04c6275bc10a",
+    "s3": "2b501d2e18a25dd05a4187b1dbceb88882a35c9fb97d625cdde5a5ca4d8d3984"
+  },
+  "count": 30,
+  "threads": 23,
+  "deltaTurns": [
+    11,
+    23,
+    25,
+    27,
+    28,
+    29,
+    30
+  ],
+  "original": {
+    "tokens": 70455,
+    "cost": 20.5423075,
+    "seconds": 563.139149,
+    "ready": 608.8755985
+  },
+  "total": {
+    "human": {
+      "operation": null,
+      "rework": null,
+      "acceptance": null
+    },
+    "loggedSeconds": null,
+    "segments": 0,
+    "manualSeconds": null,
+    "interrupted": 0,
+    "model": {
+      "attempts": 30,
+      "timed": 30,
+      "knownSeconds": 563.139149,
+      "seconds": 563.139149,
+      "retries": 0,
+      "retrySeconds": null
+    },
+    "handoff": {
+      "measured": 30,
+      "sourceBytes": 15598,
+      "submittedBytes": 15598,
+      "excerptReduction": 0,
+      "reused": 7
+    }
+  },
+  "s3": {
+    "A": {
+      "threads": 1,
+      "explicitFactBytes": 0,
+      "waitSeconds": 153.5489687,
+      "tokens": 29534,
+      "credits": 8.19154
+    },
+    "B": {
+      "threads": 3,
+      "explicitFactBytes": 4959,
+      "waitSeconds": 50.6540048,
+      "tokens": 9598,
+      "credits": 1.15489
+    },
+    "C": {
+      "threads": 5,
+      "explicitFactBytes": 8585,
+      "waitSeconds": 82.8528772,
+      "tokens": 9595,
+      "credits": 2.005455
+    }
+  },
+  "engineeringCoverageMisses": [
+    11,
+    13,
+    15
+  ],
+  "excerptPreview": [
+    {
+      "seq": 18,
+      "sourceBytes": 2807,
+      "selectedBytes": 573,
+      "reduction": 2234,
+      "selected": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21
+      ],
+      "estimateCredits": null
+    },
+    {
+      "seq": 19,
+      "sourceBytes": 2807,
+      "selectedBytes": 573,
+      "reduction": 2234,
+      "selected": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21
+      ],
+      "estimateCredits": null
+    }
+  ],
+  "newPaidCalls": 0,
+  "savings": null,
+  "note": "Historical reply replay only. Carried facts count UTF-8 text sent explicitly. Reused history is not free. No measured human time or new outcome.",
+  "rows": [
+    {
+      "seq": 1,
+      "arm": "A",
+      "stage": "S1",
+      "step": "DOC",
+      "thread": 1,
+      "started": true,
+      "first": true,
+      "waitSeconds": 19.5653999,
+      "transfer": {
+        "mode": "full",
+        "sourceBytes": 0,
+        "submittedBytes": 0,
+        "excerptReduction": 0,
+        "retainedTokens": null
+      },
+      "tokens": 1388,
+      "credits": 0.9488,
+      "assistantEditSeconds": null,
+      "originalStructure": true
+    },
+    {
+      "seq": 2,
+      "arm": "B",
+      "stage": "S1",
+      "step": "DOC",
+      "thread": 2,
+      "started": true,
+      "first": true,
+      "waitSeconds": 7.292205,
+      "transfer": {
+        "mode": "full",
+        "sourceBytes": 0,
+        "submittedBytes": 0,
+        "excerptReduction": 0,
+        "retainedTokens": null
+      },
+      "tokens": 756,
+      "credits": 0.0792,
+      "assistantEditSeconds": null,
+      "originalStructure": true
+    },
+    {
+      "seq": 3,
+      "arm": "C",
+      "stage": "S1",
+      "step": "DOC",
+      "thread": 3,
+      "started": true,
+      "first": true,
+      "waitSeconds": 9.2457835,
+      "transfer": {
+        "mode": "full",
+        "sourceBytes": 0,
+        "submittedBytes": 0,
+        "excerptReduction": 0,
+        "retainedTokens": null
+      },
+      "tokens": 913,
+      "credits": 0.08465,
+      "assistantEditSeconds": null,
+      "originalStructure": true
+    },
+    {
+      "seq": 4,
+      "arm": "B",
+      "stage": "S1",
+      "step": "NEWS",
+      "thread": 4,
+      "started": true,
+      "first": true,
+      "waitSeconds": 4.4064516,
+      "transfer": {
+        "mode": "full",
+        "sourceBytes": 0,
+        "submittedBytes": 0,
+        "excerptReduction": 0,
+        "retainedTokens": null
+      },
+      "tokens": 621,
+      "credits": 0.05325,
+      "assistantEditSeconds": null,
+      "originalStructure": true
+    },
+    {
+      "seq": 5,
+      "arm": "C",
+      "stage": "S1",
+      "step": "NEWS",
+      "thread": 5,
+      "started": true,
+      "first": true,
+      "waitSeconds": 29.0199148,
+      "transfer": {
+        "mode": "full",
+        "sourceBytes": 0,
+        "submittedBytes": 0,
+        "excerptReduction": 0,
+        "retainedTokens": null
+      },
+      "tokens": 2093,
+      "credits": 0.0197725,
+      "assistantEditSeconds": 14.1,
+      "originalStructure": false
+    },
+    {
+      "seq": 6,
+      "arm": "A",
+      "stage": "S1",
+      "step": "NEWS",
+      "thread": 6,
+      "started": true,
+      "first": true,
+      "waitSeconds": 31.7091293,
+      "transfer": {
+        "mode": "full",
+        "sourceBytes": 0,
+        "submittedBytes": 0,
+        "excerptReduction": 0,
+        "retainedTokens": null
+      },
+      "tokens": 1926,
+      "credits": 1.518,
+      "assistantEditSeconds": null,
+      "originalStructure": true
+    },
+    {
+      "seq": 7,
+      "arm": "C",
+      "stage": "S2",
+      "step": "COMPAT",
+      "thread": 7,
+      "started": true,
+      "first": true,
+      "waitSeconds": 15.8298526,
+      "transfer": {
+        "mode": "full",
+        "sourceBytes": 0,
+        "submittedBytes": 0,
+        "excerptReduction": 0,
+        "retainedTokens": null
+      },
+      "tokens": 1296,
+      "credits": 0.7888,
+      "assistantEditSeconds": null,
+      "originalStructure": true
+    },
+    {
+      "seq": 8,
+      "arm": "A",
+      "stage": "S2",
+      "step": "COMPAT",
+      "thread": 8,
+      "started": true,
+      "first": true,
+      "waitSeconds": 35.8673894,
+      "transfer": {
+        "mode": "full",
+        "sourceBytes": 0,
+        "submittedBytes": 0,
+        "excerptReduction": 0,
+        "retainedTokens": null
+      },
+      "tokens": 2110,
+      "credits": 1.7228,
+      "assistantEditSeconds": null,
+      "originalStructure": true
+    },
+    {
+      "seq": 9,
+      "arm": "B",
+      "stage": "S2",
+      "step": "COMPAT",
+      "thread": 9,
+      "started": true,
+      "first": true,
+      "waitSeconds": 9.5313543,
+      "transfer": {
+        "mode": "full",
+        "sourceBytes": 0,
+        "submittedBytes": 0,
+        "excerptReduction": 0,
+        "retainedTokens": null
+      },
+      "tokens": 816,
+      "credits": 0.1072,
+      "assistantEditSeconds": null,
+      "originalStructure": true
+    },
+    {
+      "seq": 10,
+      "arm": "A",
+      "stage": "S2",
+      "step": "DESIGN",
+      "thread": 10,
+      "started": true,
+      "first": true,
+      "waitSeconds": 21.2589444,
+      "transfer": {
+        "mode": "full",
+        "sourceBytes": 0,
+        "submittedBytes": 0,
+        "excerptReduction": 0,
+        "retainedTokens": null
+      },
+      "tokens": 1351,
+      "credits": 1.0014,
+      "assistantEditSeconds": null,
+      "originalStructure": true,
+      "engineering": {
+        "route": {
+          "provider": "rolecast-local",
+          "model": "gpt-6.3-astra",
+          "effort": "high"
+        },
+        "ok": true,
+        "errors": [],
+        "warnings": []
+      }
+    },
+    {
+      "seq": 11,
+      "arm": "A",
+      "stage": "S2",
+      "step": "BUILD",
+      "thread": 10,
+      "started": true,
+      "first": true,
+      "waitSeconds": 26.0912185,
+      "transfer": {
+        "mode": "reuse",
+        "sourceBytes": 0,
+        "submittedBytes": 0,
+        "excerptReduction": 0,
+        "retainedTokens": 1351
+      },
+      "tokens": 2861,
+      "credits": 1.2938,
+      "assistantEditSeconds": null,
+      "originalStructure": true,
+      "engineering": {
+        "route": {
+          "provider": "rolecast-local",
+          "model": "gpt-6.2-sol",
+          "effort": "medium"
+        },
+        "ok": false,
+        "errors": [
+          "缺少有效用例 · 零增量"
+        ],
+        "warnings": [],
+        "vectors": {
+          "suite": "counter",
+          "cases": 8,
+          "steps": 8,
+          "covered": [
+            "before",
+            "after",
+            "replay",
+            "negative"
+          ],
+          "missing": [
+            "zero"
+          ],
+          "codeExecuted": false,
+          "inputUnchanged": null
+        },
+        "verifiedFrozenCode": {
+          "sha256": "c08b32bc6aa7d29b7d5a9d6c6ff8e57f54bf2149d62801bceab975c0a24b2894",
+          "externalTransitions": 43,
+          "inputUnchanged": true,
+          "mutations": 9,
+          "totalMutations": 10
+        }
+      }
+    },
+    {
+      "seq": 12,
+      "arm": "C",
+      "stage": "S2",
+      "step": "DESIGN",
+      "thread": 12,
+      "started": true,
+      "first": true,
+      "waitSeconds": 10.5735035,
+      "transfer": {
+        "mode": "full",
+        "sourceBytes": 0,
+        "submittedBytes": 0,
+        "excerptReduction": 0,
+        "retainedTokens": null
+      },
+      "tokens": 982,
+      "credits": 0.5148,
+      "assistantEditSeconds": null,
+      "originalStructure": true,
+      "engineering": {
+        "route": {
+          "provider": "rolecast-local",
+          "model": "gpt-6.3-astra",
+          "effort": "high"
+        },
+        "ok": true,
+        "errors": [],
+        "warnings": []
+      }
+    },
+    {
+      "seq": 13,
+      "arm": "C",
+      "stage": "S2",
+      "step": "BUILD",
+      "thread": 13,
+      "started": true,
+      "first": true,
+      "waitSeconds": 19.3851949,
+      "transfer": {
+        "mode": "full",
+        "sourceBytes": 1055,
+        "submittedBytes": 1055,
+        "excerptReduction": 0,
+        "retainedTokens": null
+      },
+      "tokens": 1862,
+      "credits": 0.2699,
+      "assistantEditSeconds": null,
+      "originalStructure": true,
+      "engineering": {
+        "route": {
+          "provider": "rolecast-local",
+          "model": "gpt-6.2-sol",
+          "effort": "medium"
+        },
+        "ok": false,
+        "errors": [
+          "缺少有效用例 · 零增量",
+          "缺少有效用例 · 负增量"
+        ],
+        "warnings": [
+          "代码块外有说明，请核对交付格式"
+        ],
+        "vectors": {
+          "suite": "counter",
+          "cases": 4,
+          "steps": 9,
+          "covered": [
+            "before",
+            "after",
+            "replay"
+          ],
+          "missing": [
+            "zero",
+            "negative"
+          ],
+          "codeExecuted": false,
+          "inputUnchanged": null
+        },
+        "verifiedFrozenCode": {
+          "sha256": "e87ca90986dd6b165b97267601c74a175fb689e0394a0d9f33b2815539f5bfcf",
+          "externalTransitions": 43,
+          "inputUnchanged": true,
+          "mutations": 8,
+          "totalMutations": 10
+        }
+      }
+    },
+    {
+      "seq": 14,
+      "arm": "B",
+      "stage": "S2",
+      "step": "DESIGN",
+      "thread": 14,
+      "started": true,
+      "first": true,
+      "waitSeconds": 10.8944462,
+      "transfer": {
+        "mode": "full",
+        "sourceBytes": 0,
+        "submittedBytes": 0,
+        "excerptReduction": 0,
+        "retainedTokens": null
+      },
+      "tokens": 812,
+      "credits": 0.4624,
+      "assistantEditSeconds": null,
+      "originalStructure": true,
+      "engineering": {
+        "route": {
+          "provider": "rolecast-local",
+          "model": "gpt-6.3-astra",
+          "effort": "high"
+        },
+        "ok": true,
+        "errors": [],
+        "warnings": []
+      }
+    },
+    {
+      "seq": 15,
+      "arm": "B",
+      "stage": "S2",
+      "step": "BUILD",
+      "thread": 15,
+      "started": true,
+      "first": true,
+      "waitSeconds": 25.4125104,
+      "transfer": {
+        "mode": "full",
+        "sourceBytes": 999,
+        "submittedBytes": 999,
+        "excerptReduction": 0,
+        "retainedTokens": null
+      },
+      "tokens": 1941,
+      "credits": 0.32565,
+      "assistantEditSeconds": null,
+      "originalStructure": true,
+      "engineering": {
+        "route": {
+          "provider": "rolecast-local",
+          "model": "gpt-6.2-sol",
+          "effort": "medium"
+        },
+        "ok": false,
+        "errors": [
+          "缺少有效用例 · 零增量"
+        ],
+        "warnings": [
+          "代码块外有说明，请核对交付格式"
+        ],
+        "vectors": {
+          "suite": "counter",
+          "cases": 5,
+          "steps": 110,
+          "covered": [
+            "before",
+            "after",
+            "replay",
+            "negative"
+          ],
+          "missing": [
+            "zero"
+          ],
+          "codeExecuted": false,
+          "inputUnchanged": null
+        },
+        "verifiedFrozenCode": {
+          "sha256": "eff917f57c1d2a4278a7e16fadd4a6e0b8e491f4e99baa1f1731aff05e5b2d04",
+          "externalTransitions": 43,
+          "inputUnchanged": true,
+          "mutations": 9,
+          "totalMutations": 10
+        }
+      }
+    },
+    {
+      "seq": 16,
+      "arm": "C",
+      "stage": "S3",
+      "step": "DESIGN",
+      "thread": 16,
+      "started": true,
+      "first": true,
+      "waitSeconds": 17.1695542,
+      "transfer": {
+        "mode": "full",
+        "sourceBytes": 0,
+        "submittedBytes": 0,
+        "excerptReduction": 0,
+        "retainedTokens": null
+      },
+      "tokens": 1283,
+      "credits": 0.8166,
+      "assistantEditSeconds": null,
+      "originalStructure": true,
+      "engineering": {
+        "route": {
+          "provider": "rolecast-local",
+          "model": "gpt-6.3-astra",
+          "effort": "high"
+        },
+        "ok": true,
+        "errors": [],
+        "warnings": []
+      }
+    },
+    {
+      "seq": 17,
+      "arm": "C",
+      "stage": "S3",
+      "step": "BUILD",
+      "thread": 17,
+      "started": true,
+      "first": true,
+      "waitSeconds": 22.9252754,
+      "transfer": {
+        "mode": "full",
+        "sourceBytes": 1166,
+        "submittedBytes": 1166,
+        "excerptReduction": 0,
+        "retainedTokens": null
+      },
+      "tokens": 1973,
+      "credits": 0.30105,
+      "assistantEditSeconds": null,
+      "originalStructure": true,
+      "engineering": {
+        "route": {
+          "provider": "rolecast-local",
+          "model": "gpt-6.2-sol",
+          "effort": "medium"
+        },
+        "ok": true,
+        "errors": [],
+        "warnings": [],
+        "vectors": {
+          "suite": "revision",
+          "cases": 8,
+          "steps": 8,
+          "covered": [
+            "before",
+            "gap",
+            "after",
+            "replay",
+            "crossId",
+            "position",
+            "older"
+          ],
+          "missing": [],
+          "codeExecuted": false,
+          "inputUnchanged": null
+        },
+        "verifiedFrozenCode": {
+          "sha256": "f5d6661c9f48f19ea2157099ec30debe6c7c3ad48ac1d6100cbb1b27fc102b91",
+          "externalTransitions": 57,
+          "inputUnchanged": true,
+          "mutations": 12,
+          "totalMutations": 12
+        }
+      }
+    },
+    {
+      "seq": 18,
+      "arm": "C",
+      "stage": "S3",
+      "step": "COMPAT",
+      "thread": 18,
+      "started": true,
+      "first": true,
+      "waitSeconds": 10.4550038,
+      "transfer": {
+        "mode": "full",
+        "sourceBytes": 2807,
+        "submittedBytes": 2807,
+        "excerptReduction": 0,
+        "retainedTokens": null
+      },
+      "tokens": 2055,
+      "credits": 0.7118,
+      "assistantEditSeconds": null,
+      "originalStructure": true
+    },
+    {
+      "seq": 19,
+      "arm": "C",
+      "stage": "S3",
+      "step": "DOC",
+      "thread": 19,
+      "started": true,
+      "first": true,
+      "waitSeconds": 7.7939838,
+      "transfer": {
+        "mode": "full",
+        "sourceBytes": 3799,
+        "submittedBytes": 3799,
+        "excerptReduction": 0,
+        "retainedTokens": null
+      },
+      "tokens": 2254,
+      "credits": 0.1591,
+      "assistantEditSeconds": null,
+      "originalStructure": true
+    },
+    {
+      "seq": 20,
+      "arm": "C",
+      "stage": "S3",
+      "step": "NEWS",
+      "thread": 20,
+      "started": true,
+      "first": true,
+      "waitSeconds": 24.50906,
+      "transfer": {
+        "mode": "full",
+        "sourceBytes": 813,
+        "submittedBytes": 813,
+        "excerptReduction": 0,
+        "retainedTokens": null
+      },
+      "tokens": 2030,
+      "credits": 0.016905,
+      "assistantEditSeconds": null,
+      "originalStructure": true
+    },
+    {
+      "seq": 21,
+      "arm": "B",
+      "stage": "S3",
+      "step": "DESIGN",
+      "thread": 21,
+      "started": true,
+      "first": true,
+      "waitSeconds": 10.0019896,
+      "transfer": {
+        "mode": "full",
+        "sourceBytes": 0,
+        "submittedBytes": 0,
+        "excerptReduction": 0,
+        "retainedTokens": null
+      },
+      "tokens": 816,
+      "credits": 0.4672,
+      "assistantEditSeconds": null,
+      "originalStructure": true,
+      "engineering": {
+        "route": {
+          "provider": "rolecast-local",
+          "model": "gpt-6.3-astra",
+          "effort": "high"
+        },
+        "ok": true,
+        "errors": [],
+        "warnings": []
+      }
+    },
+    {
+      "seq": 22,
+      "arm": "B",
+      "stage": "S3",
+      "step": "BUILD",
+      "thread": 22,
+      "started": true,
+      "first": true,
+      "waitSeconds": 22.6628489,
+      "transfer": {
+        "mode": "full",
+        "sourceBytes": 1013,
+        "submittedBytes": 1013,
+        "excerptReduction": 0,
+        "retainedTokens": null
+      },
+      "tokens": 1813,
+      "credits": 0.29405,
+      "assistantEditSeconds": null,
+      "originalStructure": true,
+      "engineering": {
+        "route": {
+          "provider": "rolecast-local",
+          "model": "gpt-6.2-sol",
+          "effort": "medium"
+        },
+        "ok": true,
+        "errors": [],
+        "warnings": [],
+        "vectors": {
+          "suite": "revision",
+          "cases": 7,
+          "steps": 7,
+          "covered": [
+            "before",
+            "after",
+            "replay",
+            "crossId",
+            "gap",
+            "position",
+            "older"
+          ],
+          "missing": [],
+          "codeExecuted": false,
+          "inputUnchanged": null
+        },
+        "verifiedFrozenCode": {
+          "sha256": "c979100bf0d6a91fe430d737821104b32012b1d7c365a9fd38e1ba98fd449214",
+          "externalTransitions": 57,
+          "inputUnchanged": true,
+          "mutations": 12,
+          "totalMutations": 12
+        }
+      }
+    },
+    {
+      "seq": 23,
+      "arm": "B",
+      "stage": "S3",
+      "step": "COMPAT",
+      "thread": 22,
+      "started": true,
+      "first": true,
+      "waitSeconds": 7.686662,
+      "transfer": {
+        "mode": "reuse",
+        "sourceBytes": 0,
+        "submittedBytes": 0,
+        "excerptReduction": 0,
+        "retainedTokens": 1813
+      },
+      "tokens": 2406,
+      "credits": 0.1817,
+      "assistantEditSeconds": null,
+      "originalStructure": true
+    },
+    {
+      "seq": 24,
+      "arm": "B",
+      "stage": "S3",
+      "step": "DOC",
+      "thread": 24,
+      "started": true,
+      "first": true,
+      "waitSeconds": 6.4223428,
+      "transfer": {
+        "mode": "full",
+        "sourceBytes": 3946,
+        "submittedBytes": 3946,
+        "excerptReduction": 0,
+        "retainedTokens": null
+      },
+      "tokens": 2074,
+      "credits": 0.1507,
+      "assistantEditSeconds": null,
+      "originalStructure": true
+    },
+    {
+      "seq": 25,
+      "arm": "B",
+      "stage": "S3",
+      "step": "NEWS",
+      "thread": 24,
+      "started": true,
+      "first": true,
+      "waitSeconds": 3.8801615,
+      "transfer": {
+        "mode": "reuse",
+        "sourceBytes": 0,
+        "submittedBytes": 0,
+        "excerptReduction": 0,
+        "retainedTokens": 2074
+      },
+      "tokens": 2489,
+      "credits": 0.06124,
+      "assistantEditSeconds": null,
+      "originalStructure": true
+    },
+    {
+      "seq": 26,
+      "arm": "A",
+      "stage": "S3",
+      "step": "DESIGN",
+      "thread": 26,
+      "started": true,
+      "first": true,
+      "waitSeconds": 39.9657367,
+      "transfer": {
+        "mode": "full",
+        "sourceBytes": 0,
+        "submittedBytes": 0,
+        "excerptReduction": 0,
+        "retainedTokens": null
+      },
+      "tokens": 2167,
+      "credits": 1.8182,
+      "assistantEditSeconds": null,
+      "originalStructure": true,
+      "engineering": {
+        "route": {
+          "provider": "rolecast-local",
+          "model": "gpt-6.3-astra",
+          "effort": "high"
+        },
+        "ok": true,
+        "errors": [],
+        "warnings": []
+      }
+    },
+    {
+      "seq": 27,
+      "arm": "A",
+      "stage": "S3",
+      "step": "BUILD",
+      "thread": 26,
+      "started": true,
+      "first": true,
+      "waitSeconds": 55.3310121,
+      "transfer": {
+        "mode": "reuse",
+        "sourceBytes": 0,
+        "submittedBytes": 0,
+        "excerptReduction": 0,
+        "retainedTokens": 2167
+      },
+      "tokens": 5068,
+      "credits": 2.70848,
+      "assistantEditSeconds": null,
+      "originalStructure": true,
+      "engineering": {
+        "route": {
+          "provider": "rolecast-local",
+          "model": "gpt-6.2-sol",
+          "effort": "medium"
+        },
+        "ok": true,
+        "errors": [],
+        "warnings": [],
+        "vectors": {
+          "suite": "revision",
+          "cases": 10,
+          "steps": 10,
+          "covered": [
+            "before",
+            "replay",
+            "crossId",
+            "gap",
+            "position",
+            "after",
+            "older"
+          ],
+          "missing": [],
+          "codeExecuted": false,
+          "inputUnchanged": null
+        },
+        "verifiedFrozenCode": {
+          "sha256": "5be3fe0f5677ff1514a417fecdaf07e93b7d00ea7d529a8684bddb278432756a",
+          "externalTransitions": 57,
+          "inputUnchanged": true,
+          "mutations": 12,
+          "totalMutations": 12
+        }
+      }
+    },
+    {
+      "seq": 28,
+      "arm": "A",
+      "stage": "S3",
+      "step": "COMPAT",
+      "thread": 26,
+      "started": true,
+      "first": true,
+      "waitSeconds": 25.9054245,
+      "transfer": {
+        "mode": "reuse",
+        "sourceBytes": 0,
+        "submittedBytes": 0,
+        "excerptReduction": 0,
+        "retainedTokens": 7235
+      },
+      "tokens": 6441,
+      "credits": 1.6904,
+      "assistantEditSeconds": null,
+      "originalStructure": true
+    },
+    {
+      "seq": 29,
+      "arm": "A",
+      "stage": "S3",
+      "step": "DOC",
+      "thread": 26,
+      "started": true,
+      "first": true,
+      "waitSeconds": 15.777914,
+      "transfer": {
+        "mode": "reuse",
+        "sourceBytes": 0,
+        "submittedBytes": 0,
+        "excerptReduction": 0,
+        "retainedTokens": 13676
+      },
+      "tokens": 7451,
+      "credits": 1.04391,
+      "assistantEditSeconds": null,
+      "originalStructure": true
+    },
+    {
+      "seq": 30,
+      "arm": "A",
+      "stage": "S3",
+      "step": "NEWS",
+      "thread": 26,
+      "started": true,
+      "first": true,
+      "waitSeconds": 16.5688814,
+      "transfer": {
+        "mode": "reuse",
+        "sourceBytes": 0,
+        "submittedBytes": 0,
+        "excerptReduction": 0,
+        "retainedTokens": 21127
+      },
+      "tokens": 8407,
+      "credits": 0.93055,
+      "assistantEditSeconds": null,
+      "originalStructure": true
+    }
+  ]
+}

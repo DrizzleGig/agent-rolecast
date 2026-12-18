@@ -1,0 +1,311 @@
+import { createServer } from 'node:http';
+import { readFileSync } from 'node:fs';
+import { spawn } from 'node:child_process';
+import { parseArgs } from 'node:util';
+import { example, refOf } from '../dist/planner/index.js';
+import { integer, shape, str } from '../dist/planner/schema.js';
+import { Engine } from './engine.mjs';
+
+import { inbox } from './inbox.mjs';
+import { token, digest, readJSON, ensure, fail } from './contract.mjs';
+
+const assets = new Map([
+  ['/', ['index.html', 'text/html']],
+  ['/panel.css', ['panel.css', 'text/css']],
+  ['/delivery.mjs', ['delivery.mjs', 'text/javascript']],
+  ['/engineering.js', ['../dist/planner/engineering.js', 'text/javascript']],
+  ['/delivery.js', ['../dist/planner/delivery.js', 'text/javascript']],
+  ['/schema.js', ['../dist/planner/schema.js', 'text/javascript']],
+  ['/decisions.mjs', ['decisions.mjs', 'text/javascript']],
+  ['/flow.mjs', ['flow.mjs', 'text/javascript']],
+  ['/compare.mjs', ['compare.mjs', 'text/javascript']],
+  ['/budget.mjs', ['budget.mjs', 'text/javascript']],
+  ['/panel.mjs', ['panel.mjs', 'text/javascript']],
+]);
+const common = ['id', 'rev'];
+const fields = {
+  list: [],
+  proposal: ['id'],
+  view: ['id'],
+  compare: [...common, 'spec'],
+  previewAdoption: [...common, 'spec', 'comparisonHash', 'selection'],
+  adopt: [...common, 'spec', 'comparisonHash', 'selection', 'hash'],
+  clock: [...common, 'spec'],
+  saveBaseline: [...common, 'spec', 'hash'],
+  parse: ['text'],
+  create: ['input'],
+  previewRecovery: [...common, 'ids'],
+  recoverDraft: [...common, 'ids', 'hash'],
+  preview: [...common, 'input'],
+  revise: [...common, 'input', 'hash'],
+  review: [...common, 'ids'],
+  confirm: ['key', 'seal', 'ackRetry'],
+  start: [...common, 'permit', 'scenario'],
+  accept: [...common, 'run', 'resultHash'],
+  assess: [...common, 'run', 'resultHash', 'feedback'],
+  resume: [...common, 'run'],
+  reconcile: [...common, 'run'],
+  manual: [...common, 'task', 'stamp', 'result', 'ack'],
+  revoke: [...common, 'permit'],
+  abandon: [...common, 'run', 'ack'],
+};
+function dispatch(engine, session, action, b) {
+  ensure(Object.hasOwn(fields, action), 'INPUT', '未知动作');
+  const required =
+    action === 'confirm' && engine.runtime ? [...fields.confirm, 'ackLive'] : fields[action];
+  if (action === 'confirm' && Object.hasOwn(b, 'ackContext')) {
+    ensure(typeof b.ackContext === 'boolean', 'INPUT', '请明确确认交接');
+    shape(b, [...required, 'ackContext'], '操作');
+  } else shape(b, required, '操作');
+  for (const key of required) {
+    ensure(Object.hasOwn(b, key), 'INPUT', '缺少字段 ' + key);
+    if (key === 'rev') integer(b.rev, '修订号');
+    else if (['ack', 'ackRetry', 'ackLive'].includes(key))
+      ensure(typeof b[key] === 'boolean', 'INPUT', '请明确选择是否承担重试风险');
+    else if (!['ids', 'input', 'text', 'result', 'feedback', 'spec', 'selection'].includes(key))
+      str(b[key], key, 128);
+  }
+  const { id, rev, run, permit } = b;
+  switch (action) {
+    case 'list':
+      return {
+        live: !!engine.runtime,
+        host: engine.runtime?.host,
+        provider: engine.profile?.provider,
+        proposals: engine.inbox?.list() ?? [],
+        version: engine.profile?.version,
+        plans: engine.list(),
+        project: engine.who.logical,
+        scope: engine.who.scope,
+        demo: example(),
+        roles: engine.roles.list().map((r) => ({ ref: refOf(r), name: r.card.name })),
+      };
+    case 'parse':
+      return readJSON(b.text);
+    case 'proposal':
+      ensure(engine.inbox, 'SCOPE', '仅真实面板提供项目收件箱');
+      return engine.inbox.read(id);
+    case 'view': {
+      const v = engine.view(id);
+      if (engine.inbox && !v.bindingStatus?.changed) {
+        try {
+          engine.inbox.publish(engine.doc(id, 1).proposalId, v);
+        } catch {
+          v.statusWarning = '草稿收件箱无法更新，MCP 查询结果可能滞后。';
+        }
+      }
+      return v;
+    }
+    case 'clock':
+      return engine.clock(id, rev, b.spec);
+    case 'compare':
+      return engine.comparison(id, rev, b.spec);
+    case 'previewAdoption':
+    case 'adopt':
+      return engine.adopt(id, rev, b.spec, b.comparisonHash, b.selection, b.hash);
+    case 'saveBaseline':
+      return engine.comparison(id, rev, b.spec, b.hash);
+    case 'previewRecovery':
+    case 'recoverDraft':
+      return engine.recoverDraft(id, rev, b.ids, b.hash);
+    case 'create':
+      return engine.create(b.input);
+    case 'preview':
+      return engine.revise(id, rev, b.input);
+    case 'revise':
+      return engine.revise(id, rev, b.input, b.hash);
+    case 'review':
+      return engine.review(session, id, rev, b.ids);
+    case 'confirm':
+      return engine.confirm(session, b.key, b.seal, b.ackRetry, b.ackLive, b.ackContext);
+    case 'start':
+      return engine.start(id, rev, permit, b.scenario);
+    case 'revoke':
+      return engine.revoke(id, rev, permit);
+    case 'resume':
+      return engine.resume(id, rev, run);
+    case 'assess':
+      return engine.accept(id, rev, run, b.resultHash, b.feedback);
+    case 'accept':
+      return engine.accept(id, rev, run, b.resultHash);
+    case 'manual':
+      return engine.acceptManual(id, rev, b.task, b.stamp, b.result, b.ack);
+    case 'reconcile':
+      return engine.reconcile(id, rev, run);
+    case 'abandon':
+      return engine.abandon(id, rev, run, b.ack);
+  }
+}
+async function body(req) {
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of req) {
+    size += chunk.length;
+    ensure(size <= 2000000, 'INPUT', '输入过大');
+    chunks.push(chunk);
+  }
+  return readJSON(new TextDecoder('utf-8', { fatal: true }).decode(Buffer.concat(chunks)));
+}
+const headers = {
+  'X-Frame-Options': 'DENY',
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'no-referrer',
+  'Cache-Control': 'no-store',
+  'Cross-Origin-Resource-Policy': 'same-origin',
+  'Cross-Origin-Opener-Policy': 'same-origin',
+  'Content-Security-Policy':
+    "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+};
+export async function startPanel({ port = 0, ...options } = {}) {
+  integer(port, '端口', 0, 65535);
+  ensure(!(options.codex && options.dsh), 'SCOPE', '每次只能选择一个宿主');
+  const engine = options.dsh
+    ? await (await import('../dsh/engine.mjs')).createDSHEngine(options)
+    : options.codex
+      ? await (await import('../codex/engine.mjs')).createCodexEngine(options)
+      : new Engine(options);
+  if (engine.runtime) engine.inbox = inbox(options);
+  const shutdown = () => (engine.runtime ? engine.shutdown() : engine.close());
+  // The one-use pairing secret is in the fragment, never in an HTTP path, cookie, stored plan or log.
+  const pairKey = token(),
+    until = engine.now() + 120000;
+  let paired = false,
+    sessionHash,
+    expires,
+    origin;
+  const server = createServer({ requestTimeout: 10000, headersTimeout: 8000 }, async (req, res) => {
+    function send(status, value, mime = 'application/json') {
+      res.writeHead(status, { ...headers, 'Content-Type': mime + '; charset=utf-8' });
+      res.end(mime === 'application/json' ? JSON.stringify(value) : value);
+    }
+    try {
+      ensure(origin && 'http://' + req.headers.host === origin, 'AUTH', '地址不匹配');
+      if (req.method === 'GET' && assets.has(req.url)) {
+        const [file, mime] = assets.get(req.url);
+        return send(200, readFileSync(new URL('../panel/' + file, import.meta.url)), mime);
+      }
+      ensure(
+        req.method === 'POST' &&
+          req.url.startsWith('/api/') &&
+          req.headers.origin === origin &&
+          (!req.headers['sec-fetch-site'] || req.headers['sec-fetch-site'] === 'same-origin') &&
+          req.headers['content-type']?.split(';')[0] === 'application/json',
+        'AUTH',
+        '仅接受本机面板的操作',
+      );
+      const action = req.url.slice(5);
+      const b = await body(req);
+      if (action === 'pair') {
+        shape(b, ['key'], '配对');
+        ensure(
+          !paired && engine.now() < until && b.key === pairKey,
+          'AUTH',
+          '配对链接已失效，请重新打开面板',
+        );
+        paired = true;
+        const session = token();
+        sessionHash = digest('Bearer ' + session);
+        expires = engine.now() + 8 * 3600000;
+        return send(200, { session });
+      }
+      ensure(
+        paired &&
+          engine.now() < expires &&
+          req.headers.authorization &&
+          digest(req.headers.authorization) === sessionHash,
+        'AUTH',
+        '请从本地启动器重新打开面板。已确认的记录会保留',
+      );
+      send(200, dispatch(engine, sessionHash, action, b));
+    } catch (err) {
+      const code = err.code ?? 'INPUT';
+      const storage = String(code).startsWith('ERR_SQLITE');
+      send(code === 'AUTH' ? 403 : storage ? 503 : code === 'INPUT' ? 400 : 409, {
+        code,
+        message: storage ? '本地账本不可用，请恢复存储后刷新。系统不会自动重发' : err.message,
+        details: err.details,
+      });
+    }
+  });
+  try {
+    await new Promise((resolve, reject) => {
+      server.once('error', reject);
+      server.listen(port, '127.0.0.1', resolve);
+    });
+  } catch (error) {
+    await shutdown();
+    throw error;
+  }
+  origin = 'http://127.0.0.1:' + server.address().port;
+  const close = () =>
+    new Promise((resolve) => {
+      server.close(async () => {
+        await shutdown();
+        resolve();
+      });
+      server.closeAllConnections();
+    });
+  return { origin, url: origin + '/#' + pairKey, close };
+}
+
+export async function launch(args) {
+  const { values } = parseArgs({
+    args,
+    options: {
+      project: { type: 'string' },
+      home: { type: 'string' },
+      port: { type: 'string' },
+      open: { type: 'boolean' },
+      codex: { type: 'boolean' },
+      dsh: { type: 'boolean' },
+      models: { type: 'string' },
+      provider: { type: 'string' },
+      help: { type: 'boolean', short: 'h' },
+    },
+  });
+  if (values.help)
+    return console.log(
+      'agent-rolecast panel [--codex | --dsh --models deepseek-flash [--provider deepseek-account]] [--open] [--project 目录] [--home 目录] [--port 0]  · 默认模拟',
+    );
+  if (!values.open && !process.stdout.isTTY)
+    fail('AUTH', '请从交互终端打开面板，或使用 --open 在本机浏览器配对');
+  ensure(values.dsh || (!values.models && !values.provider), 'SCOPE', '授权模型和提供方仅适用于 --dsh');
+  const panel = await startPanel({
+    ...values,
+    models: values.models?.split(','),
+    port: Number(values.port ?? 0),
+  });
+  const stop = () => void panel.close();
+  process.once('SIGINT', stop);
+  process.once('SIGTERM', stop);
+  if (values.open) {
+    const [app, ...params] =
+      process.platform === 'win32'
+        ? ['rundll32.exe', 'url.dll,FileProtocolHandler']
+        : process.platform === 'darwin'
+          ? ['open']
+          : ['xdg-open'];
+    const child = spawn(app, [...params, panel.url], {
+      shell: false,
+      windowsHide: true,
+      stdio: 'ignore',
+    });
+    const problem = () => {
+      console.error('打开失败，请在交互终端中运行 agent-rolecast panel');
+      stop();
+    };
+    child.once('error', problem);
+    child.once('exit', (code) => {
+      if (code) problem();
+    });
+  } else console.log('请勿分享此一次性链接，2 分钟内在本机打开\n' + panel.url);
+  console.log(
+    'Rolecast · ' +
+      (values.dsh
+        ? '真实 DSH，批准启动后可能消耗额度'
+        : values.codex
+          ? '真实 Codex，批准启动后可能消耗额度'
+          : '仅本地模拟') +
+      '，按 Ctrl+C 关闭。再次打开会保留记录。',
+  );
+}

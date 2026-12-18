@@ -1,0 +1,81 @@
+{
+  "goal": "给插件增加中断恢复，补测试，更新 README 和公告，准备发布",
+  "main": "6.3 Astra / Max（示例）",
+  "maxParallel": 2,
+  "preference": "balanced",
+  "policy": {
+    "control": "dispatch"
+  },
+  "tasks": [
+    {
+      "id": "T1",
+      "title": "判断恢复时如何避免重复写入",
+      "kind": "design",
+      "judgment": "open",
+      "impact": "high",
+      "deliverable": "状态规则与失败样例",
+      "acceptance": "重复恢复只写入一次"
+    },
+    {
+      "id": "T2",
+      "title": "实现已定规则并补测",
+      "kind": "build",
+      "judgment": "bounded",
+      "tools": [
+        "read",
+        "patch",
+        "test"
+      ],
+      "writes": [
+        "src/recovery.ts",
+        "test/recovery.test.ts"
+      ],
+      "dependsOn": [
+        "T1"
+      ],
+      "deliverable": "补丁、测试与对外可用事实"
+    },
+    {
+      "id": "T3",
+      "title": "根据已验证命令更新 README",
+      "kind": "document",
+      "judgment": "fixed",
+      "materials": [
+        "T2 已验收的变更摘要"
+      ],
+      "writes": [
+        "README.md"
+      ],
+      "dependsOn": [
+        "T2"
+      ]
+    },
+    {
+      "id": "T4",
+      "title": "把更新说明改写成社区公告",
+      "kind": "outreach",
+      "judgment": "fixed",
+      "materials": [
+        "T2 已验收的变更摘要"
+      ],
+      "dependsOn": [
+        "T2"
+      ]
+    },
+    {
+      "id": "T5",
+      "title": "核包并准备发布",
+      "kind": "verify",
+      "method": "script",
+      "checklist": "已审核的本地核包清单",
+      "tools": [
+        "verify"
+      ],
+      "dependsOn": [
+        "T2",
+        "T3"
+      ],
+      "acceptance": "核对版本、文件清单与摘要，等待人工发布"
+    }
+  ]
+}

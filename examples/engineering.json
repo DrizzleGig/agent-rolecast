@@ -1,0 +1,23 @@
+{
+  "goal": "诊断本地计数重复写入，提交最小纯函数草案及测试向量，不写项目或发布",
+  "preference": "balanced",
+  "maxParallel": 1,
+  "tasks": [
+    {
+      "id": "Cause",
+      "kind": "diagnose",
+      "title": "旧实现先写总数再写去重集合。初态 value=10，seen=[]。收到 {op:A,delta:3}，总数落盘后断电，恢复后同一操作重放。假设串行处理且可以原子替换完整快照。给出最小反例、根因与修复方案。",
+      "delivery": {"format":"diagnosis","minCases":4,"required":["原子","重放"]},
+      "acceptance": "涵盖提交前中断、提交后回执丢失、重复重放与正常应答。注明假设。"
+    },
+    {
+      "id": "Fix",
+      "kind": "build",
+      "judgment": "bounded",
+      "dependsOn": ["Cause"],
+      "title": "按已验收规则给出不修改入参的 JavaScript 纯函数 apply 和独立测试向量。每个 op 对应固定整数 delta。不得声称已实现持久化。",
+      "delivery": {"format":"vectors","suite":"counter","minCases":4,"coverage":["before","after","replay","zero","negative"],"testProof":true,"strictBlocks":true},
+      "acceptance": "状态与回执逐步一致，额外核对输入不变、零增量、负数。由验收人提供独立实测记录。"
+    }
+  ]
+}

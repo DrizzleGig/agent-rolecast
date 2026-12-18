@@ -1,0 +1,38 @@
+{
+  "goal": "本机准备试用说明，等待终审，只接收可公开的事实",
+  "tasks": [
+    {
+      "id": "Notes",
+      "title": "人工整理内部备注",
+      "method": "manual",
+      "writes": [
+        "guide.md"
+      ]
+    },
+    {
+      "id": "Facts",
+      "title": "人工确认适用版本、范围和限制",
+      "method": "manual"
+    },
+    {
+      "id": "Check",
+      "title": "完成人工复核并签收",
+      "method": "manual"
+    },
+    {
+      "id": "Doc",
+      "title": "根据已核准的事实撰写 guide.md 草稿",
+      "kind": "document",
+      "dependsOn": [
+        "Facts",
+        "Check"
+      ],
+      "receiveFrom": [
+        "Facts"
+      ],
+      "writes": [
+        "guide.md"
+      ]
+    }
+  ]
+}

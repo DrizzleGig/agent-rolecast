@@ -1,0 +1,263 @@
+{
+  "verifiedAt": "2026-12-18T13:22:47.678Z",
+  "tested": [
+    {
+      "label": "CLI",
+      "version": "codex-cli 0.179.0-alpha.5.1"
+    },
+    {
+      "label": "Desktop bundled backend",
+      "version": "codex-cli 0.179.0-alpha.5.1"
+    }
+  ],
+  "desktopGUI": false,
+  "mode": "installed binaries, temporary home and loopback HTTP only",
+  "cases": [
+    {
+      "test": "CLI T1–T5",
+      "received": 7,
+      "routes": [
+        [
+          "gpt-6.3-astra",
+          "high",
+          null
+        ],
+        [
+          "gpt-6.2-sol",
+          "medium",
+          null
+        ],
+        [
+          "gpt-6.2-sol",
+          "medium",
+          null
+        ],
+        [
+          "gpt-6.2-sol",
+          "medium",
+          null
+        ],
+        [
+          "gpt-6.2-sol",
+          "low",
+          null
+        ],
+        [
+          "gpt-6.2-sol",
+          "low",
+          null
+        ],
+        [
+          "gpt-6-luna",
+          "high",
+          null
+        ]
+      ]
+    },
+    {
+      "test": "CLI reject changed model/effort before send",
+      "received": 0,
+      "routes": []
+    },
+    {
+      "test": "CLI header reroute",
+      "received": 1,
+      "routes": [
+        [
+          "gpt-6.2-sol",
+          "low",
+          null
+        ]
+      ]
+    },
+    {
+      "test": "CLI cancel in flight",
+      "received": 1,
+      "routes": [
+        [
+          "gpt-6.2-sol",
+          "low",
+          null
+        ]
+      ]
+    },
+    {
+      "test": "CLI native hook isolated trust override",
+      "denied": true,
+      "received": 2,
+      "childRequests": 0,
+      "skill": true,
+      "mcp": true
+    },
+    {
+      "test": "CLI native hook untrusted control",
+      "denied": false,
+      "received": 3,
+      "childRequests": 1,
+      "skill": true,
+      "mcp": true
+    },
+    {
+      "test": "Desktop bundled backend T1–T5",
+      "received": 7,
+      "routes": [
+        [
+          "gpt-6.3-astra",
+          "high",
+          null
+        ],
+        [
+          "gpt-6.2-sol",
+          "medium",
+          null
+        ],
+        [
+          "gpt-6.2-sol",
+          "medium",
+          null
+        ],
+        [
+          "gpt-6.2-sol",
+          "medium",
+          null
+        ],
+        [
+          "gpt-6.2-sol",
+          "low",
+          null
+        ],
+        [
+          "gpt-6.2-sol",
+          "low",
+          null
+        ],
+        [
+          "gpt-6-luna",
+          "high",
+          null
+        ]
+      ]
+    },
+    {
+      "test": "Desktop bundled backend reject changed model/effort before send",
+      "received": 0,
+      "routes": []
+    },
+    {
+      "test": "Desktop bundled backend header reroute",
+      "received": 1,
+      "routes": [
+        [
+          "gpt-6.2-sol",
+          "low",
+          null
+        ]
+      ]
+    },
+    {
+      "test": "Desktop bundled backend cancel in flight",
+      "received": 1,
+      "routes": [
+        [
+          "gpt-6.2-sol",
+          "low",
+          null
+        ]
+      ]
+    },
+    {
+      "test": "Desktop bundled backend native hook isolated trust override",
+      "denied": true,
+      "received": 2,
+      "childRequests": 0,
+      "skill": true,
+      "mcp": true
+    },
+    {
+      "test": "Desktop bundled backend native hook untrusted control",
+      "denied": false,
+      "received": 3,
+      "childRequests": 1,
+      "skill": true,
+      "mcp": true
+    },
+    {
+      "test": "host retry, one lease, two requests",
+      "received": 2,
+      "routes": [
+        [
+          "gpt-6.2-sol",
+          "low",
+          null
+        ],
+        [
+          "gpt-6.2-sol",
+          "low",
+          null
+        ]
+      ]
+    },
+    {
+      "test": "two panel instances share the same live permit",
+      "received": 1,
+      "routes": [
+        [
+          "gpt-6.2-sol",
+          "low",
+          null
+        ]
+      ]
+    },
+    {
+      "test": "hard exit claim",
+      "received": 1,
+      "routes": [
+        [
+          "gpt-6.2-sol",
+          "low",
+          null
+        ]
+      ]
+    },
+    {
+      "test": "hard exit boundary",
+      "received": 0,
+      "routes": []
+    },
+    {
+      "test": "hard exit sent",
+      "received": 1,
+      "routes": [
+        [
+          "gpt-6.2-sol",
+          "low",
+          null
+        ]
+      ]
+    },
+    {
+      "test": "hard exit received",
+      "received": 1,
+      "routes": [
+        [
+          "gpt-6.2-sol",
+          "low",
+          null
+        ]
+      ]
+    },
+    {
+      "test": "Chrome, inbox, consent, thread evidence, acceptance",
+      "received": 1,
+      "external": 0
+    }
+  ],
+  "desktopPackage": "OpenAI.Codex 26.1215.2850.0",
+  "version": "0.0.1-p3.0",
+  "liveAccountTurnsInThisSuite": 0,
+  "notes": [
+    "Each route records native model, reasoning.effort and the wire service tier if present. Omitted tier is recorded as null.",
+    "Native hook totals include parent traffic. childRequests counts only child traffic.",
+    "The real one-turn check is recorded separately in p3-live.json."
+  ]
+}
