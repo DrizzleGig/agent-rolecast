@@ -1,4 +1,4 @@
-// Offline v5 and v6. All fields are finite categories, ordinals, bit sets or relative milliseconds.
+// Offline v5–v7. All fields are finite categories, ordinals, bit sets or relative milliseconds.
 export const reasons = {
   Retry: '未同意新尝试',
   Budget: '预算暂停',
@@ -42,7 +42,7 @@ const assert = (condition) => {
   if (!condition) throw Error('评测操作缺段、重复或次序不符');
 };
 const ids = (mask) => [1, 2, 3].filter((i) => mask & (1 << (i - 1)));
-export function trace(events, desc, steps, timed, v6 = false) {
+export function trace(events, desc, steps, timed, v6 = false, v7 = false) {
   const panel = desc.method === 'panel';
   const confirmations = [],
     starts = [],
@@ -69,7 +69,22 @@ export function trace(events, desc, steps, timed, v6 = false) {
       [prev, last] = events[i - 1];
     if (!['pause', 'background', 'timeout'].includes(last)) time += at - prev - delay;
     if (['pause', 'resume', 'timeout', 'background'].includes(key)) continue;
-    if (expected && key === 'io' && change?.saved) continue;
+    if (expected && change?.saved) {
+      if (key === 'io') continue;
+      // score() only admits this sequence after a confirmed write.
+      if (v7 && key === 'refreshFailed') {
+        change.readPending = true;
+        continue;
+      }
+      if (v7 && key === 'refreshed' && change.readPending) {
+        change.readPending = false;
+        continue;
+      }
+      if (v7 && key === 'stop' && change.readPending) {
+        expected = null;
+        continue;
+      }
+    }
     if (expected) {
       assert(expected.test(key));
       expected = null;
@@ -182,7 +197,7 @@ export function trace(events, desc, steps, timed, v6 = false) {
       receipt = {
         task,
         attempt,
-        missing: !!steps[task - 1].incomplete && attempt === 1,
+        missing: !![steps[task - 1].incomplete, steps[task - 1].again][attempt - 1],
         arrivedMs: now(),
         openedMs: panel ? null : now(),
         disabled: null,

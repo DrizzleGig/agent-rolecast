@@ -40,7 +40,7 @@ export function permit(e, id, task = 'X') {
   const q = e.review(session, id, e.view(id).revision, [task]);
   return e.confirm(session, q.key, q.seal, false, true, true).permits[0].id;
 }
-export function seed(e, id, total = 110, extra = {}) {
+export function seed(e, id, total = 110, extra = {}, text = 'ok') {
   const rev = e.view(id).revision;
   const { id: run, key } = e.claim(id, rev, permit(e, id));
   const { contract, facts, files } = e.validateClaim(run, key);
@@ -65,7 +65,7 @@ export function seed(e, id, total = 110, extra = {}) {
     state,
     at: r.sentAt + 1000,
     artifacts: [],
-    result: { type: 'accepted-facts', text: 'ok' },
+    result: { type: 'accepted-facts', text },
   });
   e.accept(id, rev, run, e.finish(run).resultHash);
 }

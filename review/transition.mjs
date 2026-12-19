@@ -9,6 +9,9 @@ import { inFlight } from './ledger.mjs';
 import { choose } from '../dist/planner/schema.js';
 
 export const formats = {
+  'v0.7.13': 10,
+  '0.7.13': 10,
+  'p7.13': 10,
   'v0.7.12': 9,
   '0.7.12': 9,
   'p7.12': 9,

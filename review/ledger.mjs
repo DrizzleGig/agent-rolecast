@@ -24,7 +24,7 @@ function retryComparison(previous, run, current, inputs) {
   const summary = (c, refs) => ({
     任务与目标: [c.goal, c.scopeText, c.method],
     指令与验收条件: [c.brief, c.work?.instructions, c.deliverable, c.acceptance, c.checks],
-    文件材料: c.work?.files ?? c.reads,
+    文件材料: [c.work?.files ?? c.reads, c.materials],
     交付目标与工具: [c.work?.targets ?? c.writes, c.work?.tools ?? c.tools],
     交接与上下文: [c.receiveFrom ?? c.deps, c.context, refs?.map((x) => [x.from, x.hash])],
   });

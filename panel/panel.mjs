@@ -7,6 +7,7 @@ import {
   compactCandidate,
   compactTicket,
 } from './quick.mjs';
+import { passIssue } from './proof.mjs';
 import { decisionUI } from './decisions.mjs';
 import { flowUI } from './flow.mjs';
 import { ruleEditor, readRule, listenForTests, suggestedIds } from './delivery.mjs';
@@ -17,6 +18,8 @@ import {
   reviewChecklist,
   returnPreview,
   retrySummary,
+  retryGaps,
+  handoffStatus,
   retryEstimate,
   missingSources,
   nextWork,
@@ -242,7 +245,7 @@ function problem(e) {
   }
   modal('操作未完成', note(message, 'danger'), btn('refresh', '刷新记录', 'main'));
 }
-async function load(id, reset = true) {
+async function load(id, reset = true, intent, readOnly = false) {
   catalog = await api('list');
   if (catalog.exercise && !exercise) {
     const { mountExercise } = await import('./exercise.mjs');
@@ -264,12 +267,15 @@ async function load(id, reset = true) {
   $('#path').textContent = catalog.project;
   const choice = id || sessionStorage.getItem('activePlan');
   const current = catalog.plans.find((p) => p.id === choice) ?? catalog.plans[0];
-  plan = current ? await api('view', { id: current.id }) : null;
+  const latest = current ? await api(readOnly ? 'lookup' : 'view', { id: current.id }) : null;
+  if (intent && !matchesWrite(intent, latest)) return { conflict: latest };
+  plan = latest;
   if (plan && !exercise) sessionStorage.setItem('activePlan', plan.id);
   if (plan?.statusWarning) tip(plan.statusWarning);
   if (reset) picked.clear();
   sheet.close();
   render();
+  return true;
 }
 const flow = flowUI({ $, btn, h, kv, opts, modal, note, tag, api, tip, current: () => plan, render });
 const budget = budgetUI({ $, h, btn, tag, kv, note, opts, statuses, modal });
@@ -341,6 +347,7 @@ function continueWork() {
     return btn('locateTask', ready(x) ? '查看 ' + x.id + ' 已有许可' : '定位任务 ' + x.id, 'ghost', x.id);
   };
   return `<section class="note hint next-work" tabindex="-1"><b>${h(workHint(row))}</b><div class="row">${(options.length ? options : [row]).map(entry).join('')}</div>
+ ${row.contract.deps.length ? '<p>' + h(handoffStatus(plan, row)) + '</p>' : ''}
  <small>只打开核对或定位任务。不会自动确认、启动或重新派遣。</small></section>`;
 }
 function task(r) {
@@ -536,7 +543,7 @@ const proofStatus = {
 const inputStatus = { unknown: '未核实', unchanged: '入参未变', changed: '入参有变化' };
 function proofFields() {
   return `<fieldset class="stack"><legend>验收人独立实测 · 手工声明</legend>
- <small>不会运行交付代码。声明绑定当前任务和稿件，须实测通过且入参未变才能验收。退回时可保留失败记录。</small>
+ <small>不会运行交付代码。声明绑定当前任务和稿件，须实测通过且入参未变才能验收。退回可选未执行、无法判定或失败，范围和依据可留空。</small>
  <label>执行结论<select id="proof-status">${opts([['', '请选择'], ...Object.entries(proofStatus)], '')}</select></label>
  <label>入参检查<select id="proof-inputs">${opts(Object.entries(inputStatus), 'unknown')}</select></label>
  <label>实测范围<input id="proof-scope" maxlength="256"></label><label>实测依据<textarea id="proof-basis" maxlength="512"></textarea></label></fieldset>`;
@@ -549,9 +556,14 @@ async function proofFeedback(row, pass) {
     scope = $('#proof-scope').value.trim(),
     basis = $('#proof-basis').value.trim();
   if (!status && !pass && !scope && !basis && inputs === 'unknown') return {};
-  if (pass && (status !== 'passed' || inputs !== 'unchanged'))
-    throw Error('须独立实测通过且入参未变。未满足时请退回。');
-  if (!status || !scope || !basis) throw Error('请填写实测结论、范围和依据，或清空实测声明后退回。');
+  if (pass) {
+    const issue = passIssue({ status, inputs, scope, basis });
+    if (issue) {
+      if (issue.includes('实测范围')) $('#proof-scope').focus();
+      else if (issue.includes('实测依据')) $('#proof-basis').focus();
+      throw Error(issue);
+    }
+  } else if (!status) throw Error('请选执行结论，或清空实测声明后退回。');
   const r = row.run;
   const binding = await hashFields([
     plan.id,
@@ -590,6 +602,20 @@ function evidencePlan(c, id) {
  ${suggested.length && !records && !rules.some((d) => !d.target) ? `<p>验收文字提示 ${h(suggested.join('、'))}。需要拦截缺件时请先明确必需编号。</p>` : ''}
  ${!exercise ? btn('reviewEvidence', '核对编号规则', '', id) : ''}</section>`;
 }
+function recordGroups(records) {
+  const groups = [
+    ['已核条件，待核实', (r) => r.met && r.state === 'provided' && r.requirement],
+    ['仅记录，未检查数值或预期', (r) => r.met && r.state === 'provided' && !r.requirement],
+    ['已回应，未验证', (r) => r.met && r.state === 'gap'],
+    ['缺失、冲突或未达约定', (r) => !r.met],
+  ];
+  return groups
+    .map(([title, filter]) => {
+      const ids = records.filter(filter).map((r) => r.id);
+      return ids.length ? '<p>' + title + ' · ' + h(ids.join('、')) + '</p>' : '';
+    })
+    .join('');
+}
 function evidenceVerdict(contract, run) {
   const entries = (run.check?.items ?? []).flatMap((item) =>
     (item.codes?.entries ?? []).map((e) => ({
@@ -616,6 +642,7 @@ function evidenceVerdict(contract, run) {
         '<div class="evidence-state"><strong>' +
         h(target) +
         ' · 逐条核对</strong>' +
+        recordGroups(records) +
         records
           .map((r) => {
             if (!r.met && r.mode !== 'advisory') missing.push(target + ' ' + r.id);
@@ -720,6 +747,9 @@ function runInfo(r, contract, assessRow) {
   return (
     (contract ? receiptReview(contract, r, checks, assessRow) : checks) +
     (recoveryHint(r) ? note(recoveryHint(r), 'caution') : '') +
+    (r.testRecord?.source === 'manual' && r.state === 'accepted' && passIssue(r.testRecord)
+      ? note('历史手工声明待复核，已保留原验收记录。' + passIssue(r.testRecord), 'caution')
+      : '') +
     (r.failureNote ? kv({ 退回记录: r.failureNote }) : '') +
     (r.testRecord
       ? kv(
@@ -987,6 +1017,7 @@ function edit(r) {
  ${decisions.choices(r, plan)}
  <label class="full">交付物<input id="deliverable" value="${h(c.deliverable)}"></label>
  <label class="full">验收条件<input id="acceptance" value="${h(c.acceptance)}"></label>
+ ${!exercise && c.method === 'agent' ? '<label class="full">补充给本项的材料说明 · 选填<textarea id="add-material" rows="2" maxlength="512"></textarea><small>内容将加入工作单，预览保存后须重新核对。不会打开文件或增加读取权限。不要填写密钥或隐私。</small></label>' : ''}
  <label>工作类型<select id="job-kind">${opts(Object.entries({ diagnose: '故障诊断', design: '设计判断', review: '证据审阅', build: '实现与测试', document: '文档', outreach: '运营', verify: '核包检查', general: '通用' }), c.task.kind)}</select></label>
  <label>判断范围<select id="job-judgment">${opts(Object.entries({ fixed: '按已知事实', bounded: '规则明确，需要核验', open: '仍有开放判断' }), c.task.judgment)}</select></label>
  ${c.persona.card.delivery ? '<details class="full"><summary>查看人设附带的规则</summary>' + raw(c.persona.card.delivery) + '</details>' : ''}
@@ -1064,6 +1095,8 @@ function changed(r) {
     if ($(field).value) t[key] = $(field).value;
     else delete t[key];
   }
+  const added = $('#add-material')?.value.trim();
+  if (added) t.materials = [...(t.materials ?? []), added];
   const rule = readRule(sheet);
   if (rule) t.delivery = rule;
   else delete t.delivery;
@@ -1204,6 +1237,26 @@ function retryDetails(row) {
     changed: '本次工作单有变更',
     unknown: '部分输入待确定，无法确认是否与上次相同',
   };
+  const gaps = retryGaps(plan, row);
+  const gapText = gaps
+    ? '<p><b>上次未满足 ' +
+      h(gaps.current.join('、')) +
+      '</b>。' +
+      (gaps.repeated.length
+        ? '连续两次未满足 ' + h(gaps.repeated.join('、')) + '。'
+        : gaps.prior?.length
+          ? '上一次缺口不同，前次为 ' + h(gaps.prior.join('、')) + '。'
+          : '') +
+      h(retryEstimate(plan, row, budget)) +
+      '</p>'
+    : '';
+  const actions = !exercise
+    ? '<div class="row">' +
+      btn('retryEdit', '修改要求', '', row.id) +
+      btn('retryMaterial', '补充材料说明', '', row.id) +
+      btn('close', '暂停重试', 'ghost') +
+      '</div>'
+    : '';
   const old = plan.approvals
     .find((a) => a.body.permits.some((p) => p.id === plan.runs.find((r) => r.id === info.run)?.permit))
     ?.snapshot.rows.find((r) => r.id === row.id)?.contract;
@@ -1212,6 +1265,7 @@ function retryDetails(row) {
       任务: c.scopeText,
       指令: c.brief,
       验收: c.acceptance,
+      材料说明: c.materials,
       文件: c.work?.files.map((x) => x.path + ' · ' + x.sha256) ?? c.reads,
       接收: c.receiveFrom ?? c.deps,
       目标: c.writes,
@@ -1220,7 +1274,10 @@ function retryDetails(row) {
   return (
     '<div class="note caution retry-diff"><strong>' +
     h(status[info.status]) +
-    '</strong><p>相对上次尝试 v' +
+    '</strong>' +
+    gapText +
+    actions +
+    '<p>相对上次尝试 v' +
     info.revision +
     ' · ' +
     h(brief(info.run)) +
@@ -1229,7 +1286,7 @@ function retryDetails(row) {
     (info.routeChanged ? ' · 模型、档位或请求设置有变化' : '') +
     '</p><p>退回说明只保存在本地。需补充要求时请先调整分工，再预览并确认。</p>' +
     '<details><summary>对照上次与本次工作单</summary><div class="compare-grid"><div><b>上次</b>' +
-    (old ? fields(old) : '不可用') +
+    (old ? fields(old) : '原工作单不可用') +
     '</div><div><b>本次</b>' +
     fields(row.contract) +
     '</div></div></details></div>'
@@ -1276,6 +1333,17 @@ function reviewCards(ordered) {
           plan.rows.find((x) => x.id === r.id),
         )}${flow.handoff(c, true)}${flow.consent(c)}
         ${c.task.dependsOn.length ? `<div class="row spread"><small>${h(r.id)} 等待 ${h(c.deps.join('、'))}，${(c.receiveFrom ?? c.deps).length ? '只接收 ' + h((c.receiveFrom ?? c.deps).join('、')) : '不接收前序内容'}</small>${btn('reviewContext', '修正交接范围', '', r.id)}</div>` : ''}
+        ${
+          c.deps.length
+            ? note(
+                handoffStatus(
+                  plan,
+                  plan.rows.find((x) => x.id === r.id),
+                ),
+                'hint',
+              )
+            : ''
+        }
         ${(c.receiveFrom ?? c.deps).length && !c.context ? note('仅接收以上来源已验收的事实摘要，每份最多 8 KiB，无日志字段。', 'hint') : ''}
         ${budget.estimate(r, false, compact)}${decisions.capabilities(c, compact)}
         ${details}</section>`;
@@ -1381,7 +1449,7 @@ async function inspect(compact = false, only = null) {
       ? btn('close', '返回调整预算', 'main')
       : (retry.length
           ? `<div class="retry-consent"><small>方案已用及占用 ${b.budgetSummary.used.starts} 次 · ${h(budget.size(b.budgetSummary.used.tokens))} · ${h(budget.money(b.budgetSummary.used.cost, b.budgetSummary.unit))}<br>本次新预留 ${h(budget.size(b.budgetSummary.forecast.high))} · ${h(budget.money(b.budgetSummary.forecast.highCost, b.budgetSummary.unit))}</small>
-        <label><input type="checkbox" id="ack" aria-describedby="retry-help"> 我了解 ${h(retry.map((r) => r.id).join('、'))} 可能重复执行或再次计费，仍批准新尝试</label><small id="retry-help" role="status">勾选后才能确认，原号对账无需再授权。</small></div>`
+        <label><input type="checkbox" id="ack" aria-describedby="retry-help"> ${retry.some((x) => x.retryDiff?.status === 'same') ? '含原输入重试。' : ''}我了解 ${h(retry.map((r) => r.id).join('、'))} 可能重复执行或再次计费，仍批准新尝试</label><small id="retry-help" role="status">勾选后才能确认，原号对账无需再授权。</small></div>`
           : '') +
           btn('confirm', '仅确认', autoStart ? '' : 'main') +
           (autoStart
@@ -1452,7 +1520,56 @@ function afterSave(back, proposal) {
   }
   return tip('已保存，受影响的工作项需要重新确认。');
 }
+function pendingDialog(intent, latest) {
+  const state = latest?.rows.find((x) => x.id === intent.task)?.state;
+  const conflict = latest
+    ? '当前版本或处置与原记录不一致。最新读取到 v' +
+      latest.revision +
+      (state ? '，状态 ' + (statuses[state] ?? state) : '') +
+      '。旧选择和同意已清除，请退出核对后查看最新状态。'
+    : '暂时无法读取原记录。';
+  modal(
+    intent.committed ? '写入已确认，当前视图未更新' : '尚未确认写入结果',
+    note(h(conflict), 'danger') +
+      note(
+        '未重复提交，也未启动任务。可再次只读核对，或关闭后' +
+          (exercise ? '提前结束并保留记录。' : '刷新查看最新状态。'),
+      ),
+    btn('lookupWrite', intent.committed ? '重新读取' : '按原记录重新核对', 'main'),
+  );
+}
+// A positive response is not undone by a failed read. Retire the old controls
+// before waiting for either the catalog or the revision to become available.
+async function refreshWrite(intent) {
+  const retry = !!intent.committed;
+  intent.committed = true;
+  pendingWrite = intent;
+  review = resumeReview = null;
+  picked.clear();
+  tab = 'tasks';
+  let matched;
+  try {
+    matched = await load(intent.id, true, intent, retry);
+  } catch (error) {
+    if (!retry) exercise?.refreshFailed();
+    return pendingDialog(intent);
+  }
+  if (matched !== true) {
+    if (!retry) exercise?.refreshFailed();
+    return pendingDialog(intent, matched?.conflict);
+  }
+  pendingWrite = null;
+  if (retry) exercise?.refreshed();
+  if (intent.kind === 'save') return afterSave(intent.back, intent.proposal);
+  if (retry) tip('已读取原记录，未重复提交。');
+  const section = $('.next-work');
+  if (section && !section.hidden) {
+    section.focus({ preventScroll: true });
+    section.scrollIntoView({ block: 'nearest' });
+  }
+}
 async function lookupWrite(intent) {
+  if (intent.committed) return refreshWrite(intent);
   pendingWrite = intent;
   review = resumeReview = null;
   picked.clear();
@@ -1462,26 +1579,20 @@ async function lookupWrite(intent) {
   } catch {
     /* Keep the original identity for another read. */
   }
-  if (!matchesWrite(intent, latest)) {
-    modal(
-      '尚未确认写入结果',
-      note(latest ? '当前版本或处置与原记录不一致。' : '暂时无法读取原记录。', 'danger') +
-        note(
-          '未重复提交，也未启动任务。可再次只读核对，或关闭后' +
-            (exercise ? '结束本轮。' : '刷新查看最新状态。'),
-        ),
-      btn('lookupWrite', '按原记录重新核对', 'main'),
-    );
-    return;
-  }
+  if (!matchesWrite(intent, latest)) return pendingDialog(intent, latest);
   pendingWrite = null;
   plan = latest;
   sheet.close();
   tab = 'tasks';
+  if (intent.kind === 'return') latestReturn = { run: intent.run, invalidated: null };
   render();
   exercise?.foundWrite(intent.kind);
   if (intent.kind === 'save') return afterSave(intent.back, intent.proposal);
-  tip('已按原记录查回' + (intent.kind === 'return' ? '退回' : '验收') + '结果，未重复提交。');
+  tip(
+    '已按原记录查回' +
+      (intent.kind === 'return' ? '退回' : '验收') +
+      '结果，未重复提交。原操作人和时点未知。',
+  );
 }
 async function act(action, id) {
   if (pendingWrite && pendingWrite.id !== plan?.id) pendingWrite = null;
@@ -1733,6 +1844,15 @@ async function act(action, id) {
       for (const el of regular) el.open = expand;
       return;
     }
+    case 'retryEdit':
+    case 'retryMaterial':
+      if (exercise || !r || locked(r) || !review?.body.rows.some((x) => x.id === id && x.retry))
+        throw Error('请重新核对补交任务');
+      resumeReview = { ...scope(), tick: plan.tick, ids: review.body.rows.map((x) => x.id) };
+      review = null;
+      edit(r);
+      (action === 'retryMaterial' ? $('#add-material') : $('#acceptance'))?.focus();
+      return;
     case 'reviewEdit':
     case 'edit':
       review = null;
@@ -1742,17 +1862,14 @@ async function act(action, id) {
       return preview(changed(r));
     case 'save': {
       const back = resumeReview;
-      if (adoption) await api('adopt', { ...adoption, hash: proposal.hash });
-      else
-        try {
-          await api('revise', { ...scope(), input: draft, hash: proposal.hash });
-        } catch (e) {
-          if (e.code !== 'IO_UNKNOWN') throw e;
-          return lookupWrite({ ...scope(), kind: 'save', proposal, back });
-        }
-      tab = 'tasks';
-      await load(plan.id);
-      return afterSave(back, proposal);
+      try {
+        if (adoption) await api('adopt', { ...adoption, hash: proposal.hash });
+        else await api('revise', { ...scope(), input: draft, hash: proposal.hash });
+      } catch (e) {
+        if (e.code !== 'IO_UNKNOWN') throw e;
+        return lookupWrite({ ...scope(), kind: 'save', proposal, back });
+      }
+      return refreshWrite({ ...scope(), kind: 'save', proposal, back });
     }
     case 'all': {
       const list = plan.rows.filter(selectable);
@@ -1942,23 +2059,24 @@ async function act(action, id) {
           ...($('#minutes').value ? { minutes: Number($('#minutes').value) } : {}),
         },
       };
+      const intent = {
+        ...scope(),
+        kind: action === 'doAccept' ? 'accept' : 'return',
+        task: r.id,
+        run: r.run.id,
+        stamp: r.stamp,
+        resultHash: r.run.resultHash,
+        feedback: body.feedback,
+      };
       let receipt;
       try {
         receipt = await api('assess', body);
       } catch (e) {
         if (e.code !== 'IO_UNKNOWN') throw e;
-        return lookupWrite({
-          ...scope(),
-          kind: action === 'doAccept' ? 'accept' : 'return',
-          task: r.id,
-          run: r.run.id,
-          stamp: r.stamp,
-          resultHash: r.run.resultHash,
-          feedback: body.feedback,
-        });
+        return lookupWrite(intent);
       }
       if (action === 'returnWork') latestReturn = { run: r.run.id, invalidated: receipt.invalidated };
-      break;
+      return refreshWrite(intent);
     }
     case 'revoke':
       return modal(
@@ -2005,13 +2123,6 @@ async function act(action, id) {
       break;
   }
   await load(plan.id);
-  if (['doAccept', 'returnWork'].includes(action)) {
-    const section = $('.next-work');
-    if (section && !section.hidden) {
-      section.focus({ preventScroll: true });
-      section.scrollIntoView({ block: 'nearest' });
-    }
-  }
 }
 async function guarded(fn) {
   if (busy) return;
@@ -2104,6 +2215,7 @@ setInterval(() => {
   if (
     !busy &&
     !sheet.open &&
+    !pendingWrite &&
     catalog?.live &&
     plan &&
     tab === 'tasks' &&

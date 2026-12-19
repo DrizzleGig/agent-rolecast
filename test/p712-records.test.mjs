@@ -164,7 +164,8 @@ for (const host of ['codex', 'dsh']) {
   test(host + ' 独立实测手工声明须绑定原稿且已通过，失败可以退回', (t) => {
     const { e, id, v } = scenario(t, host, { requirePass: true }, '原稿');
     assert.equal(transition(e, 'v0.7.11').counts.unsupported, 1);
-    assert.equal(transition(e, 'v0.7.12').counts.unsupported, 0);
+    assert.equal(transition(e, 'v0.7.12').counts.unsupported, 1);
+    assert.equal(transition(e, 'v0.7.13').counts.unsupported, 0);
     const [b, c] = authorize(e, id, ['B', 'C']),
       r = e.start(id, 1, b);
     const proof = {

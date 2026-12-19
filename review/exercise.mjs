@@ -5,6 +5,7 @@ import { plan } from '../dist/planner/index.js';
 import { shape, choose, integer } from '../dist/planner/schema.js';
 import {
   currentFormat,
+  newCourses,
   subjects,
   diagnostics,
   hosts,
@@ -29,8 +30,8 @@ export function createExercise(host) {
         const step = lesson.steps.find((x) => x.task.id === envelope.task);
         ensure(step && round.method === 'panel' && !round.fault, 'SCOPE', '无可用练习回执');
         const n = deliveries.get(envelope.task) ?? 0;
-        ensure(n === 0 || (step.incomplete && n === 1), 'SCOPE', '不能重发已有回执');
-        receipt.result.text = step.incomplete && !n ? step.incomplete : step.reply;
+        ensure(n <= (step.again ? 2 : step.incomplete ? 1 : 0), 'SCOPE', '不能重发已有回执');
+        receipt.result.text = [step.incomplete, step.again][n] ?? step.reply;
         if (step.tool) {
           ensure(host === 'dsh' && receipt.events.length === 2, 'SCOPE', '续步超出练习预算');
           receipt.events[1].kind = 'tool';
@@ -54,11 +55,11 @@ export function createExercise(host) {
     );
     choose(
       course,
-      [...Object.keys(subjects), ...Object.keys(diagnostics), 'all', 'audit', 'quick'],
+      [...Object.keys(subjects), ...Object.keys(diagnostics), 'resubmit', 'all', 'audit', 'quick'],
       '练习',
     );
     choose(first, course === 'quick' ? ['compact', 'full'] : ['manual', 'panel'], '顺序');
-    if (course === 'quick' || Object.hasOwn(diagnostics, course))
+    if (course === 'quick' || Object.hasOwn(diagnostics, course) || Object.hasOwn(newCourses, course))
       ensure(validDesign(input), 'INPUT', '核对题型无效');
     integer(variant, '材料', 0, 1);
     if (
@@ -174,7 +175,7 @@ export function createExercise(host) {
       return call();
     }
     const step = lesson.steps.find((x) => x.task.id === run.task);
-    const missing = step.incomplete && run.result?.text === step.incomplete;
+    const missing = step.incomplete && [step.incomplete, step.again].includes(run.result?.text);
     if (missing && b.feedback?.reason !== 'pass' && b.feedback?.reason !== 'materials')
       ensure(false, 'LAB_MISMATCH', '本次退回原因与约定不符。请选择“缺少资料”，再确认退回。', {
         reason: 'wrongReason',
@@ -188,7 +189,16 @@ export function createExercise(host) {
         : '请按本项要求核对已给出的事实和范围。',
     );
     // Do not retain optional free text, manual minutes or other unrelated fields.
-    return call({ ...b, feedback: { reason: b.feedback.reason, severe: false } });
+    const feedback = { reason: b.feedback.reason, severe: false };
+    if (step.again && !missing) {
+      const proof = b.feedback.proof;
+      requireMatch(
+        proof?.scope === '独立回放三项' && proof.basis === '固定回执三项均通过',
+        '请核对练习实测声明。',
+      );
+      feedback.proof = proof;
+    }
+    return call({ ...b, feedback });
   }
   return {
     get engine() {

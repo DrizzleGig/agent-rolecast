@@ -9,6 +9,16 @@ import { Engine } from '../review/engine.mjs';
 import { maintain } from '../bin/ledger.mjs';
 import { accept, authorize, session } from '../test/review-helpers.mjs';
 const legacy = [
+  ...(process.argv.includes('--include-v712')
+    ? [
+        [
+          'v0.7.12',
+          'releases/0.7.12',
+          'f057b31c8263a67133dcf5feec67656ee110a3b5401082433932726330da1257',
+          'agent-rolecast-0.7.12.tgz',
+        ],
+      ]
+    : []),
   ...(process.argv.includes('--include-v711')
     ? [
         [
@@ -63,6 +73,21 @@ for (const [target, folder, sha, filename = 'agent-rolecast-0.0.1-' + target + '
   assert.equal(createHash('sha256').update(readFileSync(file)).digest('hex'), sha);
   await isolated('p75-upgrade', async ({ cwd, home, env }) => {
     execFileSync('tar', ['-xzf', file, '-C', home], { env, windowsHide: true });
+    const v712 = target === 'v0.7.12';
+    if (v712) {
+      const old = await import(pathToFileURL(join(home, 'package', 'panel', 'study.mjs')));
+      const { sheet } = await import('../test/p711-sheet.mjs');
+      const current = await import('../panel/study.mjs');
+      for (const host of ['codex', 'dsh'])
+        for (const course of ['mixed', 'retry', 'relay']) {
+          for (const format of [current.studyFormatV5, current.studyFormatV6]) {
+            const raw = sheet(host, course, 'panel', 8, format);
+            assert.deepEqual(current.summarizeStudy(raw), old.summarizeStudy(raw));
+          }
+          assert.throws(() => old.summarizeStudy(sheet(host, course, 'panel', 8, current.studyFormatV7)));
+        }
+      console.log('PASS v0.7.12 双宿主 v5/v6 逐字段一致，旧版拒绝 v7');
+    }
     if (target === 'v0.7.11') {
       const old = await import(pathToFileURL(join(home, 'package', 'panel', 'study.mjs')));
       const { sheet } = await import('../test/p711-sheet.mjs');
@@ -124,19 +149,20 @@ for (const [target, folder, sha, filename = 'agent-rolecast-0.0.1-' + target + '
     }
     const { Engine: Legacy } = await import(pathToFileURL(join(home, 'package', 'review', 'engine.mjs')));
 
-    if (target === 'v0.7.10' || target === 'v0.7.11') {
-      const upgraded = target === 'v0.7.11';
+    if (v712 || target === 'v0.7.10' || target === 'v0.7.11') {
+      const upgraded = v712 || target === 'v0.7.11';
+      const expectedFormat = v712 ? 10 : upgraded ? 9 : 8;
       const rule = {
         evidenceRecords: [
           {
             id: 'V4',
-            mode: 'provide',
+            mode: v712 ? 'respond' : 'provide',
             ...(upgraded ? { check: { kind: 'result', subject: '重放检查', expect: '通过' } } : {}),
           },
         ],
       };
       for (const host of ['codex', 'dsh']) {
-        const { offline, permit } = await import('../test/p71-helpers.mjs');
+        const { offline, permit, seed } = await import('../test/p71-helpers.mjs');
         let cleanup;
         const managed = offline(
           {
@@ -177,7 +203,24 @@ for (const [target, folder, sha, filename = 'agent-rolecast-0.0.1-' + target + '
           assert.throws(() => oldWorker.validateClaim(claim.id, claim.key), stale);
           assert.equal(sends, 0);
           assert.deepEqual(snapshot(managed.view(id)), before);
-          console.log('PASS', host, '受管旧执行器不接受格式 ' + (upgraded ? 9 : 8) + '，派遣 0');
+          console.log('PASS', host, '受管旧执行器不接受格式 ' + expectedFormat + '，派遣 0');
+          if (v712) {
+            const saved = oldWorker.create({
+              host,
+              draft: { goal: '旧版受管交付', tasks: [{ id: 'X', title: '核对清单', delivery: rule }] },
+            });
+            seed(oldWorker, saved, 110, {}, 'V4｜已提供｜重放检查=通过');
+            const prior = oldWorker.view(saved);
+            const input = prior.source;
+            input.draft.tasks.push({ id: 'Y', title: '单独检查', delivery: rule });
+            const proposed = managed.revise(saved, 1, input);
+            assert.equal(proposed.doc.rows[0].stamp, prior.rows[0].stamp);
+            assert.equal(proposed.doc.rows[1].contract.format, 10);
+            managed.revise(saved, 1, input, proposed.hash);
+            assert.equal(managed.view(saved).rows[0].state, 'accepted');
+            assert.equal(sends, 0);
+            console.log('PASS', host, '受管格式 9 已验收原印章保留，同计划新增工作单使用格式 10');
+          }
         } finally {
           oldWorker.close();
           cleanup();
@@ -198,6 +241,7 @@ for (const [target, folder, sha, filename = 'agent-rolecast-0.0.1-' + target + '
               })),
             },
           });
+          assert.equal(e.view(id).rows[0].contract.format, expectedFormat);
           const [a, b, d] = authorize(e, id, ['A', 'B', 'D']);
           const r = e.start(id, 1, b),
             claim = e.claim(id, 1, d);
@@ -212,7 +256,7 @@ for (const [target, folder, sha, filename = 'agent-rolecast-0.0.1-' + target + '
           for (const feedback of [undefined, { reason: 'pass', severe: false }])
             assert.throws(
               () => old.accept(id, 1, r.id, r.resultHash, feedback),
-              /evidenceRecords|交付规范|记录约定/,
+              /evidenceRecords|交付规范|记录约定|assurance/,
             );
           assert.throws(
             () =>
@@ -224,10 +268,40 @@ for (const [target, folder, sha, filename = 'agent-rolecast-0.0.1-' + target + '
                 { type: 'accepted-facts', text: 'V4' },
                 true,
               ),
-            /evidenceRecords|交付规范|记录约定/,
+            /evidenceRecords|交付规范|记录约定|assurance/,
           );
           assert.deepEqual(snapshot(e.view(id)), before);
           assert.throws(() => e.accept(id, 1, r.id, r.resultHash), { code: 'DELIVERY' });
+          if (v712) {
+            const oldId = old.create({
+              host,
+              draft: {
+                goal: '旧约定',
+                tasks: [
+                  { id: 'X', title: '已验收', method: 'manual', delivery: rule },
+                  { id: 'Y', title: '待处理', delivery: { requirePass: true } },
+                ],
+              },
+            });
+            const prior = old.view(oldId);
+            assert.equal(prior.rows[0].contract.format, 9);
+            old.acceptManual(
+              oldId,
+              1,
+              'X',
+              prior.rows[0].stamp,
+              { type: 'accepted-facts', text: 'V4｜无记录｜原因=尚未取得授权' },
+              true,
+            );
+            const existing = e.view(oldId);
+            assert.equal(existing.rows[0].state, 'accepted');
+            const revise = e.revise(oldId, 1, existing.source);
+            assert.equal(revise.doc.rows[0].stamp, prior.rows[0].stamp);
+            assert.equal(revise.doc.rows[1].contract.format, 10);
+            e.revise(oldId, 1, existing.source, revise.hash);
+            assert.equal(e.view(oldId).rows[0].state, 'accepted');
+            assert.throws(() => old.review(session, oldId, 2, ['Y']), stale);
+          }
           const prior = old.create({
             host,
             draft: {
@@ -254,7 +328,7 @@ for (const [target, folder, sha, filename = 'agent-rolecast-0.0.1-' + target + '
             host,
             target +
               ' 无法签发、领取、发送、验收格式 ' +
-              (upgraded ? 9 : 8) +
+              expectedFormat +
               '，账本快照未变。旧格式许可双向可用',
           );
         } finally {

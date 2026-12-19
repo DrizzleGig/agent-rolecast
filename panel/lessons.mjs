@@ -1,4 +1,6 @@
 // Public fictitious material, separate from the archived trials and holdout.
+import { question, questionOrder } from './judgment.mjs';
+export const newCourses = { judgment: '独立首判 · 先选再看依据', resubmit: '连续补交 · 两次退回' };
 export const subjects = { notice: '短文案', engineering: '两步工程', evidence: '补证交付' };
 export const focused = { mixed: '混排首判', retry: '补交再确认', relay: '保存交接与正确配置' };
 export const diagnostics = {
@@ -8,6 +10,7 @@ export const diagnostics = {
   recovery: '原号对账',
 };
 export const courses = {
+  ...newCourses,
   ...diagnostics,
   ...subjects,
   all: '完整流程 · 三组',
@@ -42,6 +45,8 @@ const freshNames = {
 };
 // Parallel forms for returning users. Keep the earlier banks frozen for old exports.
 export const materialBanks = {
+  10: 'P7.13 · 第一套',
+  11: 'P7.13 · 第二套',
   8: 'P7.11 · 第一套',
   9: 'P7.11 · 第二套',
   6: 'P7.10 · 第一套',
@@ -156,7 +161,17 @@ export const topicOrders = [
   ['evidence', 'engineering', 'notice'],
   ['engineering', 'notice', 'evidence'],
 ];
-export function validDesign({ course, first, baseline, rotation, bank }) {
+export function validDesign({ course, first, baseline, rotation, bank, format }) {
+  if (Object.hasOwn(newCourses, course))
+    return (
+      format === currentFormat &&
+      [10, 11].includes(bank) &&
+      rotation === 0 &&
+      (course === 'judgment'
+        ? baseline === 'blank' && first === 'manual'
+        : ['blank', 'reuse', 'reset'].includes(baseline))
+    );
+  if (bank >= 10) return false;
   if (
     bank !== undefined &&
     (!Number.isInteger(bank) ||
@@ -179,7 +194,8 @@ export function validDesign({ course, first, baseline, rotation, bank }) {
       : ['reuse', 'blank', 'reset'].includes(baseline))
   );
 }
-export const currentFormat = 'agent-rolecast/panel-evaluation-v6';
+export const formatV6 = 'agent-rolecast/panel-evaluation-v6';
+export const currentFormat = 'agent-rolecast/panel-evaluation-v7';
 export function schedule({ course, first, variant, baseline, rotation, bank, format }) {
   const warm = { topic: 'warm', method: 'panel', variant: 0, order: 0 };
   if (course === 'quick') {
@@ -209,6 +225,29 @@ export function schedule({ course, first, variant, baseline, rotation, bank, for
     if (first === 'manual') practice.unshift(manual);
     else practice.push(manual);
   }
+  if (course === 'judgment')
+    return questionOrder(bank, variant).map((example, i) => ({
+      topic: course,
+      method: 'independent',
+      set: bank,
+      variant: 0,
+      example,
+      order: i + 1,
+      stable: true,
+    }));
+  if (course === 'resubmit') {
+    const list = [0, 1, 2, 3].map((k) => ({
+      topic: course,
+      method: k === 0 || k === 3 ? first : first === 'panel' ? 'manual' : 'panel',
+      set: bank,
+      variant: ((k % 2) + variant) % 2,
+      example: 2 * Math.floor(k / 2) + (((k % 2) + variant) % 2),
+      condition: k < 2 ? 'repeated' : 'changed',
+      stable: true,
+    }));
+    const order = variant ? [2, 0, 3, 1] : [0, 2, 1, 3];
+    return [...practice, ...order.map((k, i) => ({ ...list[k], order: i + 1 }))];
+  }
   if (Object.hasOwn(focused, course)) {
     // Each pair sees separate inputs. Alternate the leading method between pairs.
     const forms =
@@ -224,21 +263,23 @@ export function schedule({ course, first, variant, baseline, rotation, bank, for
     const sample = (condition, j) => numbers[2 * originals.indexOf(condition) + ((variant + j) % 2)];
     if (variant) forms.reverse();
     if (bank === 9) forms.push(forms.shift());
-    return [
-      ...practice,
-      ...forms.flatMap((condition, i) =>
-        [0, 1].map((j) => ({
-          topic: course,
-          order: 2 * i + j + 1,
-          method: (i + j) % 2 ? (first === 'manual' ? 'panel' : 'manual') : first,
-          set: bank,
-          variant: (variant + j) % 2,
-          example: format === currentFormat ? sample(condition, j) : 2 * i + j,
-          ...(format === currentFormat ? { stable: true } : {}),
-          condition,
-        })),
-      ),
-    ];
+    const formal = forms.flatMap((condition, i) =>
+      [0, 1].map((j) => ({
+        topic: course,
+        order: 2 * i + j + 1,
+        method: (i + j) % 2 ? (first === 'manual' ? 'panel' : 'manual') : first,
+        set: bank,
+        variant: (variant + j) % 2,
+        example: [formatV6, currentFormat].includes(format) ? sample(condition, j) : 2 * i + j,
+        ...([formatV6, currentFormat].includes(format) ? { stable: true } : {}),
+        condition,
+      })),
+    );
+    if (format === currentFormat && course === 'mixed') {
+      const order = variant ? [2, 4, 0, 6, 3, 5, 1, 7] : [0, 3, 5, 6, 2, 1, 7, 4];
+      return [...practice, ...order.map((k, i) => ({ ...formal[k], order: i + 1 }))];
+    }
+    return [...practice, ...formal];
   }
   if (course === 'verdict') {
     // Two matched pairs. Each path receives one complete item and one gap.
@@ -291,6 +332,7 @@ function step(id, title, person, reply, opts = {}) {
 }
 export function material(host, round) {
   const { topic, variant: v, fault } = round;
+  if (topic === 'judgment') return { ...question(host, round), steps: [] };
   const form = parallel[round.set];
   const fresh = round.set === 2 || !!form;
   const dsh = host === 'dsh';
@@ -318,6 +360,54 @@ export function material(host, round) {
     start = (form?.start ?? (fresh ? 121 : 21)) + 20 * v + (dsh ? 10 : 0);
   let title, brief, steps;
   switch (topic) {
+    case 'resubmit': {
+      const base = 8000 + (round.set - 10) * 500 + (dsh ? 200 : 0) + round.example * 5;
+      const ids = [base, base + 1, base + 2].map(String);
+      const second = round.set === 11;
+      const subject = second ? '归档回放' : '增量回放';
+      const reference = second ? '版本核对' : '清单比对';
+      const rows = [
+        ids[0] + '｜已提供｜' + subject + '共 3 项，失败 0 项',
+        ids[1] + '｜已提供｜' + reference + '=一致',
+        ids[2] + '｜无记录｜原因=未授权',
+      ];
+      const partial = (omit) => rows.filter((_, j) => j !== omit).join('\n');
+      title = '资料复核 ' + base;
+      brief =
+        'B 必须提供 ' +
+        ids[0] +
+        ' ' +
+        subject +
+        '共 3 项、失败 0 项，' +
+        ids[1] +
+        ' ' +
+        reference +
+        '一致。' +
+        ids[2] +
+        ' 只需回应，可说明未授权。缺件选缺少资料退回。独立实测样例为三项均通过、入参未变。';
+      const b = step('B', '核对三项来源', 'engineer', rows.join('\n'), {
+        from: 'A',
+        kind: 'review',
+        acceptance: brief,
+        incomplete: partial(0),
+        again: partial(round.condition === 'repeated' ? 0 : 1),
+      });
+      b.task.delivery = {
+        format: 'text',
+        requirePass: true,
+        evidenceRecords: [
+          {
+            id: ids[0],
+            mode: 'provide',
+            check: { kind: 'count', subject, unit: '项', total: 3, maxFailed: 0 },
+          },
+          { id: ids[1], mode: 'provide', check: { kind: 'result', subject: reference, expect: '一致' } },
+          { id: ids[2], mode: 'respond' },
+        ],
+      };
+      steps = [step('A', '整理归档范围', 'editor', '只读核对 ' + ids.join('、')), b];
+      break;
+    }
     case 'mixed':
     case 'retry':
     case 'relay': {
@@ -578,9 +668,9 @@ export function materialLabel(host, r) {
   return [
     host,
     r.set ?? 1,
-    ...(r.stable ? ['R2'] : []),
+    ...(r.stable ? [r.set >= 10 ? 'R3' : 'R2'] : []),
     r.style && r.set >= 6 ? 'quick' : r.topic,
-    r.example != null ? '甲乙丙丁戊己庚辛'[r.example] : r.variant ? '乙' : '甲',
+    r.example != null ? '甲乙丙丁戊己庚辛壬癸子丑'[r.example] : r.variant ? '乙' : '甲',
     ...(r.fault ? [r.order] : []),
   ].join('-');
 }

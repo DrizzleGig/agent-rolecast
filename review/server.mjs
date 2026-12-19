@@ -18,6 +18,7 @@ import { token, digest, readJSON, ensure, fail } from './contract.mjs';
 const assets = new Map([
   ['/', ['index.html', 'text/html']],
   ['/panel.css', ['panel.css', 'text/css']],
+  ['/proof.mjs', ['proof.mjs', 'text/javascript']],
   ['/delivery.mjs', ['delivery.mjs', 'text/javascript']],
   ['/engineering.js', ['../dist/planner/engineering.js', 'text/javascript']],
   ['/records.js', ['../dist/planner/records.js', 'text/javascript']],
@@ -232,6 +233,7 @@ export async function startPanel({ port = 0, ...options } = {}) {
         [
           '/exercise.mjs',
           '/lessons.mjs',
+          '/judgment.mjs',
           '/study.mjs',
           '/exercise.css',
           '/intervals.mjs',

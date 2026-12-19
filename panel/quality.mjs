@@ -49,7 +49,7 @@ export function inspectReceipts(events, timed) {
 // Match by card, provider, model and effort, never by the presence of a reuse event.
 export function referenceCard(host, topic, step) {
   const engineer =
-    topic === 'engineering' || (['evidence', 'relay', 'retry'].includes(topic) && step === 2);
+    topic === 'engineering' || (['evidence', 'relay', 'retry', 'resubmit'].includes(topic) && step === 2);
   const diagnosis = topic === 'engineering' && step === 1;
   const dsh = host === 'dsh';
   return {

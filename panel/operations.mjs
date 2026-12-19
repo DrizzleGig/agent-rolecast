@@ -106,7 +106,7 @@ export function operations(events, desc, steps, timed) {
       receipt = {
         step: index + 1,
         attempt,
-        missing: !!steps[index].incomplete && attempt === 1,
+        missing: !![steps[index].incomplete, steps[index].again][attempt - 1],
         first: null,
         firstCorrect: null,
         firstMs: null,
@@ -142,8 +142,10 @@ export function operations(events, desc, steps, timed) {
   }
   return { counts, starts, receipts };
 }
-export function decisionCounts(rows) {
-  const all = rows.flatMap((r) => r.trace?.receipts ?? []);
+export function decisionCounts(rows, task) {
+  const all = rows
+    .flatMap((r) => r.trace?.receipts ?? [])
+    .filter((r) => task === undefined || r.task === task);
   const first = all.filter((r) => r.attempt === 1);
   const free = first.filter((r) => !r.disabled && !r.unexpectedButton && r.firstDecision);
   const rate = (missing) => {

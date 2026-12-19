@@ -34,6 +34,7 @@ export function requireScope(c) {
   ensure(!issue, 'PLAN_STALE', issue);
 }
 export function formatOf(c) {
+  if (c.checks?.some((d) => d.assurance === 2)) return 10;
   if (c.checks?.some((d) => d.requirePass || d.evidenceRecords?.some((r) => r.check))) return 9;
   if (c.checks?.some((d) => d.evidenceRecords)) return 8;
   if (c.checks?.some((d) => d.evidenceIds)) return 7;

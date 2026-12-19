@@ -5,7 +5,7 @@ import { execFileSync } from 'node:child_process';
 import assert from 'node:assert/strict';
 import { startPanel } from '../review/server.mjs';
 import { material, schedule, probes } from '../panel/lessons.mjs';
-import { summarizeStudy, studyFormat, studyFormatV6 } from '../panel/study.mjs';
+import { summarizeStudy, studyFormat, studyFormatV7 } from '../panel/study.mjs';
 import { plan } from '../dist/planner/index.js';
 
 const baselineMode = process.argv.includes('--reset') ? 'reset' : 'reuse';
@@ -26,7 +26,7 @@ try {
     const errors = [],
       calls = [],
       files = [];
-    p.setDefaultTimeout(4500);
+    p.setDefaultTimeout(process.env.ROLECAST_SLOW_BROWSER === '1' ? 30000 : 4500);
     p.on('pageerror', (e) => errors.push(e.message));
     p.on('download', (f) => files.push(f.suggestedFilename()));
     p.on('console', (m) => {
@@ -263,7 +263,7 @@ try {
         /\.sqlite|username|[A-Z]:\\|threadId|许可|核验|[a-f0-9]{32}|\d{4}-\d\d-\d\dT|gpt-|deepseek|素材|Bearer/i,
       );
       const input = JSON.parse(raw);
-      assert.equal(input.format, modern ? studyFormatV6 : studyFormat);
+      assert.equal(input.format, modern ? studyFormatV7 : studyFormat);
       const r = summarizeStudy(input);
       assert.equal(r.source, 'script');
       assert.equal(r.host, host);

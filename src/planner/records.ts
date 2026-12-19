@@ -145,7 +145,7 @@ export function recordBrief(d: Delivery) {
     recordArea(d) + '，每个编号一行，区分大小写和前导零，不写进代码块。必须回应的来源可注明缺口',
     ...(d.evidenceRecords.some((r) => r.check)
       ? [
-          '按“编号｜已提供｜检查对象=实际结论”或指定计数格式逐条填写。缺口按“编号｜无记录｜原因=具体说明”填写',
+          '按“编号｜已提供｜检查对象=实际结论”或指定计数格式逐条填写。缺口按“编号｜无记录｜原因=尚未取得回放授权”填写',
           ...d.evidenceRecords.flatMap((r) => (r.check ? [r.id + ' · ' + describe(r.check)] : [])),
         ]
       : [
@@ -166,11 +166,22 @@ export function evidenceHeader(line: string) {
 // Only marked lines are assertions. A template, a path or an unstructured mention is not a result.
 function hasDetail(state: string, detail: string) {
   if (detail.length > 512 || !/\p{L}/u.test(detail)) return false;
-  if (state === 'gap')
+  if (state === 'gap') {
+    const normalized = detail.normalize('NFKC').trim();
+    if (/^原因\s*=/u.test(normalized)) {
+      const why = normalized
+        .replace(/^原因\s*=\s*/u, '')
+        .replace(/[\p{P}\p{Z}\s]+$/u, '')
+        .trim();
+      return (
+        /\p{L}[\s\S]*[\p{L}\d]/u.test(why) &&
+        !/^(?:具体说明|待补(?:充)?|待填|原因|占位|未知|暂无|TBD|N\/?A)$/iu.test(why.replace(/\s+/gu, ''))
+      );
+    }
     return (
-      /^[^，,。；;]{2,}[，,。；;]\s*[\p{L}\d]{2,}/u.test(detail) ||
-      /^原因[=＝]\s*\p{L}.{3,}/u.test(detail)
+      /^[^，,。；;]{2,}[，,。；;]\s*[\p{L}\d]{2,}/u.test(detail) && normalized !== '缺口,原因或补证步骤'
     );
+  }
   return (
     /^(?=.{2,80}[=＝])[^=＝]*\p{L}[^=＝]*[=＝]\s*(?:通过|失败|成功|不通过|一致|不一致|正常|异常|是|否|[+-]?\d+(?:\.\d+)?(?:\s*(?:%|项|条|次|行|秒|ms|个))?)[。.]?$/u.test(
       detail,
@@ -269,8 +280,22 @@ export function inspectRecords(d: Delivery, text: string, errors: string[], warn
           : state === 'conflict'
             ? '记录冲突，请核对原文并澄清'
             : state === 'invalid'
-              ? issue || '位置或内容不符，须提供结果或说明缺口原因'
+              ? issue ||
+                (rows.some((x) => x.state === 'gap' && !x.valid)
+                  ? '请在指定位置说明实际缺口原因，如“原因=未授权”，不要保留占位文字'
+                  : '位置或内容不符，须提供结果或说明缺口原因')
               : '缺少逐条记录';
+    if (!check && state === 'provided') {
+      for (const row of rows) {
+        const count = /共\s*(\d{1,8})\s*([项条次行个])\s*[，,；;]\s*失败\s*(\d{1,8})\s*\2[。.]?$/u.exec(
+          row.excerpt,
+        );
+        if (count && Number(count[3]) > Number(count[1])) {
+          warnings.push(id + ' · 仅要求记录，失败数似乎超过总数，请复核原行或编辑计数条件');
+          break;
+        }
+      }
+    }
     if (!met)
       (mode === 'advisory' ? warnings : errors).push(id + ' · ' + recordLabels[mode] + ' · ' + message);
     // Bound the report even for large, repetitive artifacts. Retain witnesses for both states.

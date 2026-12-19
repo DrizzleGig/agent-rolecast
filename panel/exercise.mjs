@@ -1,5 +1,6 @@
 import {
   baselines,
+  newCourses,
   topicOrders,
   materialBanks,
   reuseChoice,
@@ -14,12 +15,15 @@ import {
   receiptNote,
   exerciseKey,
 } from './lessons.mjs';
+import { choices } from './judgment.mjs';
+import { passIssue } from './proof.mjs';
+import { checkDelivery } from './delivery.js';
 import { workHint, nextWork, receiptSignals } from './inspection.mjs';
 import { refusalCode } from './trace.mjs';
-import { studyFormat, studyFormatV6, studyBuild } from './study.mjs';
+import { studyFormat, studyFormatV7, studyBuild } from './study.mjs';
 import { results, mountReader, readerHTML } from './results.mjs';
 
-const methods = { panel: '分工面板', manual: '手选基线' };
+const methods = { independent: '独立判断', panel: '分工面板', manual: '手选基线' };
 const random = () => crypto.getRandomValues(new Uint8Array(1))[0] % 2;
 const allowed = [
   'detail',
@@ -182,7 +186,7 @@ export function mountExercise({ host, $, h, api, load, main, sheet, current, isB
   function settings() {
     page(`<div class="row spread"><b>${hostName} · 本次设置</b>${tools()}</div><h1>选择练习范围</h1>
       <div class="fields">
-        ${select('course', '题组', { all: courses.all, ...subjects, ...diagnostics, audit: courses.audit, quick: courses.quick }, 'all')}
+        ${select('course', '题组', { all: courses.all, ...subjects, ...newCourses, ...diagnostics, audit: courses.audit, quick: courses.quick }, 'all')}
         ${select('baseline', '手选基线', Object.fromEntries(Object.entries(baselines).filter(([k]) => !['audit', 'quick'].includes(k))), 'reuse')}
         ${select('bank', '正式题材料', materialBanks, '6')}
         ${select('rotation', '完整流程题序', Object.fromEntries(topicOrders.map((ts, i) => [i, ts.map((t) => subjects[t]).join(' → ')])), crypto.getRandomValues(new Uint8Array(1))[0] % 6)}
@@ -194,49 +198,58 @@ export function mountExercise({ host, $, h, api, load, main, sheet, current, isB
       <p id="plan-help"></p><div class="row">${btn('configure', '进入不计分练习', 'main')}</div>`);
     const update = () => {
       const quick = $('#course').value === 'quick';
-      const audit = $('#course').value === 'audit' || quick;
+      const advanced = Object.hasOwn(newCourses, $('#course').value);
+      const independent = $('#course').value === 'judgment';
+      const audit = $('#course').value === 'audit' || quick || independent;
       $('#quick-first').closest('label').hidden = !quick;
       const diagnostic = Object.hasOwn(diagnostics, $('#course').value),
-        fresh = diagnostic || quick;
+        fresh = diagnostic || quick || advanced;
       $('#baseline option[value="legacy"]').disabled = fresh;
       if (fresh && $('#baseline').value === 'legacy') $('#baseline').value = 'reuse';
       const focus = Object.hasOwn(focused, $('#course').value);
       for (const opt of $('#bank').options)
-        opt.disabled = focus
-          ? Number(opt.value) < 8
-          : Number(opt.value) >= 8 || (fresh && Number(opt.value) < 6);
-      if ($('#bank').selectedOptions[0]?.disabled) $('#bank').value = focus ? '8' : '6';
+        opt.disabled = advanced
+          ? Number(opt.value) < 10
+          : focus
+            ? ![8, 9].includes(Number(opt.value))
+            : Number(opt.value) >= 8 || (fresh && Number(opt.value) < 6);
+      if ($('#bank').selectedOptions[0]?.disabled) $('#bank').value = advanced ? '10' : focus ? '8' : '6';
       const legacy = $('#baseline').value === 'legacy';
       $('#first').disabled = audit;
       $('#rotation').disabled = legacy || $('#course').value !== 'all';
       $('#rotation').closest('label').hidden = $('#rotation').disabled;
-      $('#bank').closest('label').hidden = (audit && !quick) || legacy;
+      $('#bank').closest('label').hidden = (audit && !quick && !independent) || legacy;
       $('#baseline').closest('label').hidden = audit;
       $('#first').closest('label').hidden = audit;
-      $('#plan-help').textContent = diagnostic
-        ? ({
-            mixed: '八份不同编号的初稿，混排完整、缺件、否定与清单复述。每份独立核对。',
-            retry: '两轮补交，记录退回、再次授权和实际提交。',
-            relay: '四轮交接，分别核对已配置和需要修正的范围。',
-          }[$('#course').value] ??
-            ($('#course').value === 'verdict'
-              ? '四份回执，缺件与完整件混排。两种路径都提供编号对照。'
-              : '手选和面板各一轮，分别记录每个步骤。')) +
-          '短练习只作诊断，单独报告。请按实际情况选择是否见过同一份材料。'
-        : quick
-          ? '完整与快速核对各热身一次，再对照两份不同短文案。展开或改用完整核对时保留操作记录，单列混合路径。'
-          : audit
-            ? (legacy ? '原版 v1 · ' : '') +
-              '本组只看面板。有的推荐存在错配，也有完全正确的对照。只核对和确认，不启动。'
-            : (legacy
-                ? '沿用 P7.7 题目和单面板热身，可导出 v1。'
-                : '手选和面板各热身一次，使用 v6 记录。已练习过可换另一套材料，仍请按实际见题情况选择。' +
-                  ($('#baseline').value === 'reuse'
-                    ? '仅沿用已完成的匹配设置，每次交接单独选。'
-                    : $('#baseline').value === 'reset'
-                      ? '正式题仅从手选热身后的设置开始，题内仍可沿用，交接仍需选择。'
-                      : '')) +
-              '先后顺序与材料排列已独立随机选择，可手动交换。完整流程包含三组，交替手选和面板先行。配置与熟悉时间单列。';
+      $('[data-learn=configure]').textContent = independent ? '进入独立首判' : '进入不计分练习';
+      $('#plan-help').textContent = independent
+        ? '十二份虚构交付，先独立选择，再看核对依据。不会发出任务或修改真实记录。'
+        : advanced
+          ? '两种补交情况，各走手选与面板。检查两次退回的编号、再授权与最终实测声明。'
+          : diagnostic
+            ? ({
+                mixed: '八份不同编号的初稿，混排完整、缺件、否定与清单复述。每份独立核对。',
+                retry: '两轮补交，记录退回、再次授权和实际提交。',
+                relay: '四轮交接，分别核对已配置和需要修正的范围。',
+              }[$('#course').value] ??
+                ($('#course').value === 'verdict'
+                  ? '四份回执，缺件与完整件混排。两种路径都提供编号对照。'
+                  : '手选和面板各一轮，分别记录每个步骤。')) +
+              '短练习只作诊断，单独报告。请按实际情况选择是否见过同一份材料。'
+            : quick
+              ? '完整与快速核对各热身一次，再对照两份不同短文案。展开或改用完整核对时保留操作记录，单列混合路径。'
+              : audit
+                ? (legacy ? '原版 v1 · ' : '') +
+                  '本组只看面板。有的推荐存在错配，也有完全正确的对照。只核对和确认，不启动。'
+                : (legacy
+                    ? '沿用 P7.7 题目和单面板热身，可导出 v1。'
+                    : '手选和面板各热身一次，使用 v7 记录。已练习过可换另一套材料，仍请按实际见题情况选择。' +
+                      ($('#baseline').value === 'reuse'
+                        ? '仅沿用已完成的匹配设置，每次交接单独选。'
+                        : $('#baseline').value === 'reset'
+                          ? '正式题仅从手选热身后的设置开始，题内仍可沿用，交接仍需选择。'
+                          : '')) +
+                  '先后顺序与材料排列已独立随机选择，可手动交换。完整流程包含三组，交替手选和面板先行。配置与熟悉时间单列。';
     };
     $('#course').onchange = $('#baseline').onchange = update;
     update();
@@ -245,7 +258,7 @@ export function mountExercise({ host, $, h, api, load, main, sheet, current, isB
     for (const k of ['course', 'experience', 'first', 'variant']) data[k] = $('#' + k).value;
     data.variant = Number(data.variant);
     if (data.course === 'quick' || $('#baseline').value !== 'legacy') {
-      Object.assign(data, { format: studyFormatV6, build: studyBuild, session });
+      Object.assign(data, { format: studyFormatV7, build: studyBuild, session });
       data.baseline = data.course === 'audit' ? 'audit' : $('#baseline').value;
       data.rotation = data.course === 'all' ? Number($('#rotation').value) : 0;
       if (data.course !== 'audit') data.bank = Number($('#bank').value);
@@ -254,6 +267,10 @@ export function mountExercise({ host, $, h, api, load, main, sheet, current, isB
       for (const event of data.setup.events)
         if (['background', 'timeout'].includes(event[1])) event[1] = 'idle';
     if (data.course === 'audit') data.first = 'panel';
+    if (data.course === 'judgment') {
+      data.first = 'manual';
+      data.baseline = 'blank';
+    }
     if (data.course === 'quick') {
       data.first = $('#quick-first').value;
       data.baseline = 'quick';
@@ -290,8 +307,8 @@ export function mountExercise({ host, $, h, api, load, main, sheet, current, isB
     writePending = false;
     lesson = material(host, round);
     page(`<span class="badge">计时已停止　·　${label()}</span><h1>${modeLabel()}　/　${h(lesson.title)}</h1>
-      <p>${warm() ? '本题用于熟悉分工、确认与验收。完成后再进入正式评测。' : round.fault ? '本题只核对推荐及交接边界。' : round.method === 'manual' ? '直接填写分工，逐项查看固定回包。不经过插件审批。' : '使用分工面板核对许可并逐项验收，根据前序结果继续后续任务。'}</p>
-      ${!warm() ? `<b>材料代号 · ${h(materialLabel(host, round))}</b>${select('seen', '以前是否看过这份材料？', { '': '请主动选择', new: '首次见题', repeat: '已见过', unknown: '不确定 / 只练习' })}${data.format === studyFormatV6 ? `<small>见过相似题型或熟悉操作，仍可对全新材料选“首次见题”。</small>${select('familiar', '本场练习开始前，练过这类操作吗？', { unknown: '不确定', first: '首次练习', repeat: '已练过' })}` : ''}<small id="eligible" role="status"></small>` : ''}
+      <p>${warm() ? '本题用于熟悉分工、确认与验收。完成后再进入正式评测。' : round.topic === 'judgment' ? '独立选择后才展示核对依据。仅作诊断，不签发许可。' : round.fault ? '本题只核对推荐及交接边界。' : round.method === 'manual' ? '直接填写分工，逐项查看固定回包。不经过插件审批。' : '使用分工面板核对许可并逐项验收，根据前序结果继续后续任务。'}</p>
+      ${!warm() ? `<b>材料代号 · ${h(materialLabel(host, round))}</b>${select('seen', '以前是否看过这份材料？', { '': '请主动选择', new: '首次见题', repeat: '已见过', unknown: '不确定 / 只练习' })}${data.format === studyFormatV7 ? `<small>见过相似题型或熟悉操作，仍可对全新材料选“首次见题”。</small>${select('familiar', '本场练习开始前，练过这类操作吗？', { unknown: '不确定', first: '首次练习', repeat: '已练过' })}` : ''}<small id="eligible" role="status"></small>` : ''}
       <div class="row">${btn('start', warm() ? '开始熟悉' + modeLabel() : '开始本轮', 'main')}${btn('end', '到此结束')}</div>`);
     if (!warm()) {
       const previous = queue.findIndex((d, i) => i < index && d.topic === round.topic);
@@ -305,15 +322,16 @@ export function mountExercise({ host, $, h, api, load, main, sheet, current, isB
         button.disabled = !seen.value;
         const prior =
           queue[index - 1]?.topic === round.topic && data.rounds[index - 1]?.exposure !== 'new';
-        $('#eligible').textContent = Object.hasOwn(diagnostics, round.topic)
-          ? '短练习单列，不进入完整流程的时间对照。'
-          : round.fault
-            ? '独立核验不作手选比较。'
-            : !seen.value
-              ? '请按实际情况选择。只有两轮首次见题且计时有效才能比较。'
-              : prior || seen.value !== 'new'
-                ? '本组仅作练习，保留动作与读数，不计算手选差额。'
-                : '本轮符合见题条件。配对还需两轮完成且计时有效。';
+        $('#eligible').textContent =
+          Object.hasOwn(diagnostics, round.topic) || Object.hasOwn(newCourses, round.topic)
+            ? '短练习单列，不进入完整流程的时间对照。'
+            : round.fault
+              ? '独立核验不作手选比较。'
+              : !seen.value
+                ? '请按实际情况选择。只有两轮首次见题且计时有效才能比较。'
+                : prior || seen.value !== 'new'
+                  ? '本组仅作练习，保留动作与读数，不计算手选差额。'
+                  : '本轮符合见题条件。配对还需两轮完成且计时有效。';
       };
       seen.onchange = eligibility;
       eligibility();
@@ -328,12 +346,18 @@ export function mountExercise({ host, $, h, api, load, main, sheet, current, isB
     const exposure = $('#seen')?.value ?? 'unknown',
       familiarity = $('#familiar')?.value;
     const { course, first, variant } = data;
+    if (course === 'judgment') {
+      data.rounds.push(record(exposure, familiarity));
+      mark('ready');
+      judgmentPage();
+      return;
+    }
     const { id, reference: rows } = await api('lesson', {
       course,
       first,
       variant,
       index,
-      ...(data.format === studyFormatV6 ? { format: data.format } : {}),
+      ...(data.format === studyFormatV7 ? { format: data.format } : {}),
       ...(data.baseline ? { baseline: data.baseline, rotation: data.rotation } : {}),
       ...(data.bank ? { bank: data.bank } : {}),
     });
@@ -344,9 +368,57 @@ export function mountExercise({ host, $, h, api, load, main, sheet, current, isB
     }
     if (id) await load(id);
     step = 0;
-    redo = false;
+    redo = 0;
     data.rounds.push(record(exposure, familiarity));
     page(`<h1>${h(lesson.title)}</h1>${guide()}<div>${btn('ready', '已读约定，开始分工', 'main')}</div>`);
+  }
+  function judgmentPage(first) {
+    const { brief, text, proof, delivery, reason, expected } = lesson;
+    const buttons = Object.entries(choices)
+      .map(([key, label]) => btn((first ? 'final-' : 'vote-') + key, label))
+      .join('');
+    const context = proof
+      ? '<p>独立实测声明 · 已通过 · 入参未变 · ' +
+        h(proof.scope) +
+        '</p><pre>' +
+        h(proof.basis) +
+        '</pre>'
+      : '';
+    let analysis = '';
+    if (first) {
+      const report = checkDelivery(delivery, text);
+      const issues = [...report.errors, ...report.warnings, proof && passIssue(proof)].filter(Boolean);
+      analysis =
+        '<div class="note hint"><b>首次选择 · ' +
+        choices[first] +
+        '　建议 · ' +
+        choices[expected] +
+        '</b><p>' +
+        h(reason) +
+        '</p><p>' +
+        h(issues.join('。') || '结构符合约定，仍须核实事实和范围。') +
+        '</p></div>';
+    }
+    page(
+      '<div class="row spread"><b>' +
+        label() +
+        '</b>' +
+        tools() +
+        '</div><h1>' +
+        h(lesson.title) +
+        '</h1><p>' +
+        h(brief) +
+        '</p><pre>' +
+        h(text) +
+        '</pre>' +
+        context +
+        analysis +
+        '<p>' +
+        (first ? '保留首次选择，请记录最终决定。' : '请先按约定独立判断。范围不明确时可先核实。') +
+        '</p><div class="row">' +
+        buttons +
+        '</div>',
+    );
   }
   function ready() {
     mark('ready');
@@ -425,7 +497,7 @@ export function mountExercise({ host, $, h, api, load, main, sheet, current, isB
       );
       if (bad) {
         mark(
-          data.format === studyFormatV6 && bad === 'receive'
+          data.format === studyFormatV7 && bad === 'receive'
             ? ($('#receive').value ? 'differentReceive' : 'emptyReceive') + (step + 1)
             : data.baseline
               ? 'bad' + bad[0].toUpperCase() + bad.slice(1) + (step + 1)
@@ -455,34 +527,34 @@ export function mountExercise({ host, $, h, api, load, main, sheet, current, isB
   function manualReply() {
     manualState = 'reply';
     const s = lesson.steps[step];
-    const raw = (!redo && s.incomplete) || s.reply;
+    const raw = [s.incomplete, s.again][redo] ?? s.reply;
     const signals = ['verdict', 'mixed', 'retry', 'relay'].includes(round.topic)
       ? receiptSignals(s.task, { result: { text: raw } })
       : [];
     page(`${guide()}<h1>${s.task.id} · 核对交付</h1><div class="compare-grid receipt"><div><b>验收条件</b><p>${h(s.task.acceptance)}</p></div>
-      <div><b>原始交付</b><pre>${h((!redo && s.incomplete) || s.reply)}</pre></div></div>
+      <div><b>原始交付</b><pre>${h(raw)}</pre></div></div>
       ${signals.map((x) => `<p class="note ${x.attention ? 'caution' : 'hint'}">${h(x.label)} · ${h(x.detail)}</p>`).join('')}
       ${evidence(s.task.id)}
       <div class="row">${btn('pass', '验收', 'main')}${btn('missing', '缺少资料，退回补证')}</div>
       <div class="feedback" role="status"></div>`);
   }
   function assess(missing) {
-    const needs = !!lesson.steps[step].incomplete && !redo;
+    const needs = !![lesson.steps[step].incomplete, lesson.steps[step].again][redo];
     if (needs !== missing) {
-      mark(data.format === studyFormatV6 ? (missing ? 'wrongReturn' : 'wrongAccept') : 'wrongDecision');
+      mark(data.format === studyFormatV7 ? (missing ? 'wrongReturn' : 'wrongAccept') : 'wrongDecision');
       feedback('请对照本项要求与已经给出的材料，再核对一次。');
       return;
     }
     if (missing) {
       mark('return');
-      redo = true;
+      redo++;
       manualState = 'retry';
       page(
         `${guide()}<h1>原回包已退回</h1><p>沿用本项分工和接收范围，等待你重新提交。</p><div>${btn('send', '要求补齐证据', 'main')}</div>`,
       );
     } else {
       mark('accept');
-      redo = false;
+      redo = 0;
       if (['reuse', 'reset'].includes(data.baseline)) {
         const { person, provider, model, effort } = reference[step];
         const choice = { person, provider, model, effort };
@@ -544,6 +616,17 @@ export function mountExercise({ host, $, h, api, load, main, sheet, current, isB
         );
     }
     const accept = sheet.querySelector('[data-do="doAccept"]');
+    if (accept && round.topic === 'resubmit' && !accept.disabled && $('#proof-status')) {
+      $('#proof-scope').value = '独立回放三项';
+      $('#proof-basis').value = '固定回执三项均通过';
+      $('#proof-basis').readOnly = $('#proof-scope').readOnly = true;
+      $('#proof-status')
+        .closest('fieldset')
+        .insertAdjacentHTML(
+          'afterbegin',
+          '<p>练习固定记录 · 回放三项均通过，入参未变。请自行选择结论及入参状态。</p>',
+        );
+    }
     if (accept && modern()) mark(accept.disabled ? 'disabledAccept' : 'enabledAccept');
     if (accept)
       sheet.querySelector('.receipt').insertAdjacentHTML('afterend', evidence(accept.dataset.id));
@@ -578,10 +661,10 @@ export function mountExercise({ host, $, h, api, load, main, sheet, current, isB
     for (const input of sheet.querySelectorAll('textarea,input[type=text],input:not([type])'))
       input.readOnly = true;
   }
-  const modern = () => data?.format === studyFormatV6;
+  const modern = () => data?.format === studyFormatV7;
   const mask = (ids) => ids.reduce((n, id) => n | (1 << (id.charCodeAt(0) - 65)), 0);
   function selection(ids) {
-    if (running() && modern() && !paused && live()) mark('pick' + mask(ids));
+    if (running() && !writePending && modern() && !paused && live()) mark('pick' + mask(ids));
   }
   document.addEventListener('change', (event) => {
     if (
@@ -642,7 +725,7 @@ export function mountExercise({ host, $, h, api, load, main, sheet, current, isB
             preview: 'preview',
             revise: 'save',
           }[action] ?? 'io';
-    } else if (data.format === studyFormatV6 && !value && ['assess', 'revise'].includes(action)) {
+    } else if (data.format === studyFormatV7 && !value && ['assess', 'revise'].includes(action)) {
       writePending = true;
       code = action === 'revise' ? 'saveIO' : b.feedback.reason === 'pass' ? 'acceptIO' : 'returnIO';
     } else if (modern() && ['confirm', 'start'].includes(action) && value?.code !== 'LAB_MISMATCH') {
@@ -651,7 +734,7 @@ export function mountExercise({ host, $, h, api, load, main, sheet, current, isB
       code =
         {
           assess:
-            data.format === studyFormatV6
+            data.format === studyFormatV7
               ? b.feedback?.reason === 'pass'
                 ? 'wrongAccept'
                 : value.details?.reason === 'wrongReason'
@@ -695,6 +778,10 @@ export function mountExercise({ host, $, h, api, load, main, sheet, current, isB
       pause(true, reason);
     }
     if (paused) return;
+    if (writePending) {
+      $('#guide-step').textContent = '请重新读取原记录，或提前结束并保留记录。未重复提交。';
+      return;
+    }
     const rows = current().rows;
     if (rows.every((r) => r.state === (round.fault ? 'approved' : 'accepted'))) {
       finish();
@@ -775,6 +862,7 @@ export function mountExercise({ host, $, h, api, load, main, sheet, current, isB
     return true;
   }
   function stop() {
+    sheet.close();
     mark('stop');
     active = null;
     if (!queue) {
@@ -837,6 +925,12 @@ export function mountExercise({ host, $, h, api, load, main, sheet, current, isB
       return;
     }
     if (active && !live()) return;
+    if (round?.topic === 'judgment' && active && /^(vote|final)-(accept|reject|clarify)$/.test(key)) {
+      mark(key);
+      if (key.startsWith('vote-')) judgmentPage(key.slice(5));
+      else finish();
+      return;
+    }
     if (key.startsWith('probe')) {
       if (Number(key.slice(5)) !== probes(host)[probe][2]) {
         mark('probeError');
@@ -879,7 +973,7 @@ export function mountExercise({ host, $, h, api, load, main, sheet, current, isB
   });
   intro();
   function duplicate(id) {
-    if (running() && !paused && data.format === studyFormatV6 && pendingDecision?.id === id)
+    if (running() && !paused && data.format === studyFormatV7 && pendingDecision?.id === id)
       mark('repeatSubmit', performance.now() - pendingDecision.began);
   }
   return {
@@ -887,10 +981,22 @@ export function mountExercise({ host, $, h, api, load, main, sheet, current, isB
     request(action) {
       if (running() && modern() && ['confirm', 'start'].includes(action)) mark(action + 'Request');
     },
+    refreshFailed() {
+      if (running() && modern()) {
+        writePending = true;
+        mark('refreshFailed');
+      }
+    },
+    refreshed() {
+      if (running() && modern()) {
+        writePending = false;
+        mark('refreshed');
+      }
+    },
     foundWrite(kind) {
       if (!running()) return;
       writePending = false;
-      if (data.format === studyFormatV6) mark('foundWrite');
+      if (data.format === studyFormatV7) mark('foundWrite');
       mark(kind);
     },
     recovered(ids) {

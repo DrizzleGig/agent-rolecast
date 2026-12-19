@@ -336,6 +336,60 @@ export function returnPreview(rows, id) {
     '已用额度保留，补交需要重新核对，不会自动派遣。'
   );
 }
+// A comparison describes the two most recent dispatched attempts, never an
+// unsent claim. Do not include feedback or the original text in the next order.
+export function retryGaps(plan, row) {
+  const history = row.previousAttempts?.filter((p) => p.possiblySent) ?? [];
+  const latest = row.retryDiff?.run;
+  const at = history.findIndex((p) => p.id === latest);
+  const ids = (id) => {
+    const run = plan.runs.find((x) => x.id === id && x.task === row.id);
+    if (!run?.check?.items || run.feedback?.reason !== 'materials') return null;
+    return run.check.items.flatMap((item) => {
+      const prefix = (item.target ?? '回复') + ' · ';
+      return [
+        ...(item.records ?? []).filter((x) => !x.met && x.mode !== 'advisory').map((x) => prefix + x.id),
+        ...(item.codes?.entries ?? [])
+          .filter((x) => !x.present && x.mode === 'required')
+          .map((x) => prefix + x.id),
+      ];
+    });
+  };
+  const current = ids(latest);
+  if (!current?.length) return null;
+  const prior = at > 0 ? ids(history[at - 1].id) : null;
+  return { current, prior, repeated: prior ? current.filter((k) => prior.includes(k)) : [] };
+}
+export function handoffStatus(plan, row) {
+  const c = row.contract,
+    refs = c.receiveFrom ?? c.deps;
+  if (!c.deps.length) return '';
+  const notes = [
+    '前序 ' + c.deps.join('、'),
+    '待验收 ' + (row.waiting.join('、') || '无'),
+    refs.length ? '接收来源 ' + refs.join('、') : '未选择接收来源，仅等待前序。需要材料时请编辑交接范围',
+  ];
+  for (const id of refs) {
+    const parent = plan.rows.find((x) => x.id === id);
+    if (!parent || parent.state !== 'accepted') {
+      notes.push(id + ' 尚无可用验收结果');
+      continue;
+    }
+    const items = (parent.run?.check ?? parent.manual?.check)?.items;
+    const gaps =
+      items?.flatMap((i) =>
+        (i.records ?? []).filter((r) => r.state === 'gap' || !r.met).map((r) => r.id),
+      ) ?? [];
+    if (gaps.length) notes.push(id + ' 仍未验证 ' + gaps.join('、'));
+    if (parent.contract.checks?.some((d) => d.evidenceRecords) && !items)
+      notes.push(id + ' 缺少可复核的逐条结果');
+    if (c.context?.excerpts?.some((x) => x.from === id))
+      notes.push(id + ' 仅交接已选摘录，请核实是否保留限制');
+  }
+  if (c.deps.some((id) => !refs.includes(id))) notes.push('未选来源不授予读取权限');
+  notes.push('本地退回说明与手工声明不会自动附送');
+  return notes.join(' · ');
+}
 export function retrySummary(plan, row, budget, recent) {
   if (row.state !== 'failed' || !row.run?.feedback) return '';
   const affected = downstream(plan.rows, row.id);
@@ -352,7 +406,11 @@ export function retrySummary(plan, row, budget, recent) {
   return [
     '原运行 ' + row.run.id + ' 已退回，未自动重发。',
     affected.length ? '下游 ' + affected.map((r) => r.id).join('、') + '。' : '',
-    revoked ? '本次撤销的下游许可 ' + (revoked.join('、') || '无') + '。' : '',
+    revoked
+      ? '本次撤销的下游许可 ' + (revoked.join('、') || '无') + '。'
+      : revoked === null
+        ? '原退回回包未收到，本次撤销范围未知，请按当前状态核对。'
+        : '',
     pending ? '需核对许可 ' + pending + '。' : '',
     projected,
     '下游另计，以新核对页为准。已用额度不退回。',

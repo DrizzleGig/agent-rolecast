@@ -65,7 +65,7 @@ function showReport(root, report, h, primary = false) {
  ${audit ? `<small>${h(audit)}</small>` : ''}
  ${primary ? '<div id="report-save"></div>' : ''}
  ${sections(pairs)}
- <details ${report.diagnostic ? 'open' : ''}><summary>热身、顺序与纠正统计</summary><p>${h(context)}</p></details>
+ <details ${report.diagnostic || report.independent ? 'open' : ''}><summary>${report.independent ? '独立判断与原始分母' : '热身、顺序与纠正统计'}</summary><p>${h(context)}</p></details>
  ${rows.length ? `<details><summary>逐轮时间、验收与纠正</summary>${sections(rows)}</details>` : ''}
  <small>${h(notes)}</small>
  <div class="row"><button type="button" data-summary="save">保存文本汇总</button>
@@ -128,22 +128,80 @@ export function mountReader({ $, h }, current, verified) {
         }),
       );
       if (token !== generation || !input.isConnected) return;
-      const checked = verifySheets(raw, current);
-      status.textContent = checked
-        .map(({ report, matched }, i) => {
-          if (matched) verified();
-          else {
-            const section = document.createElement('section');
-            section.className = 'stack card panel study-report';
-            reports.append(section);
-            showReport(section, report, h);
-          }
-          return `第 ${i + 1} 份 · ${report.host.toUpperCase()} · ${report.inputFormat.slice(-2)} · ${report.session ?? '旧表'} · ${report.source === 'script' ? '脚本' : '真人标记'} · ${matched ? '与本次记录一致' : current ? '与本次不同，单独查看' : '表内记录通过核对'}`;
-        })
-        .join('\n');
+      function display(keep) {
+        if (token !== generation || !input.isConnected) return;
+        const checked = verifySheets(raw, current, keep);
+        reports.replaceChildren();
+        status.textContent = checked
+          .map(({ report, matched, selection }, i) => {
+            if (matched) verified();
+            else {
+              const section = document.createElement('section');
+              section.className = 'stack card panel study-report';
+              reports.append(section);
+              showReport(section, report, h);
+            }
+            return (
+              (selection ? '已排除第 ' + selection.excluded + ' 份 · ' + selection.reason + '。' : '') +
+              `第 ${keep ?? i + 1} 份 · ${report.host.toUpperCase()} · ${report.inputFormat.slice(-2)} · ${report.session ?? '旧表'} · ${report.source === 'script' ? '脚本' : '真人标记'} · ${matched ? '与本次记录一致' : current ? '与本次不同，单独查看' : '表内记录通过核对'}`
+            );
+          })
+          .join('\n');
+      }
+      try {
+        display();
+      } catch (error) {
+        if (error.code !== 'STUDY_OVERLAP') throw error;
+        status.textContent = error.message;
+        for (const [i, text] of raw.entries()) {
+          const r = summarizeStudy(JSON.parse(text));
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.textContent =
+            '仅保留第 ' +
+            (i + 1) +
+            ' 份 · ' +
+            (r.source === 'script' ? '脚本' : '真人标记') +
+            ' · 已完成 ' +
+            r.completed +
+            ' / ' +
+            r.planned;
+          b.onclick = () => display(i + 1);
+          reports.append(b);
+        }
+      }
     } catch (e) {
       if (token === generation) status.textContent = '本次读取未通过。' + e.message;
     }
+  };
+}
+// Do not export arbitrary fields, identifiers, task contents or exception messages
+// if an unexpected local event prevents normal scoring.
+const diagnosticCodes = new Set(
+  'open ready probe probeError send accept return preview save io stop pause resume background timeout finish inspect handoff refreshFailed refreshed saveIO acceptIO returnIO foundWrite disabledAccept enabledAccept startRequest confirmRequest confirmClick wrongAccept wrongReturn wrongReason'.split(
+    ' ',
+  ),
+);
+export function diagnosticCopy(data) {
+  return {
+    format: 'agent-rolecast/unscored-v1',
+    scorable: false,
+    host: ['codex', 'dsh'].includes(data.host) ? data.host : null,
+    rounds: [data.setup, ...(Array.isArray(data.rounds) ? data.rounds.slice(0, 64) : [])].map((row) =>
+      (Array.isArray(row?.events) ? row.events.slice(0, 5000) : []).map((e) => {
+        const ms = (x) => (Number.isSafeInteger(x) && x >= 0 && x <= 86400000 ? x : null);
+        const key = e?.[1];
+        return [
+          ms(e?.[0]),
+          typeof key === 'string' &&
+          (diagnosticCodes.has(key) ||
+            /^(review|approve|received|restored|conflict|beforeEdit)[0-7]$/.test(key))
+            ? key
+            : 'unknown',
+          ms(e?.[2]),
+        ];
+      }),
+    ),
   };
 }
 export function results(ui, data, verified) {
@@ -153,7 +211,17 @@ export function results(ui, data, verified) {
  <div id="save-block" class="stack"><div class="row">${btn('export', '保存脱敏评测表', 'main')}<b id="save-status" role="status">尚未核对本次原表</b></div>
  <small>建议文件名　${h(filename)}。仅含相对时间、操作类别与练习设置。文本汇总不能替代原表。</small></div>
  ${readerHTML}<div class="row">${btn('clear', '清空并返回')}<small>清空后无法恢复本页记录。</small></div>`);
-  showReport($('#current-report'), summarizeStudy(data), h, true);
+  try {
+    showReport($('#current-report'), summarizeStudy(data), h, true);
+  } catch {
+    $('#current-report').textContent =
+      '记录未通过汇总校验，不能计分。仅保留脱敏事件和相对时间，未知事件已隐藏。';
+    $('#save-block').innerHTML = btn('diagnostic', '保存不可计分的诊断副本', 'main');
+    $('[data-learn=diagnostic]').onclick = () =>
+      download('rolecast-unscored.json', JSON.stringify(diagnosticCopy(data)), 'application/json');
+    mountReader(ui);
+    return;
+  }
   $('#report-save').replaceWith($('#save-block'));
   const title = $('#current-report h1');
   title.tabIndex = -1;

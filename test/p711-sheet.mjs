@@ -1,5 +1,5 @@
 import { sample } from './study-helpers.mjs';
-import { studyFormatV5, studyFormatV6, studyBuild } from '../panel/study.mjs';
+import { studyFormatV5, studyFormatV6, studyFormatV7, studyBuild } from '../panel/study.mjs';
 import { schedule, material, exerciseKey } from '../panel/lessons.mjs';
 export function sheet(
   host = 'codex',
@@ -12,7 +12,7 @@ export function sheet(
   Object.assign(data, {
     format,
     session: '711abced',
-    build: format === studyFormatV6 ? studyBuild : '0.7.11',
+    build: format === studyFormatV7 ? studyBuild : format === studyFormatV6 ? '0.7.12' : '0.7.11',
   });
   let time = data.setup.events.at(-1)[0];
   data.rounds = schedule(data).map((desc) => {
@@ -33,15 +33,15 @@ export function sheet(
           codes.push(
             ...(i === 2 ? ['received2'] : []),
             'inspect',
-            !retry && step.incomplete ? 'disabledAccept' : 'enabledAccept',
+            [step.incomplete, step.again][retry] ? 'disabledAccept' : 'enabledAccept',
           );
       };
-      send(false);
-      if (step.incomplete) {
+      send(0);
+      for (let attempt = 1; attempt <= (step.again ? 2 : step.incomplete ? 1 : 0); attempt++) {
         if (panel)
           codes.push('listMaterials', 'previewGap', 'cancelMaterials', 'chooseMaterials', 'previewGap');
         codes.push('return');
-        send(true);
+        send(attempt);
       }
       codes.push('accept');
     }

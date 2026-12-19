@@ -11,7 +11,10 @@ const suites = { codex: codexCases, dsh: dshCases };
 const [filter, ...extra] = process.argv.slice(2);
 if (filter && !Object.hasOwn(suites, filter)) throw Error('Choose codex or dsh');
 const roots = filter ? [filter] : Object.keys(suites);
-const out = join(repo, '.p0', 'results');
+const out =
+  process.env.ROLECAST_CANDIDATE === '0.7.13'
+    ? join(repo, '.p713', 'p0-results')
+    : join(repo, '.p0', 'results');
 await mkdir(out, { recursive: true });
 const runId = randomUUID();
 const reports = {};

@@ -68,7 +68,12 @@ export async function isolated(prefix, fn) {
   } finally {
     // Only this fresh disposable subtree, never a caller supplied home.
     if (resolve(home).startsWith(resolve(base, prefix + '-'))) {
-      await rm(home, { recursive: true, force: true, maxRetries: 4, retryDelay: 150 });
+      await rm(home, {
+        recursive: true,
+        force: true,
+        maxRetries: process.platform === 'win32' ? 12 : 4,
+        retryDelay: 150,
+      });
     }
   }
 }

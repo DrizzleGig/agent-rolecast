@@ -151,6 +151,7 @@ agent-rolecast compare --merge 甲.json 乙.json [更多 v2 表或离线练习�
       options: {
         offsets: { type: 'string' },
         distinct: { type: 'boolean' },
+        keep: { type: 'string' },
         'separate-extras': { type: 'boolean' },
       },
     });
@@ -172,9 +173,19 @@ agent-rolecast compare --merge 甲.json 乙.json [更多 v2 表或离线练习�
     if (data.some(isStudy)) {
       if (values.offsets !== undefined || values['separate-extras'] || !data.every(isStudy))
         throw Error('完整面板练习按独立样本统计。请勿与其他表混合或设置时间偏移和开销。');
-      console.log(JSON.stringify(mergeStudies(data, values.distinct), null, 2));
+      const keep = values.keep;
+      if (keep !== undefined && !['1', '2'].includes(keep))
+        throw Error('请用 --keep 1 或 --keep 2 选择一份冲突原表');
+      console.log(
+        JSON.stringify(
+          mergeStudies(data, values.distinct, keep === undefined ? undefined : Number(keep)),
+          null,
+          2,
+        ),
+      );
       return;
     }
+    if (values.keep !== undefined) throw Error('--keep 仅用于同场冲突的面板评测原表');
     const offsets = values.offsets?.split(',').map((s) => (s.trim() ? Number(s) : NaN));
     console.log(
       JSON.stringify(

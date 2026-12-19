@@ -50,6 +50,7 @@ export type Delivery = {
   coverage?: (keyof typeof features)[];
   testProof?: boolean;
   requirePass?: true;
+  assurance?: 2;
 };
 export function delivery(v: unknown): Delivery {
   const c = shape(
@@ -76,6 +77,7 @@ export function delivery(v: unknown): Delivery {
       'coverage',
       'testProof',
       'requirePass',
+      'assurance',
     ],
     '交付规范',
   );
@@ -144,6 +146,11 @@ export function delivery(v: unknown): Delivery {
     d.evidenceIds = groups;
   }
   if (c.evidenceRecords !== undefined) d.evidenceRecords = parseRecords(c.evidenceRecords, d);
+  if (c.assurance !== undefined) {
+    if (c.assurance !== 2 || !(d.requirePass || d.evidenceRecords?.some((r) => r.mode === 'respond')))
+      throw Error('声明复核版本与检查要求不符');
+    d.assurance = 2;
+  }
   if (c.recordReview !== undefined) {
     if (!d.evidenceRecords) throw Error('请先指定逐条记录');
     d.recordReview = flag(c.recordReview, '人工复核记录');

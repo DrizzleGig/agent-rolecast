@@ -1,4 +1,5 @@
 // 普通面板固定回执，禁止外部请求。不依赖练习答案。
+import { faultClick, faultMode } from './p713-faults.mjs';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright-core';
 import { practiceStore } from '../review/ledger.mjs';
@@ -10,7 +11,7 @@ const strict = process.argv.includes('--strict');
 const legacy = process.argv.includes('--legacy');
 try {
   for (const host of ['codex', 'dsh'])
-    for (const width of legacy ? [390] : [390, 1360]) {
+    for (const width of faultMode ? [host === 'codex' ? 1360 : 390] : legacy ? [390] : [390, 1360]) {
       const ids = host === 'codex' ? ['721', '722', '723'] : ['751', '752', '753'];
       const line = (id) => id + '｜已提供｜重放检查共 3 项，失败 0 项';
       const full = ids.map(line).join('\n'),
@@ -26,7 +27,7 @@ try {
         },
       });
       const p = await browser.newPage({ viewport: { width, height: 850 } });
-      p.setDefaultTimeout(6000);
+      p.setDefaultTimeout(process.env.ROLECAST_SLOW_BROWSER === '1' ? 30000 : 6000);
       p.on('pageerror', (e) => errors.push(e.message));
       await p.route('**/*', (route) => {
         const u = new URL(route.request().url());
@@ -67,6 +68,35 @@ try {
           [action, body],
         );
       const view = async () => api('view', { id: await p.evaluate(() => sessionStorage.activePlan) });
+      // The write did not reach the server. A matching task name is insufficient.
+      async function noWrite(key, reopen) {
+        const before = await view(),
+          n = sent.length,
+          at = calls.length;
+        await lose(key === 'save' ? 'revise' : 'assess', false);
+        await press(key);
+        await el('lookupWrite').waitFor();
+        for (let i = 0; i < 2; i++) {
+          const prior = await el('lookupWrite').elementHandle();
+          await press('lookupWrite');
+          await p.waitForFunction((e) => !e.isConnected, prior);
+          await el('lookupWrite').waitFor();
+          assert.match(await sheet.innerText(), /尚未确认写入结果/);
+        }
+        const latest = await view();
+        assert.equal(latest.tick, before.tick);
+        assert.deepEqual(latest.runs, before.runs);
+        assert.deepEqual(latest.approvals, before.approvals);
+        assert.equal(sent.length, n);
+        assert.ok(!calls.slice(at).some((k) => ['assess', 'revise', 'confirm', 'start'].includes(k)));
+        await press('close');
+        await close();
+        const handle = await el('refresh').elementHandle();
+        await press('refresh');
+        await p.waitForFunction((e) => !e.isConnected, handle);
+        await reopen();
+        console.log('PASS 未送达', host, key, '写入 0，反复查询不发放许可');
+      }
       const create = async (delivery, manual = delivery) => {
         await press(sent.length ? 'new' : 'import');
         await p.selectOption('#choose-host', host);
@@ -123,6 +153,7 @@ try {
           '应有编号清单 ' + ids.join('、'),
           line(ids[2]),
         ]) {
+          if (faultMode) break;
           raw = short + '\n' + tail;
           await create(spec);
           await run('B');
@@ -168,7 +199,7 @@ try {
             after.rows[2].waiting,
           );
         }
-        if (strict) {
+        if (strict && !faultMode) {
           raw = full;
           await create({ ...spec, requirePass: true }, spec);
           await press('edit', 'B');
@@ -185,6 +216,15 @@ try {
           await p.selectOption('#proof-status', 'passed');
           await p.selectOption('#proof-inputs', 'unchanged');
           await p.fill('#proof-scope', '重放三项');
+          for (const basis of ['未执行。', '测试失败']) {
+            await p.fill('#proof-basis', basis);
+            await press('doAccept');
+            await p
+              .getByText(/实测依据与.*矛盾/)
+              .first()
+              .waitFor();
+            assert.equal((await view()).rows[1].state, 'completed');
+          }
           await p.fill('#proof-basis', '三项均已通过');
           await lose('assess');
           await press('doAccept');
@@ -200,7 +240,9 @@ try {
           await create(undefined);
           await run('A');
           await decide('A');
-          await press('doAccept');
+          if (faultMode === 'list') await noWrite('doAccept', () => decide('A'));
+          if (faultMode) await faultClick(p, host, false, 'doAccept');
+          else await press('doAccept');
           await close();
           await press('reviewTask', 'B');
           await press('reviewEvidence', 'B');
@@ -222,7 +264,7 @@ try {
           assert.match(await sheet.innerText(), /受影响的下游 C/);
           await press('cancelMaterials');
           await press('materials');
-          if (strict) {
+          if (strict && !faultMode) {
             await lose('assess', false);
             await press('returnWork');
             await el('lookupWrite').waitFor();
@@ -239,13 +281,52 @@ try {
             await lose('assess');
             await lose('lookup', false);
           }
-          await press('returnWork');
-          if (strict) await press('lookupWrite');
+          if (faultMode === 'list')
+            await noWrite('returnWork', async () => {
+              await decide('B');
+              await press('materials');
+            });
+          if (faultMode === 'write') await p.fill('#finding', '仅本地留存的退回说明');
+          if (faultMode) await faultClick(p, host, false, 'returnWork');
+          else {
+            await press('returnWork');
+            if (strict) await press('lookupWrite');
+          }
           await close();
           await press('reviewTask', 'B');
           await el('confirmRun').waitFor();
           await p.locator('#ack').waitFor();
           assert.match(await p.innerText('.retry-diff'), /要求和材料未变/);
+          if (faultMode === 'write') {
+            const begin = calls.length;
+            await p.locator('.retry-diff [data-do=close]').click();
+            await close();
+            await press('reviewTask', 'B');
+            for (const [key, selector, text] of [
+              ['retryEdit', '#acceptance', '须附编号 ' + ids.join('、') + '，返回核验依据'],
+              ['retryMaterial', '#add-material', '仅检查离线回放样例'],
+            ]) {
+              await p.check('#ack');
+              await press(key, 'B');
+              await p.locator(selector).waitFor();
+              assert.ok(await p.locator(selector).evaluate((x) => document.activeElement === x));
+              await p.fill(selector, text);
+              await press('prepareRow');
+              await el('save').waitFor();
+              await press('save');
+              await el('confirmRun').waitFor();
+              assert.match(await p.innerText('.retry-diff'), /本次工作单有变更/);
+              assert.equal(await p.isChecked('#ack'), false);
+              const now = await view(),
+                row = now.rows[1];
+              assert.ok(row.contract.brief.includes(text));
+              assert.ok(!JSON.stringify(row.contract).includes('仅本地留存的退回说明'));
+              assert.equal(now.runs.length, 2);
+              assert.equal(now.approvals.length, 2);
+            }
+            assert.ok(!calls.slice(begin).some((k) => k === 'confirm' || k === 'start'));
+            console.log('PASS', host, '暂停、改要求、补材料仅更新工作单，不传退回说明，不复用同意');
+          }
           assert.ok(
             await p
               .locator('.retry-consent')
@@ -286,8 +367,18 @@ try {
           await press('context', 'C');
           await p.check('[name=receive][value=B]');
           await press('previewContext');
-          if (strict) await lose('revise');
-          await press('save');
+          if (faultMode === 'list')
+            await noWrite('save', async () => {
+              await p.check('[data-pick=C]');
+              await press('context', 'C');
+              await p.check('[name=receive][value=B]');
+              await press('previewContext');
+            });
+          if (faultMode) await faultClick(p, host, false, 'save');
+          else {
+            if (strict) await lose('revise');
+            await press('save');
+          }
           await el('confirmRun').waitFor();
           assert.match(await sheet.innerText(), /C 等待 A、B，只接收 B/);
           assert.equal(await p.isChecked('[data-pick=C]'), true);

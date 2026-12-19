@@ -1,10 +1,11 @@
 // 固定练习数据，只检查流程和导出，不把脚本速度当作真人读数。
+import { faultClick, faultMode } from './p713-faults.mjs';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { chromium } from 'playwright-core';
 import { startPanel } from '../review/server.mjs';
 import { probes, schedule, material, diagnostics, focused } from '../panel/lessons.mjs';
-import { studyFormatV6, summarizeStudy } from '../panel/study.mjs';
+import { studyFormatV7, summarizeStudy } from '../panel/study.mjs';
 import { summaryText } from '../panel/report.mjs';
 import { plan } from '../dist/planner/index.js';
 const next = process.argv.includes('--p711');
@@ -23,20 +24,21 @@ try {
       viewport: { width: dsh ? 390 : 1360, height: 860 },
       acceptDownloads: true,
     });
-    p.setDefaultTimeout(7000);
+    p.setDefaultTimeout(process.env.ROLECAST_SLOW_BROWSER === '1' ? 30000 : 7000);
     const errors = [],
       calls = [];
     p.on('pageerror', (e) => errors.push(e.message));
     let loseNext = false,
       loseWrite = '',
       loseRead = false;
+    p.on('request', (r) => calls.push(new URL(r.url()).pathname));
     await p.route('**/*', async (route) => {
       const u = new URL(route.request().url());
       if (u.origin !== server.origin) {
         errors.push('外部请求');
         return route.abort();
       }
-      calls.push(u.pathname);
+
       if (loseWrite && u.pathname === '/api/' + loseWrite) {
         loseWrite = '';
         const result = await route.fetch();
@@ -68,11 +70,13 @@ try {
     const close = () => p.locator('#sheet').waitFor({ state: 'hidden' });
     try {
       await p.goto(server.url);
-      for (const course of Object.keys(diagnostics).filter((k) => next === Object.hasOwn(focused, k))) {
-        if (dropWrite && !['retry', 'relay'].includes(course)) continue;
+      courses: for (const course of Object.keys(diagnostics).filter(
+        (k) => next === Object.hasOwn(focused, k),
+      )) {
+        if ((dropWrite || faultMode) && !['retry', 'relay'].includes(course)) continue;
         if (dropStart && course !== 'retry') continue;
         const design = {
-          format: studyFormatV6,
+          format: studyFormatV7,
           course,
           first: dsh ? 'manual' : 'panel',
           baseline: dsh ? 'reset' : 'reuse',
@@ -146,7 +150,14 @@ try {
               await p.check('[name=receive][value=B]');
               await act('previewContext');
               if (dropWrite && formal) loseWrite = 'revise';
-              await act('save');
+              if (faultMode && formal) {
+                await faultClick(p, host, true, 'save');
+                if (faultMode === 'stop') {
+                  assert.deepEqual(errors, []);
+                  await learn('clear');
+                  continue courses;
+                }
+              } else await act('save');
               await p.locator('#sheet [data-do=confirmRun]').waitFor();
             } else await act('reviewTask', id);
             const before = starts();
@@ -182,7 +193,14 @@ try {
                 loseRead = true;
               }
               const prev = calls.filter((x) => x === '/api/assess').length;
-              await act('returnWork', id);
+              if (faultMode && formal) {
+                await faultClick(p, host, true, 'returnWork');
+                if (faultMode === 'stop') {
+                  assert.deepEqual(errors, []);
+                  await learn('clear');
+                  continue courses;
+                }
+              } else await act('returnWork', id);
               if (dropWrite && formal) await act('lookupWrite');
               await close();
               assert.equal(calls.filter((x) => x === '/api/assess').length, prev + 1);
@@ -198,7 +216,9 @@ try {
               await act('accept', id);
             }
             if (dropWrite && formal && i === 1) loseWrite = 'assess';
-            await act('doAccept', id);
+            if (faultMode && faultMode !== 'stop' && formal && course === 'retry' && i === 0)
+              await faultClick(p, host, true, 'doAccept');
+            else await act('doAccept', id);
             await close();
           }
         }
@@ -207,7 +227,7 @@ try {
         await learn('export');
         const raw = JSON.parse(await readFile(await (await download).path(), 'utf8'));
         const r = summarizeStudy(raw);
-        assert.equal(raw.format, studyFormatV6);
+        assert.equal(raw.format, studyFormatV7);
         assert.equal(r.source, 'script');
         assert.equal(
           r.completed,
@@ -216,6 +236,13 @@ try {
         for (const row of r.rounds.filter((x) => x.method === 'panel')) {
           const t = row.trace;
           assert.equal(t.starts.length, row.counts.submissions);
+          if (faultMode && (course === 'retry' || row.condition === 'repair')) {
+            const n = course === 'retry' ? 2 : 1;
+            if (['view', 'list'].includes(faultMode))
+              assert.deepEqual(row.refresh, { failed: n, restored: n });
+            else assert.deepEqual(row.writes, { unknown: n, found: n });
+            assert.equal(row.activeMs, null);
+          }
           if (dropWrite) {
             const expected = 1 + row.counts.returns + Number(row.condition === 'repair');
             assert.deepEqual(row.writes, { unknown: expected, found: expected });
@@ -247,7 +274,7 @@ try {
             if (t.edits.length) {
               assert.deepEqual(t.edits[0].after, [3]);
               assert.equal(t.edits[0].reselected, 0);
-              if (dropWrite) assert.equal(t.edits[0].toReviewMs, null);
+              if (dropWrite || faultMode) assert.equal(t.edits[0].toReviewMs, null);
               else assert.ok(Number.isFinite(t.edits[0].toReviewMs));
             }
           }
@@ -293,7 +320,7 @@ try {
         await learn('clear');
       }
     } catch (e) {
-      console.error(errors, (await p.innerText('body')).slice(-520));
+      console.error(errors, (await p.innerText('body', { timeout: 2000 }).catch(() => '')).slice(-520));
       throw e;
     } finally {
       await p.close();

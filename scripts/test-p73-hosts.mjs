@@ -126,12 +126,12 @@ for (const host of ['codex', 'dsh']) {
           if (records) {
             assert.match(payloads[0], /必须提供记录 V4/);
             assert.equal(done.check.items[0].records[0].state, 'provided');
-            assert.equal(e.view(target).rows[1].contract.format, strict ? 9 : 8);
+            assert.equal(e.view(target).rows[1].contract.format, strict ? 10 : 8);
             console.log(
               'PASS',
               host,
               '工作单格式',
-              strict ? 9 : 8,
+              strict ? 10 : 8,
               '进入隔离宿主，逐条记录和实测证明同时生效',
             );
           }

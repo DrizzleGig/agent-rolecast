@@ -1,3 +1,4 @@
+import { passIssue } from '../panel/proof.mjs';
 import { requireScope, sources, verifyTransfer } from './context.mjs';
 import { inspectDelivery, requireDelivery } from './delivery.mjs';
 import { refusal, reservationFor, checkReservation } from './budget.mjs';
@@ -40,21 +41,14 @@ function declaration(value, row, rev, r, pass) {
   ensure(p.binding === binding, 'TEST_PROOF', '实测声明与当前修订或交付不符，请重新核实');
   const status = choose(p.status, ['notRun', 'unknown', 'failed', 'passed'], '执行结论');
   const inputs = choose(p.inputs, ['unchanged', 'changed', 'unknown'], '入参检查');
-  const scope = str(p.scope, '实测范围', 256),
-    basis = str(p.basis, '实测依据', 512);
-  for (const text of [scope, basis])
-    ensure(
-      (/[\p{L}\d].*[\p{L}\d]/u.test(text) &&
-        !['未执行', '未测试', '无法判定', '未核实'].includes(text.trim())) ||
-        !pass,
-      'TEST_PROOF',
-      '请说明实际测试范围和依据',
-    );
-  ensure(
-    !pass || (status === 'passed' && inputs === 'unchanged'),
-    'TEST_PROOF',
-    '要求实测通过且入参未变。未执行、未确定或失败时请退回',
-  );
+  const read = (raw, label, max) =>
+    !pass && (raw === undefined || raw === '') ? '' : str(raw, label, max);
+  const scope = read(p.scope, '实测范围', 256),
+    basis = read(p.basis, '实测依据', 512);
+  if (pass) {
+    const issue = passIssue({ scope, basis, inputs, status });
+    ensure(!issue, 'TEST_PROOF', issue);
+  }
   return { binding, status, inputs, scope, basis, source: 'manual' };
 }
 export class Engine extends Ledger {

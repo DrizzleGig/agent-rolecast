@@ -1,3 +1,4 @@
+import { choices } from './judgment.mjs';
 import { reasons } from './trace.mjs';
 import { readJSON, canonical } from '../review/json.mjs';
 import { courses, subjects, baselines, materialBanks, materialLabel } from './lessons.mjs';
@@ -6,17 +7,19 @@ import { summarizeStudy, mergeStudies, stages, stagesV2, isStudy } from './study
 
 export function parseSheet(raw) {
   const data = readJSON(raw);
-  if (!isStudy(data)) throw Error('请选择完整面板评测原表 v1 至 v6');
+  if (!isStudy(data)) throw Error('请选择完整面板评测原表 v1 至 v7');
   summarizeStudy(data);
   return data;
 }
-export function verifySheets(raws, current) {
+export function verifySheets(raws, current, keep) {
   if (![1, 2].includes(raws.length)) throw Error('一次请选择一至两份原表');
   const tables = raws.map(parseSheet);
-  const reports = tables.length === 1 ? [summarizeStudy(tables[0])] : mergeStudies(tables).reports;
+  const merged = tables.length === 2 ? mergeStudies(tables, false, keep) : null;
+  const reports = merged?.reports ?? [summarizeStudy(tables[0])];
   return reports.map((report, i) => ({
     report,
-    matched: !!current && canonical(tables[i]) === canonical(current),
+    ...(merged?.selection ? { selection: merged.selection } : {}),
+    matched: !!current && canonical(tables[keep ? keep - 1 : i]) === canonical(current),
   }));
 }
 export const seconds = (ms, sign = false) =>
@@ -43,6 +46,8 @@ function timing(r) {
   return `总历时 ${seconds(r.wallMs)} · 记录 ${seconds(r.recordedMs)} · 离席 ${seconds(r.awayMs)} · 接口 ${seconds(r.interfaceMs)} · 未核实 ${seconds(r.unobservedMs)}`;
 }
 const conditions = {
+  repeated: '连续缺少同一编号',
+  changed: '补交后缺少另一编号',
   complete: '完整稿',
   missing: '缺项',
   negative: '否定句',
@@ -56,6 +61,7 @@ const conditions = {
 const why = {
   button: '验收按钮状态异常',
   unconfirmed: '接口结果未知',
+  refresh: '写入已确认，之后读取中断',
   duration: '关键时长不足',
   interrupted: '计时中断',
   stopped: '提前结束',
@@ -231,6 +237,13 @@ function rowText(r, i) {
     timing(r),
     ...operationLines(r),
     ...traceLines(r),
+    r.refresh?.failed
+      ? '写入已确认，读取中断 ' +
+        r.refresh.failed +
+        ' 次 · 重新读取成功 ' +
+        r.refresh.restored +
+        ' 次 · 本轮不计时'
+      : '',
     r.writes?.unknown
       ? '写入回包未知 ' + r.writes.unknown + ' 次 · 按原记录查回 ' + r.writes.found + ' 次 · 本轮不计时'
       : '',
@@ -259,6 +272,62 @@ export function reportParts(r) {
     config = r.configuration;
   const source = r.source === 'script' ? '脚本回归，仅供诊断' : '真人练习（按表内标记）';
   const meta = `${r.host.toUpperCase()} · ${source} · ${courses[r.course]} · ${baselines[r.baseline]}${r.bank ? ' · ' + materialBanks[r.bank] : ''} · ${r.inputFormat.slice(-2)}${r.build ? ' · ' + r.build + ' · ' + r.session : ' · 构建版本未知'}`;
+  if (r.independent) {
+    const title = '独立首判 · 完成 ' + r.completed + ' / ' + r.planned + ' 轮';
+    const show = (n) => (n.eligible ? n.errors + '/' + n.eligible : '不可观测');
+    const describe = (q) =>
+      '首次正确 ' +
+      q.firstCorrect +
+      '/' +
+      q.decided +
+      ' · 缺件误验 ' +
+      show(q.firstAcceptError) +
+      ' · 完整误退 ' +
+      show(q.firstReturnError) +
+      ' · 需核实范围 ' +
+      q.needsScope +
+      ' · 最终正确 ' +
+      q.finalCorrect +
+      ' · 未选择 ' +
+      q.undecided;
+    const context =
+      '全部记录 · ' +
+      describe(r.independent) +
+      '\n真人首见且未练习、计时有效 · ' +
+      describe(r.firstExposure);
+    const timingIssue = '计时异常 ' + r.rounds.filter((row) => row.activeMs == null).length + ' 轮';
+    const rows = r.rounds.map((row, i) => {
+      const q = row.judgment;
+      return (
+        i +
+        1 +
+        '. ' +
+        materialLabel(r.host, row) +
+        ' · ' +
+        exposure[row.exposure] +
+        ' · 首判 ' +
+        (choices[q.first] ?? '未选择') +
+        ' · ' +
+        seconds(q.firstMs) +
+        ' · 最终 ' +
+        (choices[q.final] ?? '未选择') +
+        ' · 预期 ' +
+        choices[q.expected]
+      );
+    });
+    return {
+      meta,
+      title,
+      headline: title + ' · ' + timingIssue,
+      timingIssue,
+      context,
+      overview: context,
+      rows,
+      pairs: [],
+      notes:
+        '缺件与完整稿各按对应初稿的独立选择计算。其他条件单列。首次选择后展示反馈，不代表普通任务放行率。',
+    };
+  }
   const quick = r.quickComparison;
   const title = r.diagnostic
     ? `独立诊断 · 完成 ${r.completed} / ${r.planned} 轮`
@@ -348,6 +417,19 @@ export function reportParts(r) {
     x.unexpectedButton;
   const context = [
     audit,
+    ...(r.taskB ?? []).map(
+      (x) =>
+        method[x.method] +
+        ' · 仅 B 初稿 · ' +
+        free(x) +
+        ' · ' +
+        decisions(x) +
+        ' · B 补交 ' +
+        x.followups +
+        ' 份，其中仍缺件 ' +
+        x.attempts.filter((t) => t.attempt > 1 && t.missing).length +
+        ' 份',
+    ),
     ...(r.observation
       ? [
           '初稿 · ' + decisions(r.observation),

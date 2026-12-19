@@ -1,4 +1,5 @@
 // This format is intentionally separate from same-input M0. Timestamps are relative milliseconds.
+import { question, independentCounts } from './judgment.mjs';
 import { extraEvent, waitEvent, trace } from './trace.mjs';
 import { operations, gesture, operationCode, diagnosticSummary, decisionCounts } from './operations.mjs';
 import { auditRounds } from './quality.mjs';
@@ -13,6 +14,9 @@ import {
   material,
   exerciseKey,
   currentFormat,
+  formatV6,
+  materialLabel,
+  newCourses,
   validDesign,
 } from './lessons.mjs';
 export const studyFormat = 'agent-rolecast/panel-evaluation-v1';
@@ -20,13 +24,20 @@ export const studyFormatV2 = 'agent-rolecast/panel-evaluation-v2';
 export const studyFormatV3 = 'agent-rolecast/panel-evaluation-v3';
 export const studyFormatV4 = 'agent-rolecast/panel-evaluation-v4';
 export const studyFormatV5 = 'agent-rolecast/panel-evaluation-v5';
-export const studyFormatV6 = currentFormat;
-export const studyBuild = '0.7.12';
+export const studyFormatV6 = formatV6;
+export const studyFormatV7 = currentFormat;
+export const studyBuild = '0.7.13';
 const v4Builds = ['0.7.10', '0.0.1-p7.10'];
 export const isStudy = (x) =>
-  [studyFormat, studyFormatV2, studyFormatV3, studyFormatV4, studyFormatV5, studyFormatV6].includes(
-    x?.format,
-  );
+  [
+    studyFormat,
+    studyFormatV2,
+    studyFormatV3,
+    studyFormatV4,
+    studyFormatV5,
+    studyFormatV6,
+    studyFormatV7,
+  ].includes(x?.format);
 export const stages = {
   preparation: '读题',
   assignment: '分工',
@@ -52,7 +63,7 @@ function exact(o, keys) {
   );
 }
 const ms = (x) => Number.isSafeInteger(x) && x >= 0 && x <= 86400000;
-function score(round, desc, host, last, baseline, v3, v4, v5, v6) {
+function score(round, desc, host, last, baseline, v3, v4, v5, v6, v7) {
   const actions = {
     wrongAccept: 0,
     wrongReturn: 0,
@@ -81,6 +92,19 @@ function score(round, desc, host, last, baseline, v3, v4, v5, v6) {
     audit = desc?.topic === 'audit';
   const handoff = panel && (desc?.topic === 'evidence' || desc?.condition === 'repair');
   const steps = setup ? [] : material(host, desc).steps;
+  const independent = desc?.topic === 'judgment';
+  const item = independent ? question(host, desc) : null;
+  const judgment = item
+    ? {
+        group: item.group,
+        expected: item.expected,
+        risk: item.risk,
+        origin: item.origin,
+        first: null,
+        final: null,
+        firstMs: null,
+      }
+    : null;
   let stage = 'preparation',
     start,
     away = 0,
@@ -95,7 +119,7 @@ function score(round, desc, host, last, baseline, v3, v4, v5, v6) {
     authorized = 0,
     submitted = false,
     unknown = false,
-    corrected = false,
+    corrected = 0,
     ready = false;
   let available = false,
     inspected = false,
@@ -118,6 +142,8 @@ function score(round, desc, host, last, baseline, v3, v4, v5, v6) {
   };
   let pendingWrite = null;
   const writes = { unknown: 0, found: 0 };
+  let refreshPending = false;
+  const refresh = { failed: 0, restored: 0 };
   const phaseMs = emptyTimes(modern ? stagesV2 : stages);
   for (const [j, event] of events.entries()) {
     check(Array.isArray(event) && event.length === 3);
@@ -213,7 +239,47 @@ function score(round, desc, host, last, baseline, v3, v4, v5, v6) {
     if (!ready) {
       check(code === 'ready', '未阅读约定');
       ready = true;
-      stage = 'assignment';
+      stage = independent ? 'inspection' : 'assignment';
+      continue;
+    }
+    if (independent) {
+      if (code === 'finish') {
+        check(judgment.final, '未记录最终处置');
+        done = true;
+      } else {
+        const vote = /^(vote|final)-(accept|reject|clarify)$/.exec(code);
+        check(
+          vote && !judgment.final && vote[1] === (judgment.first ? 'final' : 'vote'),
+          '独立选择缺失或重复',
+        );
+        if (vote[1] === 'vote') {
+          judgment.first = vote[2];
+          judgment.firstMs = at - start - away;
+          if (judgment.first !== item.expected) errors.disposition++;
+          stage = 'correction';
+        } else judgment.final = vote[2];
+      }
+      continue;
+    }
+    if (v7 && code === 'refreshFailed') {
+      let k = j - 1;
+      while (k >= 0 && events[k][1] === 'io') k--;
+      check(
+        panel &&
+          !refreshPending &&
+          !pendingWrite &&
+          ['save', 'return', 'accept'].includes(events[k]?.[1]) &&
+          events[k - 1]?.[1] !== 'foundWrite',
+        '刷新失败须对应已确认的写入',
+      );
+      refreshPending = true;
+      refresh.failed++;
+      continue;
+    }
+    if (refreshPending) {
+      check(code === 'refreshed', '保存后需要先读取最新状态');
+      refreshPending = false;
+      refresh.restored++;
       continue;
     }
     if (pendingWrite) {
@@ -240,6 +306,7 @@ function score(round, desc, host, last, baseline, v3, v4, v5, v6) {
       continue;
     }
     const step = steps[i];
+    const incomplete = !![step?.incomplete, step?.again][corrected];
     check(step, '完成后仍在操作');
     if (v5 && extraEvent(code)) {
       check(panel, '手选不能记录面板细项');
@@ -437,10 +504,7 @@ function score(round, desc, host, last, baseline, v3, v4, v5, v6) {
         actions[code]++;
         break;
       case 'wrongReason':
-        check(
-          v6 && panel && submitted && inspected && !unknown && !!step.incomplete && !corrected,
-          '退回原因与回执不符',
-        );
+        check(v6 && panel && submitted && inspected && !unknown && incomplete, '退回原因与回执不符');
         actions.wrongReason++;
         errors.disposition++;
         stage = 'correction';
@@ -454,7 +518,7 @@ function score(round, desc, host, last, baseline, v3, v4, v5, v6) {
         if (['wrongDecision', 'wrongReturn', 'wrongAccept'].includes(code)) {
           check(v3 ? code !== 'wrongDecision' : code === 'wrongDecision', '处置事件与版本不符');
           if (v3) {
-            const missing = !!step.incomplete && !corrected;
+            const missing = incomplete;
             check(code === 'wrongAccept' ? missing : (!v6 && panel) || !missing, '处置事件与回执不符');
             actions[code]++;
           }
@@ -465,16 +529,16 @@ function score(round, desc, host, last, baseline, v3, v4, v5, v6) {
         submitted = false;
         available = false;
         if (code === 'return') {
-          check(step.incomplete && !corrected, '退回与约定不符');
-          corrected = true;
+          check(incomplete, '退回与约定不符');
+          corrected++;
           counts.returns++;
           authorized = 0;
           reviewed = 0;
           stage = modern ? 'supplement' : 'correction';
         } else {
-          check(!step.incomplete || corrected, '缺失证据未补齐');
+          check(!incomplete, '缺失证据未补齐');
           i++;
-          corrected = false;
+          corrected = 0;
           counts.accepted++;
           stage = i === steps.length ? 'inspection' : modern && !panel ? 'assignment' : 'handoff';
         }
@@ -488,11 +552,12 @@ function score(round, desc, host, last, baseline, v3, v4, v5, v6) {
   if (interrupted) issues.push('interrupted');
   if (stopped) issues.push('stopped');
   const total = last - start - away - wait - unobserved;
-  if (total <= 0) issues.push('duration');
+  if (total <= 0 || judgment?.firstMs === 0) issues.push('duration');
   if (
     done &&
     !setup &&
     !audit &&
+    !independent &&
     (phaseMs.inspection <= 0 ||
       phaseMs.preparation <= 0 ||
       (!panel && phaseMs.assignment <= 0) ||
@@ -504,9 +569,10 @@ function score(round, desc, host, last, baseline, v3, v4, v5, v6) {
     (v5 && events.some(([, code]) => ['denyIO', 'noStartIO', 'receivedUnknown'].includes(code)))
   )
     issues.push('unconfirmed');
-  let details = v5 && desc ? trace(events, desc, steps, !issues.length, v6) : null;
+  if (refresh.failed) issues.push('refresh');
+  let details = v5 && desc ? trace(events, desc, steps, !issues.length, v6, v7) : null;
   if (v6 && details?.receipts.some((r) => r.unexpectedButton)) {
-    if (!issues.length) details = trace(events, desc, steps, false, true);
+    if (!issues.length) details = trace(events, desc, steps, false, true, v7);
     issues.push('button');
   }
   const complete = !issues.length;
@@ -514,14 +580,16 @@ function score(round, desc, host, last, baseline, v3, v4, v5, v6) {
     last,
     row: {
       ...desc,
+      ...(independent ? { judgment: { ...judgment, firstMs: complete ? judgment.firstMs : null } } : {}),
       exposure,
       done,
       issues,
       ...(v6 && panel ? { writes } : {}),
+      ...(v7 && panel ? { refresh } : {}),
       activeMs: complete ? total : null,
       recordedMs: total,
       phaseMs: complete ? phaseMs : null,
-      intervals: measureIntervals(events, desc, complete ? total : null),
+      intervals: independent ? null : measureIntervals(events, desc, complete ? total : null),
       ...(v3 ? { actions } : {}),
       ...(formal ? { familiarity: round.familiarity } : {}),
       ...(v4 ? { operations: operations(events, desc, steps, complete) } : {}),
@@ -625,7 +693,8 @@ function correctV5(rounds, formal) {
   return totals;
 }
 export function summarizeStudy(data) {
-  const v6 = data?.format === studyFormatV6;
+  const v7 = data?.format === studyFormatV7;
+  const v6 = v7 || data?.format === studyFormatV6;
   const v5 = v6 || data?.format === studyFormatV5;
   const v4 = v5 || data?.format === studyFormatV4;
   const v3 = v4 || data?.format === studyFormatV3;
@@ -657,19 +726,22 @@ export function summarizeStudy(data) {
   );
   if (v3)
     check(
-      (v6
+      (v7
         ? [studyBuild]
-        : v5
-          ? ['0.7.11']
-          : v4
-            ? v4Builds
-            : [...v4Builds, '0.7.11', studyBuild, '0.0.1-p7.9']
+        : v6
+          ? ['0.7.12']
+          : v5
+            ? ['0.7.11']
+            : v4
+              ? v4Builds
+              : [...v4Builds, '0.7.11', '0.7.12', studyBuild, '0.0.1-p7.9']
       ).includes(data.build) &&
         typeof data.session === 'string' &&
         /^[0-9a-f]{8}$/.test(data.session),
       '评测版本或本次编号无效',
     );
-  const diagnostic = Object.hasOwn(diagnostics, course);
+  const diagnostic = Object.hasOwn(diagnostics, course) || course === 'resubmit';
+  if (!v7) check(!Object.hasOwn(newCourses, course), '旧表不支持新专项');
   if (!v5) check(!Object.hasOwn(focused, course) && !(data.bank >= 8), '旧表不支持新专项');
   if (v4 && course !== 'audit') check(data.bank != null, '缺少本次材料编号');
   if (!v4) check(!diagnostic && !(data.bank > 5), '旧格式不支持这套材料');
@@ -678,13 +750,13 @@ export function summarizeStudy(data) {
   const baseline = modern ? data.baseline : undefined;
   const plan = schedule(data);
   check(Array.isArray(rounds) && rounds.length <= plan.length);
-  let prior = score(setup, null, host, 0, baseline, v3, v4, v5, v6);
+  let prior = score(setup, null, host, 0, baseline, v3, v4, v5, v6, v7);
   const configuration = prior.row;
   if (modern) check(configuration.done && setup.exposure === 'unknown', '宿主熟悉未完成');
   const rows = rounds.map((r, i) => {
     check(prior.row.done, '提前结束后又增加轮次');
     if (modern && plan[i].topic === 'warm') check(r.exposure === 'unknown', '热身不计见题');
-    prior = score(r, plan[i], host, prior.last, baseline, v3, v4, v5, v6);
+    prior = score(r, plan[i], host, prior.last, baseline, v3, v4, v5, v6, v7);
     return prior.row;
   });
   const warmCount = plan.filter((r) => r.topic === 'warm').length;
@@ -694,6 +766,7 @@ export function summarizeStudy(data) {
   const details = audits.slice(warmCount);
   if (v5)
     for (const [i, r] of formal.entries()) {
+      if (r.issues.includes('refresh')) details[i].warnings.push('写入已确认，后续读取中断，本轮不计时');
       if (r.issues.includes('button')) details[i].warnings.push('验收按钮状态与约定不符');
       if (r.issues.includes('unconfirmed')) details[i].warnings.push('接口或接收结果未确认');
       if (r.trace.starts.some((s) => s.task === 3 && s.submitted && s.received?.join() !== '2'))
@@ -752,7 +825,10 @@ export function summarizeStudy(data) {
     };
   });
   const comparisons = v3 ? strictComparisons : compatible;
-  const scenarios = v5 ? studyGroups(plan.slice(warmCount), formal, details, source, v6) : undefined;
+  const scenarios =
+    v5 && course !== 'judgment'
+      ? studyGroups(plan.slice(warmCount), formal, details, source, v6)
+      : undefined;
   let quickComparison;
   if (quick) {
     const reasons = [...reasonsFor(formal), ...details.flatMap((x) => x.warnings)];
@@ -778,23 +854,64 @@ export function summarizeStudy(data) {
       ? { build: data.build, session: data.session, compatibilityTotals: pairTotals(compatible) }
       : {}),
     ...(quick ? { quickComparison } : {}),
-    ...(v5 ? { scenarios } : {}),
+    ...(scenarios ? { scenarios } : {}),
     ...(diagnostic ? { diagnostic: diagnosticSummary(formal, v6) } : {}),
     ...(v3 && data.bank ? { bank: data.bank } : {}),
     quality: { rounds: details, strictComparisons, strictTotals: pairTotals(strictComparisons) },
     ...(v5 && !v6 ? { legacyCorrection: correctV5(rounds.slice(warmCount), formal) } : {}),
-    ...(v6 ? { observation: decisionCounts(formal), processComparisons: compatible } : {}),
-    format: v6
-      ? 'agent-rolecast/panel-summary-v6'
-      : v5
-        ? 'agent-rolecast/panel-summary-v5'
-        : v4
-          ? 'agent-rolecast/panel-summary-v4'
-          : v3
-            ? 'agent-rolecast/panel-summary-v3'
-            : modern
-              ? 'agent-rolecast/panel-summary-v2'
-              : 'agent-rolecast/panel-summary-v1',
+    ...(v7 && ['resubmit', 'retry', 'relay', 'evidence', 'all'].includes(course)
+      ? {
+          taskB: ['manual', 'panel'].map((method) => {
+            const subset = formal.filter(
+              (r) => r.method === method && ['resubmit', 'retry', 'relay', 'evidence'].includes(r.topic),
+            );
+            return {
+              method,
+              ...decisionCounts(subset, 2),
+              attempts: subset.flatMap((r) =>
+                r.trace.receipts
+                  .filter((x) => x.task === 2)
+                  .map((x) => ({
+                    order: r.order,
+                    attempt: x.attempt,
+                    missing: x.missing,
+                    result: x.result,
+                    disabled: x.disabled,
+                  })),
+              ),
+            };
+          }),
+        }
+      : {}),
+    ...(course === 'judgment'
+      ? {
+          independent: independentCounts(formal),
+          firstExposure: independentCounts(
+            formal.filter(
+              (r) =>
+                source === 'human' &&
+                r.familiarity === 'first' &&
+                r.exposure === 'new' &&
+                r.activeMs != null,
+            ),
+          ),
+        }
+      : v6
+        ? { observation: decisionCounts(formal), processComparisons: compatible }
+        : {}),
+    format: v7
+      ? 'agent-rolecast/panel-summary-v7'
+      : v6
+        ? 'agent-rolecast/panel-summary-v6'
+        : v5
+          ? 'agent-rolecast/panel-summary-v5'
+          : v4
+            ? 'agent-rolecast/panel-summary-v4'
+            : v3
+              ? 'agent-rolecast/panel-summary-v3'
+              : modern
+                ? 'agent-rolecast/panel-summary-v2'
+                : 'agent-rolecast/panel-summary-v1',
     inputFormat: format,
     baseline: baseline ?? 'legacy',
     rotation: data.rotation ?? 0,
@@ -825,9 +942,77 @@ export function summarizeStudy(data) {
     conclusion: '不同材料的描述性对照，存在顺序与难度差异。脚本仅用于回归，不能证明真实节省。',
   };
 }
-export function mergeStudies(inputs, distinct = false) {
+// A session identifies a run of the exercise, not a person. An early export
+// and a continued export can share a prefix without having the same length.
+function overlap(a, b) {
+  if (
+    !a.session ||
+    a.session !== b.session ||
+    a.host !== b.host ||
+    a.course !== b.course ||
+    a.bank !== b.bank ||
+    a.format !== b.format
+  )
+    return null;
+  const sameDesign = ['first', 'baseline', 'rotation', 'variant'].every((k) => a[k] === b[k]);
+  const n = Math.min(a.rounds.length, b.rounds.length);
+  let shared = 0;
+  while (
+    shared < n &&
+    a.rounds[shared].item === b.rounds[shared].item &&
+    JSON.stringify(a.rounds[shared].events) === JSON.stringify(b.rounds[shared].events)
+  )
+    shared++;
+  if (!sameDesign && !(shared > 0 && shared === n)) {
+    const used = (data) =>
+      schedule(data)
+        .slice(0, data.rounds.length)
+        .filter((r) => r.topic !== 'warm')
+        .map((r) => materialLabel(data.host, r));
+    const seen = new Set(used(a));
+    if (!used(b).some((id) => seen.has(id))) return null;
+  }
+  const reason =
+    shared === n
+      ? a.rounds.length === b.rounds.length
+        ? '操作记录重复'
+        : '一份表是另一份的前缀'
+      : '同场材料存在分叉';
+  return reason + '，相同起始轮次 ' + shared + '（含热身）';
+}
+export function mergeStudies(inputs, distinct = false, keep) {
   check(inputs.length >= 2 && inputs.length <= 32);
-  const reports = inputs.map(summarizeStudy);
+  let reports = inputs.map(summarizeStudy);
+  let selection;
+  if (keep !== undefined)
+    check(
+      !distinct && inputs.length === 2 && [1, 2].includes(keep),
+      '仅两份冲突原表可以选择保留第 1 或 2 份',
+    );
+  for (const [j, b] of inputs.entries())
+    for (let i = 0; i < j; i++) {
+      const reason = overlap(inputs[i], b);
+      if (!reason) continue;
+      if (keep === undefined)
+        throw Object.assign(
+          Error(
+            '第 ' +
+              (i + 1) +
+              ' 和 ' +
+              (j + 1) +
+              ' 份不能重复计入。' +
+              reason +
+              '。请选择一份，命令行可用 --keep 1 或 --keep 2。',
+          ),
+          { code: 'STUDY_OVERLAP', reason },
+        );
+      selection = { kept: keep, excluded: 3 - keep, reason };
+    }
+  if (keep !== undefined) {
+    check(selection, '两份表未发现同场重叠，不应丢弃其中一份');
+    reports = [reports[keep - 1]];
+    inputs = [inputs[keep - 1]];
+  }
   const seen = new Map(),
     sessions = new Map(),
     groups = new Map();
@@ -888,6 +1073,18 @@ export function mergeStudies(inputs, distinct = false) {
           blind: 0,
         });
       const g = groups.get(k);
+      if (r.judgment) {
+        const q = r.judgment;
+        g.judgments ??= {
+          expected: q.expected,
+          condition: q.group,
+          accept: 0,
+          reject: 0,
+          clarify: 0,
+          undecided: 0,
+        };
+        g.judgments[q.first ?? 'undecided']++;
+      }
       if (report.observation) {
         const counts = decisionCounts([r]);
         g.decisions ??= {
@@ -926,18 +1123,21 @@ export function mergeStudies(inputs, distinct = false) {
     }
   }
   return {
-    format: inputs.some((x) => x.format === studyFormatV6)
-      ? 'agent-rolecast/panel-groups-v6'
-      : inputs.some((x) => x.format === studyFormatV5)
-        ? 'agent-rolecast/panel-groups-v5'
-        : inputs.some((x) => x.format === studyFormatV4)
-          ? 'agent-rolecast/panel-groups-v4'
-          : inputs.some((x) => x.format === studyFormatV3)
-            ? 'agent-rolecast/panel-groups-v3'
-            : inputs.some((x) => x.format === studyFormatV2)
-              ? 'agent-rolecast/panel-groups-v2'
-              : 'agent-rolecast/panel-groups-v1',
+    format: inputs.some((x) => x.format === studyFormatV7)
+      ? 'agent-rolecast/panel-groups-v7'
+      : inputs.some((x) => x.format === studyFormatV6)
+        ? 'agent-rolecast/panel-groups-v6'
+        : inputs.some((x) => x.format === studyFormatV5)
+          ? 'agent-rolecast/panel-groups-v5'
+          : inputs.some((x) => x.format === studyFormatV4)
+            ? 'agent-rolecast/panel-groups-v4'
+            : inputs.some((x) => x.format === studyFormatV3)
+              ? 'agent-rolecast/panel-groups-v3'
+              : inputs.some((x) => x.format === studyFormatV2)
+                ? 'agent-rolecast/panel-groups-v2'
+                : 'agent-rolecast/panel-groups-v1',
     reports,
+    ...(selection ? { selection } : {}),
     groups: [...groups.values()].map((g) => ({ ...g, activeMs: g.timed ? g.activeMs : null })),
   };
 }

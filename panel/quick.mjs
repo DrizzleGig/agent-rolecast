@@ -131,6 +131,14 @@ export function compactTicket(plan, body, ordered) {
     !ticket.change &&
     !ticket.lastApproved &&
     !ticket.retry &&
+    !!ticket.contract &&
+    !ticket.contract.checks?.length &&
+    !ticket.contract.materials?.length &&
+    !ticket.contract.reads?.length &&
+    !ticket.contract.writes?.length &&
+    !ticket.contract.receiveFrom?.length &&
+    !ticket.contract.deps?.length &&
+    !ticket.contract.context &&
     !b.stops.length &&
     !b.warnings.length &&
     !b.paused.length &&

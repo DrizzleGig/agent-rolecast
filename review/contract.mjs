@@ -258,6 +258,25 @@ export function compile(
       binding.receiveFrom = task.receiveFrom;
     if (Object.hasOwn(contexts, task.id))
       binding.context = bindContext(contexts[task.id], engine, previous, rows, binding, result.host);
+    // An old reader must reject both dispatch (format) and acceptance (rule schema).
+    // Keep a historical stamp only when its entire original binding still matches.
+    const guarded = (d) => d.requirePass || d.evidenceRecords?.some((r) => r.mode === 'respond');
+    const legacyDelivery = historical && prev.contract.format < 10 && !!binding.checks;
+    const bindBrief = (brief) => {
+      binding.brief = brief;
+      binding.persona.instructionsDigest = digest(brief);
+      if (dsh) binding.preset = 'rolecast-' + digest([task.ref, task.role.card, brief]).slice(0, 24);
+    };
+    if (legacyDelivery && task.checks.some((d) => d.evidenceRecords?.some((r) => r.check))) {
+      const original = task.brief.replaceAll(
+        '缺口按“编号｜无记录｜原因=尚未取得回放授权”填写',
+        '缺口按“编号｜无记录｜原因=具体说明”填写',
+      );
+      if (original === prev.contract.brief) bindBrief(original);
+    }
+    if (!legacyDelivery && binding.checks?.some(guarded)) {
+      binding.checks = binding.checks.map((d) => (guarded(d) ? { ...d, assurance: 2 } : d));
+    }
     binding.format = formatOf(binding);
     if (binding.format >= 6) binding.receiveFrom = task.receiveFrom;
     // Recommender updates alone do not invalidate an unchanged approval. A finished
@@ -280,6 +299,16 @@ export function compile(
         rows.push(prev);
         continue;
       }
+    }
+    if (legacyDelivery) {
+      if (digest(binding) === prev.own && canonical(upstream) === canonical(prev.contract.upstream)) {
+        rows.push(prev);
+        continue;
+      }
+      // A changed task cannot inherit either the historical instruction or its DSH preset.
+      if (binding.brief !== task.brief) bindBrief(task.brief);
+      binding.checks = binding.checks.map((d) => (guarded(d) ? { ...d, assurance: 2 } : d));
+      binding.format = formatOf(binding);
     }
     const own = digest(binding);
     const contract = { ...binding, upstream };
