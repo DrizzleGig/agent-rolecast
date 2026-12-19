@@ -20,6 +20,7 @@ const assets = new Map([
   ['/panel.css', ['panel.css', 'text/css']],
   ['/delivery.mjs', ['delivery.mjs', 'text/javascript']],
   ['/engineering.js', ['../dist/planner/engineering.js', 'text/javascript']],
+  ['/records.js', ['../dist/planner/records.js', 'text/javascript']],
   ['/delivery.js', ['../dist/planner/delivery.js', 'text/javascript']],
   ['/schema.js', ['../dist/planner/schema.js', 'text/javascript']],
   ['/inspection.mjs', ['inspection.mjs', 'text/javascript']],
@@ -69,6 +70,9 @@ function dispatch(engine, session, action, b) {
   if (action === 'confirm' && Object.hasOwn(b, 'ackContext')) {
     ensure(typeof b.ackContext === 'boolean', 'INPUT', '请明确确认交接');
     shape(b, [...required, 'ackContext'], '操作');
+  } else if (['accept', 'assess', 'manual'].includes(action) && Object.hasOwn(b, 'recordAck')) {
+    shape(b, [...required, 'recordAck'], '操作');
+    str(b.recordAck, '原稿复核摘要', 64);
   } else shape(b, required, '操作');
   for (const key of required) {
     ensure(Object.hasOwn(b, key), 'INPUT', '缺少字段 ' + key);
@@ -154,11 +158,11 @@ function dispatch(engine, session, action, b) {
     case 'resume':
       return engine.resume(id, rev, run);
     case 'assess':
-      return engine.accept(id, rev, run, b.resultHash, b.feedback);
+      return engine.accept(id, rev, run, b.resultHash, b.feedback, b.recordAck);
     case 'accept':
-      return engine.accept(id, rev, run, b.resultHash);
+      return engine.accept(id, rev, run, b.resultHash, undefined, b.recordAck);
     case 'manual':
-      return engine.acceptManual(id, rev, b.task, b.stamp, b.result, b.ack);
+      return engine.acceptManual(id, rev, b.task, b.stamp, b.result, b.ack, b.recordAck);
     case 'reconcile':
       return engine.reconcile(id, rev, run);
     case 'abandon':
@@ -229,6 +233,7 @@ export async function startPanel({ port = 0, ...options } = {}) {
           '/intervals.mjs',
           '/quality.mjs',
           '/operations.mjs',
+          '/trace.mjs',
           '/report.mjs',
           '/results.mjs',
         ].includes(req.url)

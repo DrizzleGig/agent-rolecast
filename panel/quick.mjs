@@ -62,6 +62,13 @@ export function compactCandidate(plan) {
     !plan.bindingStatus?.changed &&
     r.state === 'pending' &&
     !r.attempts &&
+    !r.change &&
+    !r.lastApproved &&
+    !r.permit &&
+    !r.run &&
+    !r.workSummary?.clarify &&
+    !r.workSummary?.migration &&
+    !r.workSummary?.evidence &&
     !r.waiting.length &&
     !plan.approvals.length &&
     !r.scopeIssue &&
@@ -158,9 +165,17 @@ export function recoveryMeter(run, contract) {
       base = contract?.context?.reuse;
     const valid = (x) => Number.isSafeInteger(x) && x >= 0;
     if (base && (!meter?.threadId || meter.threadId !== base.threadId))
-      return '线程不同或无法核实。新旧累计分开，原线程用量待核对，不能跨线程相减。';
+      return (
+        '线程不同或无法核实。原线程累计 ' +
+        (valid(base.usage?.totalTokens) ? base.usage.totalTokens + ' Token' : '未知') +
+        '，当前线程累计 ' +
+        (meter?.threadId && !meter.invalidMeter && valid(meter.cumulative?.totalTokens)
+          ? meter.cumulative.totalTokens + ' Token'
+          : '未知') +
+        '。原轮用量待核对，不能跨线程相减。'
+      );
     const delta = meter?.usage?.totalTokens;
-    if (meter?.invalidMeter || !valid(delta))
+    if (!meter?.threadId || meter?.invalidMeter || !valid(delta))
       return '本轮 Token 计量待核对。只按同一线程的累计差计入，换线程后分开记录。';
     if (base || meter.cumulative) {
       const total = meter.cumulative?.totalTokens,
@@ -208,12 +223,18 @@ export function recoveryMeter(run, contract) {
     (left === null
       ? '本项剩余次数未知。'
       : left === 0
-        ? '本项已达 ' + limit + ' 次上限，不能追加请求。'
+        ? ['first', 'tool', 'retry']
+            .filter((k) => count(k))
+            .map((k) => ({ first: '首次', tool: '工具续步', retry: '重试' })[k] + ' ' + count(k) + ' 次')
+            .join(' + ') +
+          '，已达上限 ' +
+          limit +
+          ' 次，不能追加请求。'
         : '本项上限 ' + limit + ' 次，名额剩余 ' + left + ' 次，仍受预算及重试上限约束。') +
     (Number.isSafeInteger(contract?.retryLimit)
       ? '自动重试上限 ' + contract.retryLimit + ' 次，已放行 ' + count('retry') + ' 次。'
       : '自动重试上限待核。') +
-    '对账不新增派遣。另行派遣须重新核对并授权。'
+    '对账不新增派遣，也不重置名额。另行派遣须重新核对并授权。'
   );
 }
 

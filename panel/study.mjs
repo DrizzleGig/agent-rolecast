@@ -1,4 +1,5 @@
 // This format is intentionally separate from same-input M0. Timestamps are relative milliseconds.
+import { extraEvent, waitEvent, trace } from './trace.mjs';
 import { operations, gesture, operationCode, diagnosticSummary } from './operations.mjs';
 import { auditRounds } from './quality.mjs';
 import { difference, emptyTimes, measureIntervals, reasonsFor, pairTotals } from './intervals.mjs';
@@ -7,6 +8,7 @@ import {
   courses,
   subjects,
   diagnostics,
+  focused,
   schedule,
   material,
   exerciseKey,
@@ -16,10 +18,11 @@ export const studyFormat = 'agent-rolecast/panel-evaluation-v1';
 export const studyFormatV2 = 'agent-rolecast/panel-evaluation-v2';
 export const studyFormatV3 = 'agent-rolecast/panel-evaluation-v3';
 export const studyFormatV4 = 'agent-rolecast/panel-evaluation-v4';
-export const studyBuild = '0.7.10';
-const v4Builds = [studyBuild, '0.0.1-p7.10'];
+export const studyFormatV5 = 'agent-rolecast/panel-evaluation-v5';
+export const studyBuild = '0.7.11';
+const v4Builds = ['0.7.10', '0.0.1-p7.10'];
 export const isStudy = (x) =>
-  [studyFormat, studyFormatV2, studyFormatV3, studyFormatV4].includes(x?.format);
+  [studyFormat, studyFormatV2, studyFormatV3, studyFormatV4, studyFormatV5].includes(x?.format);
 export const stages = {
   preparation: '读题',
   assignment: '分工',
@@ -45,7 +48,7 @@ function exact(o, keys) {
   );
 }
 const ms = (x) => Number.isSafeInteger(x) && x >= 0 && x <= 86400000;
-function score(round, desc, host, last, baseline, v3, v4) {
+function score(round, desc, host, last, baseline, v3, v4, v5) {
   const actions = {
     wrongAccept: 0,
     wrongReturn: 0,
@@ -71,7 +74,7 @@ function score(round, desc, host, last, baseline, v3, v4) {
   const setup = !desc,
     panel = desc?.method === 'panel',
     audit = desc?.topic === 'audit';
-  const handoff = panel && desc?.topic === 'evidence';
+  const handoff = panel && (desc?.topic === 'evidence' || desc?.condition === 'repair');
   const steps = setup ? [] : material(host, desc).steps;
   let stage = 'preparation',
     start,
@@ -118,9 +121,11 @@ function score(round, desc, host, last, baseline, v3, v4) {
         raw !== 'interrupted' && raw !== 'idle' && !/^badReceive/.test(raw),
         '请区分中断或交接错误的原因',
       );
-    const code = v4 ? operationCode(raw) : raw;
+    const code =
+      v5 && /^recovered[1-7]$/.test(raw) ? 'approve' + raw.at(-1) : v4 ? operationCode(raw) : raw;
     check(
       !delay ||
+        (v5 && panel && waitEvent(code)) ||
         (panel &&
           [
             'io',
@@ -211,6 +216,14 @@ function score(round, desc, host, last, baseline, v3, v4) {
     }
     const step = steps[i];
     check(step, '完成后仍在操作');
+    if (v5 && extraEvent(code)) {
+      check(panel, '手选不能记录面板细项');
+      if (code === 'startRequest')
+        check(!submitted && !audit && (authorized & (1 << i)) !== 0, '未授权的启动请求');
+      if (['confirmRequest', 'localRetry', 'localConsent'].includes(code))
+        check(reviewed, '未核对就提交确认');
+      continue;
+    }
     if (
       v4 &&
       gesture(code, {
@@ -452,6 +465,8 @@ function score(round, desc, host, last, baseline, v3, v4) {
       (panel && phaseMs.review <= 0))
   )
     issues.push('duration');
+  if (v5 && events.some(([, code]) => ['denyIO', 'noStartIO', 'receivedUnknown'].includes(code)))
+    issues.push('unconfirmed');
   const complete = !issues.length;
   return {
     last,
@@ -467,6 +482,7 @@ function score(round, desc, host, last, baseline, v3, v4) {
       ...(v3 ? { actions } : {}),
       ...(formal ? { familiarity: round.familiarity } : {}),
       ...(v4 ? { operations: operations(events, desc, steps, complete) } : {}),
+      ...(v5 && desc ? { trace: trace(events, desc, steps, complete) } : {}),
       ...(desc?.style ? { mixed } : {}),
       ...(modern ? { fieldErrors, reusedSteps: [...reused] } : {}),
       wallMs: last - start,
@@ -491,8 +507,65 @@ function score(round, desc, host, last, baseline, v3, v4) {
     },
   };
 }
+// The two paths of a focused exercise have their own denominator. Do not pool them with complete workflows.
+function studyGroups(planned, rows, details, source) {
+  const groups = Map.groupBy(planned, (r) => r.condition ?? r.style ?? r.fault ?? r.topic);
+  return [...groups].map(([key, list]) => {
+    const pairs = rows
+      .map((r, i) => ({ r, warnings: details[i].warnings }))
+      .filter(({ r }) => (r.condition ?? r.style ?? r.fault ?? r.topic) === key);
+    const timed = pairs.filter((x) => x.r.activeMs != null && !x.warnings.length);
+    const exclusions = pairs.flatMap(({ r, warnings }) => [
+      ...r.issues,
+      ...warnings,
+      ...(r.exposure === 'new' ? [] : [r.exposure]),
+      ...(r.mixed ? ['mixed'] : []),
+    ]);
+    if (list[0].condition) {
+      if (source !== 'human') exclusions.push('script');
+      if (pairs.some(({ r }) => r.familiarity === 'repeat')) exclusions.push('practiced');
+      if (pairs.some(({ r }) => r.familiarity === 'unknown')) exclusions.push('uncertain');
+    }
+    if (list.length > pairs.length) exclusions.push('absent');
+    const paths = ['manual', 'panel'].flatMap((method) => {
+      const count = list.filter((x) => x.method === method).length;
+      if (!count) return [];
+      const subset = pairs.filter((x) => x.r.method === method),
+        valid = timed.filter((x) => x.r.method === method);
+      const decisions = subset.flatMap((x) => x.r.trace.receipts.filter((y) => y.attempt === 1));
+      const confirms = subset.flatMap((x) => x.r.trace.confirmations);
+      return [
+        {
+          method,
+          planned: count,
+          completed: subset.filter((x) => x.r.done).length,
+          timed: valid.length,
+          activeMs: valid.length ? valid.reduce((s, x) => s + x.r.activeMs, 0) : null,
+          errors: subset.reduce((n, x) => n + Object.values(x.r.errors).reduce((a, b) => a + b, 0), 0),
+          disabled: decisions.filter((x) => x.disabled).length,
+          blockedAccept: decisions.filter((x) => x.missing).reduce((n, x) => n + x.blocked, 0),
+          blockedReturn: decisions.filter((x) => !x.missing).reduce((n, x) => n + x.blocked, 0),
+          passedMissing: decisions.filter((x) => x.missing && x.result === 'accept').length,
+          returnedComplete: decisions.filter((x) => !x.missing && x.result === 'return').length,
+          clicks: confirms.length,
+          issued: confirms.filter((x) => ['issued', 'recovered'].includes(x.outcome)).length,
+          submitted: subset.reduce((n, x) => n + x.r.counts.submissions, 0),
+        },
+      ];
+    });
+    const paired = !!list[0]?.condition && paths.length === 2 && !exclusions.length;
+    return {
+      key,
+      paths,
+      exclusions: [...new Set(exclusions)],
+      paired,
+      deltaMs: paired ? paths[1].activeMs - paths[0].activeMs : null,
+    };
+  });
+}
 export function summarizeStudy(data) {
-  const v4 = data?.format === studyFormatV4;
+  const v5 = data?.format === studyFormatV5;
+  const v4 = v5 || data?.format === studyFormatV4;
   const v3 = v4 || data?.format === studyFormatV3;
   const modern = v3 || data?.format === studyFormatV2;
   exact(data, [
@@ -522,12 +595,15 @@ export function summarizeStudy(data) {
   );
   if (v3)
     check(
-      (v4 ? v4Builds : [...v4Builds, '0.0.1-p7.9']).includes(data.build) &&
+      (v5 ? [studyBuild] : v4 ? v4Builds : [...v4Builds, studyBuild, '0.0.1-p7.9']).includes(
+        data.build,
+      ) &&
         typeof data.session === 'string' &&
         /^[0-9a-f]{8}$/.test(data.session),
       '评测版本或本次编号无效',
     );
   const diagnostic = Object.hasOwn(diagnostics, course);
+  if (!v5) check(!Object.hasOwn(focused, course) && !(data.bank >= 8), '旧表不支持新专项');
   if (v4 && course !== 'audit') check(data.bank != null, '缺少本次材料编号');
   if (!v4) check(!diagnostic && !(data.bank > 5), '旧格式不支持这套材料');
   if (!v3) check(data.baseline !== 'reset' && course !== 'quick', '旧格式不支持新题型');
@@ -535,13 +611,13 @@ export function summarizeStudy(data) {
   const baseline = modern ? data.baseline : undefined;
   const plan = schedule(data);
   check(Array.isArray(rounds) && rounds.length <= plan.length);
-  let prior = score(setup, null, host, 0, baseline, v3, v4);
+  let prior = score(setup, null, host, 0, baseline, v3, v4, v5);
   const configuration = prior.row;
   if (modern) check(configuration.done && setup.exposure === 'unknown', '宿主熟悉未完成');
   const rows = rounds.map((r, i) => {
     check(prior.row.done, '提前结束后又增加轮次');
     if (modern && plan[i].topic === 'warm') check(r.exposure === 'unknown', '热身不计见题');
-    prior = score(r, plan[i], host, prior.last, baseline, v3, v4);
+    prior = score(r, plan[i], host, prior.last, baseline, v3, v4, v5);
     return prior.row;
   });
   const warmCount = plan.filter((r) => r.topic === 'warm').length;
@@ -549,6 +625,12 @@ export function summarizeStudy(data) {
   const workflow = formal.filter((r) => !r.fault);
   const audits = auditRounds(data, rows, v3);
   const details = audits.slice(warmCount);
+  if (v5)
+    for (const [i, r] of formal.entries()) {
+      if (r.issues.includes('unconfirmed')) details[i].warnings.push('接口或接收结果未确认');
+      if (r.trace.starts.some((s) => s.task === 3 && s.submitted && s.received?.join() !== '2'))
+        details[i].warnings.push('C 接收来源与约定不符');
+    }
   const quick = course === 'quick';
   const compatible = quick
     ? []
@@ -594,6 +676,7 @@ export function summarizeStudy(data) {
     };
   });
   const comparisons = v3 ? strictComparisons : compatible;
+  const scenarios = v5 ? studyGroups(plan.slice(warmCount), formal, details, source) : undefined;
   let quickComparison;
   if (quick) {
     const reasons = [...reasonsFor(formal), ...details.flatMap((x) => x.warnings)];
@@ -618,16 +701,19 @@ export function summarizeStudy(data) {
       ? { build: data.build, session: data.session, compatibilityTotals: pairTotals(compatible) }
       : {}),
     ...(quick ? { quickComparison } : {}),
+    ...(v5 ? { scenarios } : {}),
     ...(diagnostic ? { diagnostic: diagnosticSummary(formal) } : {}),
     ...(v3 && data.bank ? { bank: data.bank } : {}),
     quality: { rounds: details, strictComparisons, strictTotals: pairTotals(strictComparisons) },
-    format: v4
-      ? 'agent-rolecast/panel-summary-v4'
-      : v3
-        ? 'agent-rolecast/panel-summary-v3'
-        : modern
-          ? 'agent-rolecast/panel-summary-v2'
-          : 'agent-rolecast/panel-summary-v1',
+    format: v5
+      ? 'agent-rolecast/panel-summary-v5'
+      : v4
+        ? 'agent-rolecast/panel-summary-v4'
+        : v3
+          ? 'agent-rolecast/panel-summary-v3'
+          : modern
+            ? 'agent-rolecast/panel-summary-v2'
+            : 'agent-rolecast/panel-summary-v1',
     inputFormat: format,
     baseline: baseline ?? 'legacy',
     rotation: data.rotation ?? 0,
@@ -661,12 +747,12 @@ export function summarizeStudy(data) {
 export function mergeStudies(inputs, distinct = false) {
   check(inputs.length >= 2 && inputs.length <= 32);
   const reports = inputs.map(summarizeStudy);
-  const seen = new Set(),
+  const seen = new Map(),
+    sessions = new Map(),
     groups = new Map();
   for (const [i, report] of reports.entries()) {
     const key = JSON.stringify([
       report.host,
-      report.inputFormat,
       report.baseline,
       report.bank ?? null,
       report.rotation,
@@ -674,10 +760,18 @@ export function mergeStudies(inputs, distinct = false) {
       report.first,
       report.variant,
       inputs[i].setup.events,
-      ...inputs[i].rounds.map((r) => r.events),
+      ...inputs[i].rounds.map((r) => r.events.filter(([, code]) => !extraEvent(code))),
     ]);
-    check(distinct || !seen.has(key), '同一份练习不能重复汇总');
-    seen.add(key);
+    const session = report.host + '/' + report.session;
+    if (report.session) {
+      check(
+        !sessions.has(session) || sessions.get(session) === report.inputFormat,
+        '同一会话不能跨版本重复汇总',
+      );
+      sessions.set(session, report.inputFormat);
+    }
+    check(!seen.has(key) || (distinct && seen.get(key) === report.inputFormat), '同一份练习不能重复汇总');
+    seen.set(key, report.inputFormat);
     for (const r of report.rounds) {
       const dims = {
         host: report.host,
@@ -694,6 +788,7 @@ export function mergeStudies(inputs, distinct = false) {
         order: r.order,
         exposure: r.exposure,
         ...(r.familiarity ? { familiarity: r.familiarity } : {}),
+        ...(r.condition ? { condition: r.condition } : {}),
         ...(r.example != null ? { example: r.example } : {}),
         fault: r.fault ?? null,
         ...(r.style ? { style: r.style, mixed: r.mixed } : {}),
@@ -724,13 +819,15 @@ export function mergeStudies(inputs, distinct = false) {
     }
   }
   return {
-    format: inputs.some((x) => x.format === studyFormatV4)
-      ? 'agent-rolecast/panel-groups-v4'
-      : inputs.some((x) => x.format === studyFormatV3)
-        ? 'agent-rolecast/panel-groups-v3'
-        : inputs.some((x) => x.format === studyFormatV2)
-          ? 'agent-rolecast/panel-groups-v2'
-          : 'agent-rolecast/panel-groups-v1',
+    format: inputs.some((x) => x.format === studyFormatV5)
+      ? 'agent-rolecast/panel-groups-v5'
+      : inputs.some((x) => x.format === studyFormatV4)
+        ? 'agent-rolecast/panel-groups-v4'
+        : inputs.some((x) => x.format === studyFormatV3)
+          ? 'agent-rolecast/panel-groups-v3'
+          : inputs.some((x) => x.format === studyFormatV2)
+            ? 'agent-rolecast/panel-groups-v2'
+            : 'agent-rolecast/panel-groups-v1',
     reports,
     groups: [...groups.values()].map((g) => ({ ...g, activeMs: g.timed ? g.activeMs : null })),
   };

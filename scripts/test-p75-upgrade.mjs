@@ -7,8 +7,18 @@ import { pathToFileURL } from 'node:url';
 import { isolated, repo } from '../p0/process.mjs';
 import { Engine } from '../review/engine.mjs';
 import { maintain } from '../bin/ledger.mjs';
-import { accept, authorize } from '../test/review-helpers.mjs';
+import { accept, authorize, session } from '../test/review-helpers.mjs';
 const legacy = [
+  ...(process.argv.includes('--include-v710')
+    ? [
+        [
+          'v0.7.10',
+          'releases/0.7.10',
+          '3701cedd152aa02dc198d96a3bb64db7b9fc7c086330305adc6794d2e2bd244c',
+          'agent-rolecast-0.7.10.tgz',
+        ],
+      ]
+    : []),
   ...(process.argv.includes('--include-p79')
     ? [['p7.9', '.p79', 'f571233c0d24ce35ac528d6d8cdb3c941326747cf3c2fa79a688af2871dcd10d']]
     : []),
@@ -38,8 +48,8 @@ const snapshot = (v) => [
   v.runs,
   v.journal,
 ];
-for (const [target, folder, sha] of legacy) {
-  const file = join(repo, folder, 'agent-rolecast-0.0.1-' + target + '.tgz');
+for (const [target, folder, sha, filename = 'agent-rolecast-0.0.1-' + target + '.tgz'] of legacy) {
+  const file = join(repo, folder, filename);
   assert.equal(createHash('sha256').update(readFileSync(file)).digest('hex'), sha);
   await isolated('p75-upgrade', async ({ cwd, home, env }) => {
     execFileSync('tar', ['-xzf', file, '-C', home], { env, windowsHide: true });
@@ -84,6 +94,125 @@ for (const [target, folder, sha] of legacy) {
       console.log('PASS p7.7 双宿主 v1 原包复算逐轮一致，拒绝 v2');
     }
     const { Engine: Legacy } = await import(pathToFileURL(join(home, 'package', 'review', 'engine.mjs')));
+
+    if (target === 'v0.7.10') {
+      for (const host of ['codex', 'dsh']) {
+        const { offline, permit } = await import('../test/p71-helpers.mjs');
+        let cleanup;
+        const managed = offline(
+          {
+            after(fn) {
+              cleanup = fn;
+            },
+          },
+          host,
+        );
+        const OldHost = await import(pathToFileURL(join(home, 'package', host, 'engine.mjs')));
+        const oldWorker = new (host === 'codex' ? OldHost.CodexEngine : OldHost.DSHEngine)(
+          managed.options,
+          managed.profile,
+        );
+        let sends = 0;
+        oldWorker.dispatch = () => {
+          sends++;
+        };
+        try {
+          const id = managed.create({
+            host,
+            draft: {
+              goal: '受管证据',
+              tasks: ['X', 'Y', 'Z'].map((id) => ({
+                id,
+                title: '核对',
+                delivery: { evidenceRecords: [{ id: 'V4', mode: 'provide' }] },
+              })),
+            },
+          });
+          const granted = permit(managed, id),
+            claim = managed.claim(id, 1, permit(managed, id, 'Y'));
+          const q = managed.review(session, id, 1, ['Z']),
+            before = snapshot(managed.view(id));
+          const stale = { code: 'PLAN_STALE' };
+          assert.throws(() => oldWorker.confirm(session, q.key, q.seal, false, true), stale);
+          assert.throws(() => oldWorker.start(id, 1, granted), stale);
+          assert.throws(() => oldWorker.validateClaim(claim.id, claim.key), stale);
+          assert.equal(sends, 0);
+          assert.deepEqual(snapshot(managed.view(id)), before);
+          console.log('PASS', host, '受管旧执行器不接受格式 8，派遣 0');
+        } finally {
+          oldWorker.close();
+          cleanup();
+        }
+        const opt = { home: join(home, 'rules8-' + host), project: cwd };
+        const e = new Engine(opt),
+          old = new Legacy(opt);
+        try {
+          const id = e.create({
+            host,
+            draft: {
+              goal: '检查格式',
+              tasks: ['A', 'B', 'C', 'M', 'D'].map((id) => ({
+                id,
+                title: '核对' + id,
+                ...(id === 'M' ? { method: 'manual' } : {}),
+                delivery: { evidenceRecords: [{ id: 'V4', mode: 'provide' }] },
+              })),
+            },
+          });
+          const [a, b, d] = authorize(e, id, ['A', 'B', 'D']);
+          const r = e.start(id, 1, b),
+            claim = e.claim(id, 1, d);
+          const ticket = e.review(session, id, 1, ['C']);
+          const before = snapshot(e.view(id));
+          const stale = { code: 'PLAN_STALE' };
+          assert.throws(() => old.review(session, id, 1, ['C']), stale);
+          assert.throws(() => old.confirm(session, ticket.key, ticket.seal), stale);
+          assert.throws(() => old.claim(id, 1, a), stale);
+          assert.throws(() => old.start(id, 1, a), stale);
+          assert.throws(() => old.deliver(claim.id, claim.key), stale);
+          for (const feedback of [undefined, { reason: 'pass', severe: false }])
+            assert.throws(
+              () => old.accept(id, 1, r.id, r.resultHash, feedback),
+              /evidenceRecords|交付规范/,
+            );
+          assert.throws(
+            () =>
+              old.acceptManual(
+                id,
+                1,
+                'M',
+                e.view(id).rows[3].stamp,
+                { type: 'accepted-facts', text: 'V4' },
+                true,
+              ),
+            /evidenceRecords|交付规范/,
+          );
+          assert.deepEqual(snapshot(e.view(id)), before);
+          assert.throws(() => e.accept(id, 1, r.id, r.resultHash), { code: 'DELIVERY' });
+          const prior = old.create({
+            host,
+            draft: {
+              goal: '只核对编号',
+              tasks: [{ id: 'X', title: '核实', delivery: { evidenceIds: { advisory: ['X'] } } }],
+            },
+          });
+          const permit = authorize(old, prior, ['X'])[0],
+            view = old.view(prior);
+          assert.deepEqual(snapshot(e.view(prior)), snapshot(view));
+          const priorRun = e.start(prior, 1, permit);
+          assert.equal(old.accept(prior, 1, priorRun.id, priorRun.resultHash).state, 'accepted');
+          assert.equal(e.view(prior).rows[0].state, 'accepted');
+          console.log(
+            'PASS',
+            host,
+            '旧版无法签发、领取、发送、验收格式 8，账本快照未变。旧格式 7 许可双向可用',
+          );
+        } finally {
+          old.close();
+          e.close();
+        }
+      }
+    }
     if (target === 'p7.9') {
       const old = await import(pathToFileURL(join(home, 'package', 'panel', 'study.mjs')));
       const { sample } = await import('../test/study-helpers.mjs');

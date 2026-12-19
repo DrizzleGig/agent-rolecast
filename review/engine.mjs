@@ -9,6 +9,20 @@ import { digest, ensure, fail, token, validateFacts } from './contract.mjs';
 import { compare, summarize } from '../dist/index.js';
 import { snapshot, parsePlan } from '../dist/planner/index.js';
 
+function checkRecordReview(row, rev, text, ack, run) {
+  if (!row.contract.checks?.some((d) => d.recordReview)) return {};
+  const hash = digest([
+    row.contract.id,
+    rev,
+    row.id,
+    row.stamp,
+    run?.id ?? null,
+    text,
+    (run?.artifacts ?? []).map((a) => [a.path, a.sha256]),
+  ]);
+  ensure(ack === hash, 'RECORD_REVIEW', '请逐条复核本次原稿与证据，内容变化后需要重新确认');
+  return { recordAck: hash };
+}
 export class Engine extends Ledger {
   // Dispatch accepts only a permit handle. All route and instruction fields come from the approved version.
   approved(doc, permitId) {
@@ -103,7 +117,7 @@ export class Engine extends Ledger {
     verifyTransfer(c, refs);
     return refs;
   }
-  acceptManual(id, rev, task, stamp, result, ack) {
+  acceptManual(id, rev, task, stamp, result, ack, recordAck) {
     return this.tx(() => {
       const { doc } = this.editable(id, rev);
       const row = this.item(doc, task);
@@ -114,12 +128,14 @@ export class Engine extends Ledger {
       );
       const hash = validateFacts(result);
       const check = requireDelivery(row.contract, result);
+      const reviewed = checkRecordReview(row, rev, result.text, recordAck);
       const existing = this.status(doc, row).manual;
       if (existing) {
         ensure(existing.hash === hash, 'LOCKED', '已验收的交付不能直接覆盖');
         return existing;
       }
       const manual = {
+        ...reviewed,
         id: randomUUID(),
         plan: id,
         task,
@@ -504,7 +520,7 @@ export class Engine extends Ledger {
     }, false);
     return this.ingest(runId, this.host.reconcile(runId, r.state === 'stopping'));
   }
-  accept(id, rev, runId, resultHash, feedback) {
+  accept(id, rev, runId, resultHash, feedback, recordAck) {
     return this.tx(() => {
       const { doc } = this.editable(id, rev);
       const r = this.run(runId);
@@ -568,6 +584,7 @@ export class Engine extends Ledger {
           'TEST_PROOF',
           '请附独立实测的范围、结果及入参不变性检查记录。格式通过不代表代码正确',
         );
+      Object.assign(r, checkRecordReview(this.item(doc, r.task), rev, r.result.text, recordAck, r));
       r.acceptedAt = this.now();
       r.accepted = resultHash;
       r.state = 'accepted';

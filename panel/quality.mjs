@@ -48,7 +48,8 @@ export function inspectReceipts(events, timed) {
 // P7.8/P7.9 fixed reference cards for the offline bank, cross-checked against plan() in tests.
 // Match by card, provider, model and effort, never by the presence of a reuse event.
 export function referenceCard(host, topic, step) {
-  const engineer = topic === 'engineering' || (topic === 'evidence' && step === 2);
+  const engineer =
+    topic === 'engineering' || (['evidence', 'relay', 'retry'].includes(topic) && step === 2);
   const diagnosis = topic === 'engineering' && step === 1;
   const dsh = host === 'dsh';
   return {

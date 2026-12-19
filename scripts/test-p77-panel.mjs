@@ -5,7 +5,7 @@ import { execFileSync } from 'node:child_process';
 import assert from 'node:assert/strict';
 import { startPanel } from '../review/server.mjs';
 import { material, schedule, probes } from '../panel/lessons.mjs';
-import { summarizeStudy, studyFormat, studyFormatV4 } from '../panel/study.mjs';
+import { summarizeStudy, studyFormat, studyFormatV5 } from '../panel/study.mjs';
 import { plan } from '../dist/planner/index.js';
 
 const baselineMode = process.argv.includes('--reset') ? 'reset' : 'reuse';
@@ -237,8 +237,16 @@ try {
           await act('prepareRow');
         }
         await act('save');
-        await closed();
-        await act('all');
+        if (fault === 'transfer') {
+          await p.getByText(/保留选择 A、B.*等待 A/).waitFor();
+          await act('close');
+          await closed();
+          assert.equal(await p.isChecked('[data-pick=B]'), true);
+          assert.equal(await p.isChecked('[data-pick=A]'), true);
+        } else {
+          await closed();
+          await act('all');
+        }
         await act('review');
       }
       await act('confirm');
@@ -255,7 +263,7 @@ try {
         /\.sqlite|username|[A-Z]:\\|threadId|许可|核验|[a-f0-9]{32}|\d{4}-\d\d-\d\dT|gpt-|deepseek|素材|Bearer/i,
       );
       const input = JSON.parse(raw);
-      assert.equal(input.format, modern ? studyFormatV4 : studyFormat);
+      assert.equal(input.format, modern ? studyFormatV5 : studyFormat);
       const r = summarizeStudy(input);
       assert.equal(r.source, 'script');
       assert.equal(r.host, host);

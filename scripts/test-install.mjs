@@ -9,9 +9,14 @@ import pkg from '../package.json' with { type: 'json' };
 
 const cli =
   process.env.npm_execpath ?? join(dirname(process.execPath), 'node_modules/npm/bin/npm-cli.js');
-const out = join(repo, '.p710'),
+const out = join(repo, '.p711'),
   old = join(repo, '.p6', 'agent-rolecast-0.0.1-p6.0.tgz');
 const prev = '0.0.1-p6.0';
+const released = join(repo, 'releases', '0.7.10', 'agent-rolecast-0.7.10.tgz');
+assert.equal(
+  createHash('sha256').update(readFileSync(released)).digest('hex'),
+  '3701cedd152aa02dc198d96a3bb64db7b9fc7c086330305adc6794d2e2bd244c',
+);
 const node = (cwd, env, args) =>
   execFileSync(process.execPath, args, { cwd, env, windowsHide: true, encoding: 'utf8', timeout: 90000 });
 const npm = (cwd, env, ...args) =>
@@ -33,6 +38,10 @@ assert.equal(manifest.version, pkg.version);
 assert.ok(existsSync(old), 'Please provide the previous P6.0 preview in .p6 for the upgrade check');
 const names = manifest.files.map((f) => f.path);
 for (const f of [
+  'dist/planner/records.js',
+  'panel/trace.mjs',
+  'docs/P7.11.zh-CN.md',
+  'examples/records.json',
   'panel/budget.mjs',
   'panel/flow.mjs',
   'review/context.mjs',
@@ -104,6 +113,10 @@ for (const f of names) {
     f,
     /(^|\/)(\.p\d|node_modules|\.env|\.git|auth\.json|\.credentials|test|scripts|p0)(\/|$)|\.(log|sqlite|db|tgz|lock)$/i,
   );
+  assert.doesNotMatch(
+    f,
+    /^docs\/HANDOFF|experiments|(?:REVIEW|PLAN)\.zh-CN|rolecast-panel-evaluation-|^\.p\d+|^releases\//i,
+  );
   const s = readFileSync(join(repo, f), 'utf8');
   assert.ok(
     !s.includes(process.env.USERPROFILE ?? 'USER_PROFILE_UNSET') &&
@@ -169,8 +182,23 @@ for (const beat of hasBeat ? [false, true] : [false]) {
       "const id=e.create({host:'codex',draft:{goal:'preview',tasks:[{id:'R',kind:'document',title:'preview',delivery:{format:'text'}}]}});const s='a'.repeat(40),q=e.review(s,id,1,['R']);e.confirm(s,q.key,q.seal);console.log(id)",
     );
     assert.match(id, /^[\da-f-]{36}$/i);
+    install(released);
+    assert.equal(rc('--version').trim(), '0.7.10');
+    assert.equal(probe("console.log(e.view('" + id + "').rows[0].state)"), 'approved');
+    const oldId = probe(
+      "const id=e.create({host:'dsh',draft:{goal:'old',tasks:[{id:'V',title:'核验',delivery:{evidenceIds:{advisory:['V4']}}}]}});const s='a'.repeat(40),t=e.review(s,id,1,['V']);e.confirm(s,t.key,t.seal);console.log(id)",
+    );
     install(artifact);
     checkBeat();
+    assert.equal(rc('--version').trim(), pkg.version);
+    assert.equal(
+      probe(
+        "const id='" +
+          oldId +
+          "',row=e.view(id).rows[0];console.log(row.contract.format,e.start(id,1,row.permit.id).state)",
+      ),
+      '7 completed',
+    );
     const report = JSON.parse(rc('doctor', '--json'));
     assert.equal(report.version, pkg.version);
     assert.ok(existsSync(rc('evaluate').trim()));
@@ -194,7 +222,7 @@ for (const beat of hasBeat ? [false, true] : [false]) {
           assert.equal(x.live,false);
           assert.equal(x.exercise,exercise);
           assert.equal(x.plans.length,0);
-          for(const file of ['exercise.mjs','exercise.css','study.mjs','lessons.mjs','report.mjs','intervals.mjs','results.mjs','review/json.mjs'])assert.ok((await fetch(server.origin+'/'+file)).ok);
+          for(const file of ['exercise.mjs','exercise.css','study.mjs','trace.mjs','records.js','lessons.mjs','report.mjs','intervals.mjs','results.mjs','review/json.mjs'])assert.ok((await fetch(server.origin+'/'+file)).ok);
           const {id}=await request('lesson',{course:'all',first:'manual',variant:0,index:0});
           const v=await request('view',{id});
           assert.equal(v.rows[0].contract.mode,'mock-only');
@@ -302,13 +330,14 @@ for (const beat of hasBeat ? [false, true] : [false]) {
     checks.push({
       beat,
       upgrade: prev,
+      via: '0.7.10',
       version: pkg.version,
       savedRoles: true,
       configPreserved: true,
       restoredRuns: 1,
     });
     console.log(
-      'PASS offline install, P6.0 permit, upgrade, bundle, uninstall, restore, agent-beat =',
+      'PASS offline install, P6.0 + v0.7.10 permits, upgrade, bundle, uninstall, restore, agent-beat =',
       beat,
     );
   });

@@ -146,6 +146,24 @@ function rowFor(p: PlanInput, t: Task, host: Snapshot, get?: Resolve) {
   if (checks.length === 2 && checks[0]!.target === checks[1]!.target) {
     const a = checks[0]!,
       b = checks[1]!;
+    for (const [rule, other] of [
+      [a, b],
+      [b, a],
+    ] as const) {
+      if (!rule.evidenceRecords) continue;
+      const ids = new Set([
+        ...(other.evidenceRecords ?? []).map((x) => x.id),
+        ...(other.evidenceIds?.required ?? []),
+        ...(other.evidenceIds?.advisory ?? []),
+      ]);
+      if (
+        rule.evidenceRecords.some((x) => ids.has(x.id)) ||
+        !['text', 'evidence', 'sections'].includes(other.format)
+      ) {
+        errors.push('同一目标的逐条记录与人设或任务规范冲突，请核对编号和格式');
+        break;
+      }
+    }
     const required = checks.flatMap((d) => d.required ?? []),
       denied = checks.flatMap((d) => d.forbidden ?? []);
     if (

@@ -12,6 +12,7 @@ import { flowUI } from './flow.mjs';
 import { ruleEditor, readRule, listenForTests, suggestedIds } from './delivery.mjs';
 import {
   receiptSignals,
+  resumeSelection,
   reviewChecklist,
   returnPreview,
   retrySummary,
@@ -168,13 +169,20 @@ let session = sessionStorage.getItem('rolecast'),
 const picked = new Set();
 let resumeReview;
 async function api(action, b = {}) {
+  exercise?.request(action);
   const began = performance.now();
-  const res = await fetch('/api/' + action, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (session || '') },
-    body: JSON.stringify(b),
-  });
-  const value = await res.json();
+  let res, value;
+  try {
+    res = await fetch('/api/' + action, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (session || '') },
+      body: JSON.stringify(b),
+    });
+    value = await res.json();
+  } catch {
+    exercise?.response(action, b, false, null, performance.now() - began);
+    throw Object.assign(Error('接口回包未确认，请刷新后按原记录核对。'), { code: 'IO_UNKNOWN' });
+  }
   exercise?.response(action, b, res.ok, value, performance.now() - began);
   if (!res.ok) throw Object.assign(Error(value.message), value);
   return value;
@@ -503,12 +511,42 @@ function reviewScopeCard(c, row, run) {
   if (!checks.length) return '';
   return `<section class="note hint full scope-summary"><strong>审阅范围与待核实条目</strong><dl>${checks.map((x) => '<dt>' + h(x.label) + '</dt><dd>' + h(x.detail) + '</dd>').join('')}</dl></section>`;
 }
+function recordPlan(c) {
+  return (c.checks ?? [])
+    .filter((d) => d.evidenceRecords)
+    .map((d) => '<pre>' + h(deliveryBrief(d)) + '</pre>')
+    .join('');
+}
+function recordReview(c) {
+  return c.checks?.some((d) => d.recordReview)
+    ? '<label class="row note caution" id="record-advice"><input type="checkbox" id="record-ack">已逐条对照本次原稿核实记录或缺口</label>'
+    : '';
+}
+async function recordConsent(row, text, run) {
+  if (!row.contract.checks?.some((d) => d.recordReview)) return {};
+  if (!$('#record-ack')?.checked) {
+    $('#record-ack')?.focus();
+    throw Error('请逐条复核本次原稿并勾选确认。');
+  }
+  const payload = [
+    plan.id,
+    plan.revision,
+    row.id,
+    row.stamp,
+    run?.id ?? null,
+    text,
+    (run?.artifacts ?? []).map((a) => [a.path, a.sha256]),
+  ];
+  const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(payload)));
+  return { recordAck: Array.from(new Uint8Array(hash), (v) => v.toString(16).padStart(2, '0')).join('') };
+}
 function evidencePlan(c, id) {
   const rules = (c.checks ?? []).filter((d) => d.evidenceIds);
   const suggested = suggestedIds(c.acceptance);
-  if (!suggested.length && !rules.length) return '';
-  return `<section class="note hint evidence-plan"><b>验收证据</b>${rules.map((d) => `<p>${h(d.target ?? '最终回复')} · ${h(evidenceArea(d))} · 必需 ${h(fmt(d.evidenceIds.required ?? []))} · 提示 ${h(fmt(d.evidenceIds.advisory ?? []))}</p>`).join('')}
- ${suggested.length && !rules.some((d) => !d.target) ? `<p>验收文字提示 ${h(suggested.join('、'))}。需要拦截缺件时请先明确必需编号。</p>` : ''}
+  const records = recordPlan(c);
+  if (!suggested.length && !rules.length && !records) return '';
+  return `<section class="note hint evidence-plan"><b>验收证据</b>${records}${rules.length ? '只核对编号是否出现' : ''}${rules.map((d) => `<p>${h(d.target ?? '最终回复')} · ${h(evidenceArea(d))} · 必需 ${h(fmt(d.evidenceIds.required ?? []))} · 提示 ${h(fmt(d.evidenceIds.advisory ?? []))}</p>`).join('')}
+ ${suggested.length && !records && !rules.some((d) => !d.target) ? `<p>验收文字提示 ${h(suggested.join('、'))}。需要拦截缺件时请先明确必需编号。</p>` : ''}
  ${!exercise ? btn('reviewEvidence', '核对编号规则', '', id) : ''}</section>`;
 }
 function evidenceVerdict(contract, run) {
@@ -524,11 +562,44 @@ function evidenceVerdict(contract, run) {
   const brief = entries.length
     ? `<div class="evidence-state"><strong>${ids.length ? '缺少必需证据，不能验收' : '请复核编号对应的原文'}</strong>${entries.map((e) => `<div class="row spread"><span>${h(e.target)} · ${h(e.area)} · ${e.mode === 'required' ? '必需' : '提示'} ${h(e.id)}</span>${tag(!e.present ? '缺少' : e.uncertain ? '仍待核实' : '已列出', !e.present || e.uncertain ? 'caution' : 'good')}</div>`).join('')}</div>`
     : '';
-  return { brief, caution };
+  const missing = [];
+  const reports = (run.check?.items ?? [])
+    .map((item, i) => {
+      const rule = contract.checks[i];
+      if (!rule.evidenceRecords) return '';
+      const target = item.target ?? '最终回复';
+      const records =
+        item.records ??
+        rule.evidenceRecords.map((r) => ({ ...r, message: '没有可核对的原稿', matches: [] }));
+      return (
+        '<div class="evidence-state"><strong>' +
+        h(target) +
+        ' · 逐条核对</strong>' +
+        records
+          .map((r) => {
+            if (!r.met && r.mode !== 'advisory') missing.push(target + ' ' + r.id);
+            return (
+              '<div><b>' +
+              h(r.id) +
+              ' · ' +
+              { provide: '必须提供', respond: '必须回应', advisory: '仅提示' }[r.mode] +
+              '</b> ' +
+              tag(r.message, r.state === 'provided' ? 'good' : 'caution') +
+              r.matches.map((m) => '<pre>第 ' + m.line + ' 行　' + h(m.excerpt) + '</pre>').join('') +
+              '</div>'
+            );
+          })
+          .join('') +
+        '</div>'
+      );
+    })
+    .join('');
+  return { brief: reports + brief, caution, missing };
 }
 function correctionPanel(contract, run, row) {
   const missing = missingSources(receiptSignals(contract, run, sourceIds));
   const verdict = evidenceVerdict(contract, run);
+  missing.push(...verdict.missing);
   const ack = !exercise && run.check?.ok !== false && (verdict.caution || missing.length);
   const reason = `<label class="return-field">退回原因<select id="return-reason">${opts(
     [
@@ -546,6 +617,7 @@ function correctionPanel(contract, run, row) {
  ${missing.length ? `<div class="row spread"><strong>请核对缺件 · ${h(missing.join('、'))}</strong>${btn('materials', '缺少资料，退回补证', 'warn', row.id)}</div>` : ''}
  ${verdict.brief}
  ${reason}
+ ${run.check?.ok !== false ? recordReview(contract) : ''}
  ${ack ? '<label class="row note caution" id="ack-advice"><input type="checkbox" id="evidence-ack">已对照原稿复核提示项，确认交付符合约定</label>' : ''}
  <div id="material-preview" class="note caution" tabindex="-1" hidden>
  <b>缺少资料 · 待确认退回</b>
@@ -559,7 +631,7 @@ function receiptReview(contract, r, checks, assessRow) {
     .join('');
   const signals = receiptSignals(contract, r, sourceIds);
   return `<section class="compare-grid receipt">
-    <div><h3>任务约定</h3><p>${h(contract.deliverable)}</p><b>验收条件</b><p>${h(contract.acceptance)}</p>${contract.checks?.some((rule) => rule.evidenceIds) ? `<details><summary>查看已批准的交付规范</summary>${spec}</details>` : spec}</div>
+    <div><h3>任务约定</h3><p>${h(contract.deliverable)}</p><b>验收条件</b><p>${h(contract.acceptance)}</p>${contract.checks?.some((rule) => rule.evidenceIds || rule.evidenceRecords) ? `<details><summary>查看已批准的交付规范</summary>${spec}</details>` : spec}</div>
     <div><h3>原始交付</h3><small>原运行号 ${h(r.id)}</small>${delivery(r)}</div>
     ${assessRow ? correctionPanel(contract, r, assessRow) + reviewScopeCard(contract, assessRow, r) : ''}<div class="full"><h3>核验证据</h3>${signals.length ? `<ul class="receipt-signals">${signals.map((x) => `<li><b>${h(x.label)}</b> ${tag(x.detail, x.attention ? 'caution' : '')}</li>`).join('')}</ul>` : ''}${checks || '<p>没有自动结构检查，请按任务约定逐项核对原稿和依据。</p>'}
     ${contract.checks?.some((rule) => rule.testProof) ? note('需要独立实测记录。请先核对下方回执，并填写验证范围、入参不变性与结论。') : ''}
@@ -983,6 +1055,10 @@ async function preview(src, chosen = null) {
           : '本次修改未改变执行条件。',
       list.length ? 'caution' : 'hint',
     ) +
+      proposal.doc.rows
+        .filter((r) => list.some((c) => c.id === r.id))
+        .map((r) => recordPlan(r.contract))
+        .join('') +
       issues.map((x) => note(x, 'danger')).join('') +
       kv({
         失效许可: affected,
@@ -1111,6 +1187,7 @@ function compactCard(b) {
   const host = b.host.host.toUpperCase();
   return `<section class="compact-review stack" data-compact>
  <div class="row spread"><strong>${h(r.id)}　${h(c.title)}</strong>${tag(catalog.live ? '真实额度 · ' + host : '本机模拟 · ' + host, catalog.live ? 'caution' : 'good')}</div>
+ <small>首次单项文案 · 无交接 · 仅批准本次所列范围</small>
  <p>${h(b.goal)} · ${h(c.persona.card.name)}（${h(c.persona.ref)}）</p>
  <small>${catalog.live ? '确认并启动会向当前账号提交一次任务，可能消耗额度。' : '确认并模拟仅在本机运行。'}${c.requestLimit != null ? '最多放行 ' + h(c.requestLimit) + ' 次请求，含续步与重试。' : catalog.live ? '无法保证请求数或费用上限。' : '不连接模型。'} 主会话配置保持不变。</small>
  <div class="compact-pairs">
@@ -1193,17 +1270,27 @@ async function inspect(compact = false, only = null) {
       (b.rows.some((r) => r.contract.context)
         ? '<label class="row note caution"><input id="ack-context" type="checkbox">我已核对所选原文、保留时间和继承范围，同意按上述方式交接</label>'
         : '') +
-      (retry.length
-        ? `<label class="row note danger"><input type="checkbox" id="ack">我了解 ${h(retry.map((r) => r.id).join('、'))} 可能重复执行或再次计费，仍批准新尝试</label>`
-        : '') +
       `${catalog.live ? '<label class="row note caution"><input id="ack-live" type="checkbox">我已核对分工及材料，同意用当前 ' + hostLabel() + ' 账号执行所选任务并承担可能的额度消耗</label>' : ''}<p class="sub">仅确认不会启动。选择同时启动时，只启动本次已就绪项，验收后由你决定何时继续。快照 ${brief(review.seal)}</p>`,
-    b.budgetSummary.stops.length
+    b.budgetSummary.stops.length ||
+      (retry.length &&
+        (b.budgetSummary.paused.length ||
+          (b.budgetSummary.policy.action === 'pause' && b.budgetSummary.warnings.length)))
       ? btn('close', '返回调整预算', 'main')
-      : btn('confirm', '仅确认', autoStart ? '' : 'main') +
+      : (retry.length
+          ? `<div class="retry-consent"><small>方案已用及占用 ${b.budgetSummary.used.starts} 次 · ${h(budget.size(b.budgetSummary.used.tokens))} · ${h(budget.money(b.budgetSummary.used.cost, b.budgetSummary.unit))}<br>本次新预留 ${h(budget.size(b.budgetSummary.forecast.high))} · ${h(budget.money(b.budgetSummary.forecast.highCost, b.budgetSummary.unit))}</small>
+        <label><input type="checkbox" id="ack" aria-describedby="retry-help"> 我了解 ${h(retry.map((r) => r.id).join('、'))} 可能重复执行或再次计费，仍批准新尝试</label><small id="retry-help" role="status">勾选后才能确认，原号对账无需再授权。</small></div>`
+          : '') +
+          btn('confirm', '仅确认', autoStart ? '' : 'main') +
           (autoStart
             ? btn('confirmRun', (catalog.live ? '确认并启动 ' : '确认并模拟 ') + canRun + ' 项', 'main')
             : ''),
   );
+  if (fast) {
+    const footer = sheet.querySelector('footer');
+    const full = sheet.querySelector('[data-do="toFullReview"]');
+    footer.prepend(full);
+    full.textContent = '完整核对';
+  }
   const expand = sheet.querySelector('[data-do="expandReview"]');
   const regular = [...sheet.querySelectorAll('.regular > .review-more')];
   for (const el of regular)
@@ -1212,15 +1299,34 @@ async function inspect(compact = false, only = null) {
     };
 }
 async function startReady(rows) {
-  let count = 0;
+  let count = 0,
+    pending;
   try {
     for (const r of rows) {
-      await api('start', { ...scope(), permit: r.permit.id, scenario });
+      pending = r.permit.id;
+      await api('start', { ...scope(), permit: pending, scenario });
+      pending = null;
       count++;
       scenario = 'normal';
     }
+  } catch (error) {
+    if (error.code !== 'IO_UNKNOWN') throw error;
   } finally {
     await load(plan.id);
+  }
+  if (pending) {
+    const found = plan?.runs.find((r) => r.permit === pending);
+    if (found) {
+      scenario = 'normal';
+      return tip(
+        '启动回包丢失，已按原许可查到运行记录。请核对 ' + found.task + ' 的状态，未重发，后续项已暂停。',
+      );
+    }
+    return modal(
+      '启动结果未确认',
+      note('请刷新后按原记录核对。未重发，后续项已暂停。'),
+      btn('refresh', '读取最新分工'),
+    );
   }
   tip('已处理 ' + count + ' 项启动请求，请查看状态与回执。');
 }
@@ -1272,7 +1378,7 @@ async function act(action, id) {
     case 'reviewEvidence': {
       if (!r || locked(r) || !review?.body.rows.some((x) => x.id === id))
         throw Error('请刷新后重新核对。');
-      resumeReview = { plan, ids: review.body.rows.map((x) => x.id) };
+      resumeReview = { ...scope(), tick: plan.tick, ids: review.body.rows.map((x) => x.id) };
       review = null;
       edit(r);
       const fields = $('#sheet .check-fields');
@@ -1283,10 +1389,12 @@ async function act(action, id) {
     case 'reviewContext':
       if (!r || locked(r) || !review?.body.rows.some((x) => x.id === id))
         throw Error('请刷新后重新核对交接范围。');
-      resumeReview = { plan, ids: review.body.rows.map((x) => x.id) };
+      resumeReview = { ...scope(), tick: plan.tick, ids: review.body.rows.map((x) => x.id) };
       review = null;
       return flow.editContext(plan, r);
     case 'context':
+      if (picked.size)
+        resumeReview = { ...scope(), tick: plan.tick, ids: [...picked], returnToTasks: !picked.has(id) };
       return flow.editContext(plan, r);
     case 'previewContext':
       return preview(flow.prepared(plan, r));
@@ -1471,16 +1579,25 @@ async function act(action, id) {
     case 'prepareRow':
       return preview(changed(r));
     case 'save': {
-      const back = resumeReview?.plan === plan ? resumeReview.ids : null;
+      const back = resumeReview;
       if (adoption) await api('adopt', { ...adoption, hash: proposal.hash });
       else await api('revise', { ...scope(), input: draft, hash: proposal.hash });
       tab = 'tasks';
       await load(plan.id);
       resumeReview = null;
+      if (!back) exercise?.restored([], false); // Explicitly unselected.
       if (back) {
-        for (const row of plan.rows) if (back.includes(row.id) && selectable(row)) picked.add(row.id);
+        const { kept, reasons } = resumeSelection(back, plan, proposal, selectable);
+        for (const id of kept) picked.add(id);
+        exercise?.restored(kept, !!reasons.length);
         render();
-        if (picked.size) return inspect();
+        if (reasons.length)
+          return modal(
+            '已保存，请重新核对所选范围',
+            note('保留选择 ' + (kept.join('、') || '无') + '。' + reasons.join('。') + '。未签发许可。'),
+            btn('close', '返回任务'),
+          );
+        if (picked.size && !back.returnToTasks) return inspect();
       }
       return tip('已保存，受影响的工作项需要重新确认。');
     }
@@ -1507,13 +1624,51 @@ async function act(action, id) {
       return inspect();
     case 'confirm':
     case 'confirmRun': {
-      const receipt = await api('confirm', {
-        key: review.key,
-        seal: review.seal,
-        ackRetry: !!$('#ack')?.checked,
-        ...($('#ack-context') ? { ackContext: $('#ack-context').checked } : {}),
-        ...(catalog.live ? { ackLive: !!$('#ack-live')?.checked } : {}),
-      });
+      for (const [key, code, message] of [
+        ['ack', 'RETRY_CONSENT', '新尝试可能重复执行或再次计费，需另行确认。'],
+        ['ack-live', 'CONSENT', '请同意使用真实宿主及额度。'],
+        ['ack-context', 'CONTEXT_CONSENT', '请核对并同意交接范围。'],
+      ]) {
+        const field = $('#' + key);
+        if (field && !field.checked) {
+          exercise?.blocked(code);
+          field.focus();
+          if (key === 'ack') {
+            $('#retry-help').textContent = message;
+            field.setAttribute('aria-invalid', 'true');
+            return;
+          }
+          throw Error(message);
+        }
+      }
+      let receipt;
+      try {
+        receipt = await api('confirm', {
+          key: review.key,
+          seal: review.seal,
+          ackRetry: !!$('#ack')?.checked,
+          ...($('#ack-context') ? { ackContext: $('#ack-context').checked } : {}),
+          ...(catalog.live ? { ackLive: !!$('#ack-live')?.checked } : {}),
+        });
+      } catch (e) {
+        if (e.code !== 'IO_UNKNOWN') throw e;
+        const seal = review.seal,
+          id = plan.id;
+        review = null;
+        sheet.close();
+        await load(id);
+        const existing = plan?.approvals.find((a) => a.body.seal === seal);
+        if (existing) exercise?.recovered(existing.body.permits.map((p) => p.task));
+        return modal(
+          '核对确认结果',
+          note(
+            existing
+              ? '已查到原确认记录。未再次申请许可，请核对任务状态后决定是否启动。'
+              : '暂未查到确认结果，请先刷新核对，不要重复派遣。',
+          ),
+          btn('refresh', '读取最新分工'),
+        );
+      }
       tab = 'tasks';
       // Even if another tab replaced the plan, dispatch only permit IDs in the receipt just approved.
       const selected = receipt.permits
@@ -1536,7 +1691,10 @@ async function act(action, id) {
           note(
             '请只填写已核实的事实，不含密钥、日志和原始对话。摘要上限 8 KiB，验收后无法覆盖。主会话费用不会计入模拟账本。',
           ) +
-          ' <label class="field">事实摘要<textarea id="manual-text"></textarea></label><label class="row"><input type="checkbox" id="manual-ack">我已核对结果，允许后续工作使用这份摘要</label>',
+          recordPlan(r.contract) +
+          ' <label class="field">事实摘要<textarea id="manual-text"></textarea></label><div id="manual-records" aria-live="polite"></div>' +
+          recordReview(r.contract) +
+          '<label class="row"><input type="checkbox" id="manual-ack">我已核对结果，允许后续工作使用这份摘要</label>',
         btn('doManual', '验收人工成果', 'main', id),
       );
     case 'doManual':
@@ -1546,6 +1704,7 @@ async function act(action, id) {
         stamp: r.stamp,
         result: { type: 'accepted-facts', text: $('#manual-text').value },
         ack: $('#manual-ack').checked,
+        ...(await recordConsent(r, $('#manual-text').value)),
       });
       break;
     case 'accept':
@@ -1617,6 +1776,7 @@ async function act(action, id) {
         ...scope(),
         run: r.run.id,
         resultHash: r.run.resultHash,
+        ...(action === 'doAccept' ? await recordConsent(r, r.run.result.text, r.run) : {}),
         feedback: {
           reason: action === 'doAccept' ? 'pass' : $('#return-reason').value,
           severe: $('#severe').checked,
@@ -1695,6 +1855,22 @@ async function guarded(fn) {
     exercise?.sync();
   }
 }
+document.addEventListener('input', (e) => {
+  if (e.target.id === 'ack') {
+    e.target.removeAttribute('aria-invalid');
+    $('#retry-help').textContent = e.target.checked
+      ? '仅确认不会启动。'
+      : '勾选后才能确认，原号对账无需再授权。';
+  }
+  if (e.target.id !== 'manual-text') return;
+  $('#manual-ack').checked = false;
+  if ($('#record-ack')) $('#record-ack').checked = false;
+  const row = plan.rows.find((r) => r.id === $('[data-do=doManual]').dataset.id);
+  if (!row?.contract.checks?.some((d) => d.evidenceRecords)) return;
+  const items = row.contract.checks.map((d) => checkDelivery(d, e.target.value));
+  $('#manual-records').innerHTML = evidenceVerdict(row.contract, { check: { items } }).brief;
+  $('[data-do=doManual]').disabled = items.some((x) => !x.ok);
+});
 document.addEventListener('click', (event) => {
   const button = event.target.closest('button[data-do]');
   if (
@@ -1702,7 +1878,11 @@ document.addEventListener('click', (event) => {
     !button.disabled &&
     !busy &&
     exercise &&
-    !exercise.action(button.dataset.do, button.dataset.id)
+    !exercise.action(
+      button.dataset.do,
+      button.dataset.id,
+      button.dataset.do === 'reviewContext' ? review.body.rows.map((r) => r.id) : [...picked],
+    )
   )
     return;
   if (button && busy && ['doAccept', 'returnWork'].includes(button.dataset.do))
@@ -1714,6 +1894,7 @@ document.addEventListener('change', (event) => {
   if (x.id === 'return-reason') {
     const materials = x.value === 'materials';
     $('#material-preview').hidden = !materials;
+    if ($('#record-advice')) $('#record-advice').hidden = materials;
     if ($('#ack-advice')) $('#ack-advice').hidden = materials;
     $('#cancel-materials').hidden = !materials;
     $('#sheet [data-do="doAccept"]').hidden = materials;

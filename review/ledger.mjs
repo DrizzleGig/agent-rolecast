@@ -226,6 +226,7 @@ export class Ledger {
       !this.runtime || current.doc.host.binding === this.profile.binding,
       'PLAN_STALE',
       '入口绑定已变化。原方案只读，请按原号对账后预览待办草稿',
+      { reason: 'binding' },
     );
     return current;
   }
@@ -622,6 +623,13 @@ export class Ledger {
         '任务内容或预算依据已改变，请重新核对',
       );
       ensure(!latest.summary.stops.length, 'BUDGET', latest.summary.stops.join('。'));
+      if (rows.some((r) => r.retry))
+        ensure(
+          !latest.summary.paused.length &&
+            !(latest.summary.policy.action === 'pause' && latest.summary.warnings.length),
+          'BUDGET',
+          '补交预留不足或预算暂停，请先调整预算并重新核对',
+        );
       ensure(
         !rows.some((r) => r.retry) || ackRetry === true,
         'RETRY_CONSENT',

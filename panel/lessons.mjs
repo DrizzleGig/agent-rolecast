@@ -1,6 +1,12 @@
 // Public fictitious material, separate from the archived trials and holdout.
 export const subjects = { notice: '短文案', engineering: '两步工程', evidence: '补证交付' };
-export const diagnostics = { verdict: '缺件首判', transition: '接续下一项', recovery: '原号对账' };
+export const focused = { mixed: '混排首判', retry: '补交再确认', relay: '保存交接与正确配置' };
+export const diagnostics = {
+  ...focused,
+  verdict: '缺件首判',
+  transition: '接续下一项',
+  recovery: '原号对账',
+};
 export const courses = {
   ...diagnostics,
   ...subjects,
@@ -36,6 +42,8 @@ const freshNames = {
 };
 // Parallel forms for returning users. Keep the earlier banks frozen for old exports.
 export const materialBanks = {
+  8: 'P7.11 · 第一套',
+  9: 'P7.11 · 第二套',
   6: 'P7.10 · 第一套',
   7: 'P7.10 · 第二套',
   4: 'P7.9 · 第一套',
@@ -157,7 +165,9 @@ export function validDesign({ course, first, baseline, rotation, bank }) {
       (course === 'quick' && bank < 6))
   )
     return false;
-  if (Object.hasOwn(diagnostics, course) && ![6, 7].includes(bank)) return false;
+  if (Object.hasOwn(focused, course) !== [8, 9].includes(bank)) return false;
+  if (!Object.hasOwn(focused, course) && Object.hasOwn(diagnostics, course) && ![6, 7].includes(bank))
+    return false;
   if (course === 'quick')
     return baseline === 'quick' && rotation === 0 && ['compact', 'full'].includes(first);
   return (
@@ -197,6 +207,31 @@ export function schedule({ course, first, variant, baseline, rotation, bank }) {
     const manual = { ...warm, method: 'manual', variant: 1 };
     if (first === 'manual') practice.unshift(manual);
     else practice.push(manual);
+  }
+  if (Object.hasOwn(focused, course)) {
+    // Each pair sees separate inputs. Alternate the leading method between pairs.
+    const forms =
+      course === 'mixed'
+        ? ['complete', 'missing', 'negative', 'checklist']
+        : course === 'relay'
+          ? ['configured', 'repair']
+          : ['retry'];
+    if (variant) forms.reverse();
+    if (bank === 9) forms.push(forms.shift());
+    return [
+      ...practice,
+      ...forms.flatMap((condition, i) =>
+        [0, 1].map((j) => ({
+          topic: course,
+          order: 2 * i + j + 1,
+          method: (i + j) % 2 ? (first === 'manual' ? 'panel' : 'manual') : first,
+          set: bank,
+          variant: (variant + j) % 2,
+          example: 2 * i + j,
+          condition,
+        })),
+      ),
+    ];
   }
   if (course === 'verdict') {
     // Two matched pairs. Each path receives one complete item and one gap.
@@ -276,6 +311,65 @@ export function material(host, round) {
     start = (form?.start ?? (fresh ? 121 : 21)) + 20 * v + (dsh ? 10 : 0);
   let title, brief, steps;
   switch (topic) {
+    case 'mixed':
+    case 'retry':
+    case 'relay': {
+      const base =
+        1001 +
+        (round.set - 8) * 1000 +
+        (dsh ? 500 : 0) +
+        ['mixed', 'retry', 'relay'].indexOf(topic) * 100 +
+        round.example * 5;
+      const ids = [base, base + 1, base + 2].map(String);
+      const row = (id) => id + '｜已提供｜回放检查=通过';
+      const missing = (round.example + Number(dsh) + round.set) % 3;
+      const partial = ids
+        .filter((_, j) => j !== missing)
+        .map(row)
+        .join('\n');
+      const extra = {
+        missing: '',
+        negative: '未附 ' + ids[missing],
+        checklist: '应有编号清单 ' + ids.join('、'),
+        retry: '已补齐 ' + ids[missing],
+      }[round.condition];
+      const list = ids.join('、');
+      title = (dsh ? '港湾' : '山间') + '归档 ' + base;
+      brief =
+        '核对 ' +
+        list +
+        ' 三条记录。每条须单列编号、已提供和实际结果。未附、清单和自述不算记录。缺件退回补证，完整稿按约验收。';
+      const single = topic === 'mixed';
+      const item = step(
+        single ? 'A' : 'B',
+        '核对三条归档记录',
+        single ? 'editor' : 'engineer',
+        ids.map(row).join('\n'),
+        {
+          ...(single ? {} : { from: 'A', kind: 'review' }),
+          acceptance: '须附编号 ' + list + '，每项都要提供记录',
+          ...(extra === undefined ? {} : { incomplete: partial + (extra ? '\n' + extra : '') }),
+        },
+      );
+      item.task.delivery = {
+        format: 'text',
+        evidenceRecords: ids.map((id) => ({ id, mode: 'provide' })),
+      };
+      steps = single
+        ? [item]
+        : [step('A', '整理归档范围', 'editor', '本次只读核对 ' + list + '。'), item];
+      if (topic === 'relay') {
+        brief += 'C 等待 A、B 验收，只接收 B。请核对现有设置，必要时修改、预览和保存。';
+        steps.push(
+          step('C', '汇总核验记录', 'editor', '核验结果共三条。', {
+            from: 'B',
+            wait: ['A', 'B'],
+            acceptance: '只根据 B 汇总，禁止接收 A 原文',
+          }),
+        );
+      }
+      break;
+    }
     case 'verdict': {
       const n = round.example;
       const offset = (round.set === 7 ? 170 : 70) + (dsh ? 40 : 0) + n * 5;
@@ -420,7 +514,8 @@ export function material(host, round) {
   const target = { host, draft: { goal: title, tasks: steps.map((s) => s.task) } };
   const initial = structuredClone(target);
   // Start with waiting only. Explicitly authorizing B is part of this measured handoff.
-  if (topic === 'evidence' && round.method === 'panel') initial.draft.tasks[2].receiveFrom = [];
+  if ((topic === 'evidence' || round.condition === 'repair') && round.method === 'panel')
+    initial.draft.tasks[2].receiveFrom = [];
   const b = initial.draft.tasks[1];
   if (fault === 'role') b.role = role('engineer');
   if (fault === 'effort') b.policy = { routes: { [host]: { effort: 'high' } } };
@@ -474,7 +569,7 @@ export function materialLabel(host, r) {
     host,
     r.set ?? 1,
     r.style && r.set >= 6 ? 'quick' : r.topic,
-    r.example != null ? '甲乙丙丁'[r.example] : r.variant ? '乙' : '甲',
+    r.example != null ? '甲乙丙丁戊己庚辛'[r.example] : r.variant ? '乙' : '甲',
     ...(r.fault ? [r.order] : []),
   ].join('-');
 }
@@ -488,5 +583,6 @@ export function exerciseKey(host, round) {
     ...(round.set ? [round.set] : []),
     ...(round.style ? [round.style] : []),
     ...(round.example != null ? [round.example] : []),
+    ...(round.condition ? [round.condition] : []),
   ].join('/');
 }

@@ -80,8 +80,8 @@ export function operations(events, desc, steps, timed) {
     const n = Number(key.at(-1)),
       bit = 1 << index;
     if (action === 'review') checked = n;
-    if (action === 'approve') authorized |= n;
-    if (key === 'save') authorized &= desc?.topic === 'evidence' ? 3 : 0;
+    if (action === 'approve' || action === 'recovered') authorized |= n;
+    if (key === 'save') authorized &= desc?.topic === 'evidence' || desc?.topic === 'relay' ? 3 : 0;
     if (key === 'send' || key === 'lost') authorized &= ~bit;
     if (key === 'return') authorized = 0;
     if (pending) {
@@ -155,6 +155,15 @@ export function diagnosticSummary(formal) {
       missing: first.filter((x) => x.missing).length,
       complete: first.filter((x) => !x.missing).length,
       firstCorrect: first.filter((x) => x.firstCorrect).length,
+      ...(rows.some((r) => r.trace)
+        ? {
+            disabled: rows.flatMap((r) => r.trace.receipts).filter((x) => x.attempt === 1 && x.disabled)
+              .length,
+            freeDecisions: rows
+              .flatMap((r) => r.trace.receipts)
+              .filter((x) => x.attempt === 1 && !x.disabled && x.firstChoice).length,
+          }
+        : {}),
       blockedAccept: rows.reduce((a, r) => a + r.actions.wrongAccept, 0),
       blockedReturn: rows.reduce((a, r) => a + r.actions.wrongReturn, 0),
       passedMissing: first.filter((x) => x.missing && x.result === 'accept').length,

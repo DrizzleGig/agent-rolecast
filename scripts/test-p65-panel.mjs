@@ -84,7 +84,8 @@ try {
   await p.locator('[data-pick="X"]').check();
   await click('review');
   await click('confirm');
-  await find('另行确认', '#error');
+  await p.locator('#retry-help').filter({ hasText: '另行确认' }).waitFor();
+  assert.equal(await p.locator('#ack').getAttribute('aria-invalid'), 'true');
   await click('close');
   await click('timeEditor');
   await p.selectOption('#time-type', 'acceptance');

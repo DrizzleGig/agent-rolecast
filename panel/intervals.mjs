@@ -72,6 +72,7 @@ export function reasonsFor(group) {
   if (group.length !== 2) reasons.push('缺少一轮');
   if (group.some((r) => !r.done)) reasons.push('提前结束');
   if (group.some((r) => r.issues.includes('interrupted'))) reasons.push('计时中断');
+  if (group.some((r) => r.issues.includes('unconfirmed'))) reasons.push('接口或接收结果未确认');
   if (group.some((r) => r.issues.includes('duration'))) reasons.push('关键时长不足');
   if (group.some((r) => r.exposure === 'repeat')) reasons.push('已见材料');
   if (group.some((r) => r.exposure === 'unknown')) reasons.push('见题情况不确定');

@@ -1,0 +1,60 @@
+{
+  "goal": "逐条核对回放材料，交付缺口和补证步骤",
+  "tasks": [
+    {
+      "id": "A",
+      "title": "整理只读范围",
+      "method": "manual"
+    },
+    {
+      "id": "B",
+      "title": "审阅回放证据",
+      "kind": "review",
+      "dependsOn": [
+        "A"
+      ],
+      "receiveFrom": [
+        "A"
+      ],
+      "acceptance": "逐条列明已提供的记录、不能证明的内容和下一步。",
+      "delivery": {
+        "format": "evidence",
+        "strictSections": true,
+        "evidenceRecords": [
+          {
+            "id": "721",
+            "mode": "provide"
+          },
+          {
+            "id": "722",
+            "mode": "provide"
+          },
+          {
+            "id": "723",
+            "mode": "provide"
+          },
+          {
+            "id": "V4",
+            "mode": "respond"
+          },
+          {
+            "id": "V5",
+            "mode": "advisory"
+          }
+        ],
+        "recordReview": true
+      }
+    },
+    {
+      "id": "C",
+      "title": "仅根据核验摘要整理交付说明",
+      "dependsOn": [
+        "A",
+        "B"
+      ],
+      "receiveFrom": [
+        "B"
+      ]
+    }
+  ]
+}

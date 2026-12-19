@@ -234,9 +234,9 @@ for (const pause of [false, true]) {
     ),
   );
 }
-mkdirSync('.p710', { recursive: true });
+mkdirSync('.p711', { recursive: true });
 writeFileSync(
-  '.p710/budget.json',
+  '.p711/budget.json',
   JSON.stringify(
     {
       scope:

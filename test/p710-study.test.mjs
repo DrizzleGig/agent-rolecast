@@ -2,18 +2,13 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { sample } from './study-helpers.mjs';
 import { schedule, material, exerciseKey, materialLabel, validDesign } from '../panel/lessons.mjs';
-import {
-  studyFormatV3,
-  studyFormatV4,
-  studyBuild,
-  summarizeStudy,
-  mergeStudies,
-} from '../panel/study.mjs';
+import { studyFormatV3, studyFormatV4, summarizeStudy, mergeStudies } from '../panel/study.mjs';
 import { reviewChecklist, receiptSignals } from '../panel/inspection.mjs';
 import { summaryText, verifySheets } from '../panel/report.mjs';
 import { checkDelivery, sourceIds, plan } from '../dist/planner/index.js';
 import { referenceCard } from '../panel/quality.mjs';
 
+const studyBuild = '0.7.10';
 function sheet(host = 'codex', course = 'transition', bank = 6) {
   const s = sample(host, course, 'script', 0, 'manual', { baseline: 'blank', rotation: 0, bank });
   Object.assign(s, { format: studyFormatV4, session: 'a123abcd', build: studyBuild });

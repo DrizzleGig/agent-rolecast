@@ -8,6 +8,7 @@ import { lab } from '../p0/wire.mjs';
 import { configure, exe, approved } from '../p0/codex.mjs';
 import { manual, permit } from '../test/p71-helpers.mjs';
 
+const records = process.argv.includes('--records');
 // Make the other adapter physically unavailable in each disposable plugin tree.
 async function standalone(ctx, host) {
   const dir = join(ctx.home, 'standalone');
@@ -35,7 +36,7 @@ for (const host of ['codex', 'dsh']) {
       codex ? 'responses' : 'messages',
       ({ rec, body }) => {
         payloads.push(JSON.stringify(body));
-        return { replyModel: rec.model, text: 'CHECKED' };
+        return { replyModel: rec.model, text: records ? 'V4｜已提供｜回放检查=通过' : 'CHECKED' };
       },
       async (url, requests) => {
         assert.equal(new URL(url).hostname, '127.0.0.1');
@@ -67,6 +68,9 @@ for (const host of ['codex', 'dsh']) {
                     title: '执行回归测试',
                     tools: ['test'],
                     verification: 'independent',
+                    ...(records
+                      ? { delivery: { format: 'text', evidenceRecords: [{ id: 'V4', mode: 'provide' }] } }
+                      : {}),
                     dependsOn: ['P'],
                     policy: { routes: { [host]: { model, effort: 'low' } } },
                   },
@@ -103,6 +107,11 @@ for (const host of ['codex', 'dsh']) {
           assert.match(payloads[0], /P73_CURRENT_ONLY/);
           assert.doesNotMatch(payloads[0], /PRIVATE_P73_OLD|stage_file/);
           assert.match(payloads[0], /独立实测/);
+          if (records) {
+            assert.match(payloads[0], /必须提供记录 V4/);
+            assert.equal(done.check.items[0].records[0].state, 'provided');
+            console.log('PASS', host, '工作单格式 8 进入隔离宿主，逐条记录和实测证明同时生效');
+          }
           assert.throws(() => e.accept(target, 1, r.id, done.resultHash), { code: 'TEST_PROOF' });
           assert.equal(
             e.accept(target, 1, r.id, done.resultHash, {

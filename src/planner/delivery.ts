@@ -1,3 +1,10 @@
+import {
+  evidenceHeader,
+  parseRecords,
+  recordBrief,
+  inspectRecords,
+  type EvidenceRecord,
+} from './records.js';
 import { array, choose, flag, integer, pathKey, shape, str } from './schema.js';
 
 import { diagnosis, coverageFor, verifyExamples, features, type Suite } from './engineering.js';
@@ -30,6 +37,8 @@ export type Delivery = {
   required?: string[];
   forbidden?: string[];
   sources?: string[];
+  evidenceRecords?: EvidenceRecord[];
+  recordReview?: boolean;
   evidenceIds?: { required?: string[]; advisory?: string[] };
   commands?: string[];
   minCases?: number;
@@ -54,6 +63,8 @@ export function delivery(v: unknown): Delivery {
       'forbidden',
       'sources',
       'evidenceIds',
+      'evidenceRecords',
+      'recordReview',
       'commands',
       'minCases',
       'noLinks',
@@ -124,6 +135,11 @@ export function delivery(v: unknown): Delivery {
       throw Error('公告必需编号必须在已约定的依据行中');
     d.evidenceIds = groups;
   }
+  if (c.evidenceRecords !== undefined) d.evidenceRecords = parseRecords(c.evidenceRecords, d);
+  if (c.recordReview !== undefined) {
+    if (!d.evidenceRecords) throw Error('请先指定逐条记录');
+    d.recordReview = flag(c.recordReview, '人工复核记录');
+  }
   if (d.required?.some((x) => d.forbidden?.some((y) => x.includes(y))))
     throw Error('交付规范同时要求和禁止相同内容');
   if (d.sources?.some((s) => !/^[a-zA-Z][\w-]{0,31}$/.test(s)))
@@ -149,6 +165,7 @@ export function deliveryBrief(d: Delivery) {
       (d.format === 'notice'
         ? '末行逐字写“依据 ' + d.sources.join(' ') + '”'
         : '须标注 ' + d.sources.join('、')),
+    recordBrief(d),
     d.evidenceIds && '逐个列出完整编号，保留前导零和大小写，范围不展开。核对位置为' + evidenceArea(d),
     d.evidenceIds?.required && '必需证据编号 ' + d.evidenceIds.required.join('、'),
     d.evidenceIds?.advisory && '提示证据编号 ' + d.evidenceIds.advisory.join('、'),
@@ -218,10 +235,7 @@ function checkEvidenceSections(text: string, errors: string[]) {
       fence = marker;
       continue;
     }
-    const header =
-      /^(?:#{1,6}\s*)?(?:(?:\d+|[一二三])[)、.．]\s*)?(?:\*\*|【)?(已验证|不能证明|最小补证步骤)(?:\*\*|】)?(?:\s*(?:（[^）\n]{1,100}）|\([^)\n]{1,100}\))(?:\*\*)?)?\s*(?:[:：](?:\*\*)?\s*(.*)|#*)$/u.exec(
-        line,
-      );
+    const header = evidenceHeader(line);
     if (header) {
       seen.push(header[1]!);
       parts.push([header[2] ?? '']);
@@ -396,6 +410,7 @@ export function checkDelivery(rule: unknown, raw: string) {
       )
     : undefined;
   return {
+    ...(d.evidenceRecords ? { records: inspectRecords(d, text, errors, warnings) } : {}),
     ...(codes ? { codes } : {}),
     ok: !errors.length,
     format: d.format,

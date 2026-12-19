@@ -3,10 +3,12 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { chromium } from 'playwright-core';
 import { startPanel } from '../review/server.mjs';
-import { probes, schedule, material, diagnostics } from '../panel/lessons.mjs';
-import { studyFormatV4, summarizeStudy } from '../panel/study.mjs';
+import { probes, schedule, material, diagnostics, focused } from '../panel/lessons.mjs';
+import { studyFormatV5, summarizeStudy } from '../panel/study.mjs';
 import { summaryText } from '../panel/report.mjs';
 import { plan } from '../dist/planner/index.js';
+const next = process.argv.includes('--p711');
+const dropStart = process.argv.includes('--drop-start');
 const browser = await chromium.launch(
   process.env.BROWSER_BIN
     ? { executablePath: process.env.BROWSER_BIN, headless: true }
@@ -24,13 +26,19 @@ try {
     const errors = [],
       calls = [];
     p.on('pageerror', (e) => errors.push(e.message));
-    await p.route('**/*', (route) => {
+    let loseNext = false;
+    await p.route('**/*', async (route) => {
       const u = new URL(route.request().url());
       if (u.origin !== server.origin) {
         errors.push('外部请求');
         return route.abort();
       }
       calls.push(u.pathname);
+      if (loseNext && u.pathname === '/api/start') {
+        loseNext = false;
+        await route.fetch();
+        return route.abort();
+      }
       return route.continue();
     });
     const starts = () => calls.filter((x) => x === '/api/start').length;
@@ -47,14 +55,15 @@ try {
     const close = () => p.locator('#sheet').waitFor({ state: 'hidden' });
     try {
       await p.goto(server.url);
-      for (const course of Object.keys(diagnostics)) {
+      for (const course of Object.keys(diagnostics).filter((k) => next === Object.hasOwn(focused, k))) {
+        if (dropStart && course !== 'retry') continue;
         const design = {
           course,
           first: dsh ? 'manual' : 'panel',
           baseline: dsh ? 'reset' : 'reuse',
           rotation: 0,
           variant: Number(dsh),
-          bank: dsh ? 7 : 6,
+          bank: (next ? 8 : 6) + Number(dsh),
         };
         await p.check('#consent');
         await learn('begin');
@@ -90,7 +99,7 @@ try {
                 await learn('send');
                 await p.selectOption('#receive', 'none');
                 await learn('send');
-                await p.selectOption('#receive', 'A');
+                await p.selectOption('#receive', s.task.receiveFrom[0]);
               }
               await learn('send');
               if (s.lost) {
@@ -109,8 +118,16 @@ try {
               continue;
             }
             if (i === 1) await act('locateTask', id);
-            await act('reviewTask', id);
+            if (desc.condition === 'repair' && id === 'C') {
+              await p.check('[data-pick=C]');
+              await act('context', 'C');
+              await p.check('[name=receive][value=B]');
+              await act('previewContext');
+              await act('save');
+              await p.locator('#sheet [data-do=confirmRun]').waitFor();
+            } else await act('reviewTask', id);
             const before = starts();
+            if (dropStart && formal && i === 0) loseNext = true;
             await act('confirmRun');
             await close();
             if (s.lost) {
@@ -127,10 +144,20 @@ try {
               await p.locator('#sheet #error').waitFor();
             }
             if (s.incomplete) {
+              if (next) {
+                assert.equal(await p.locator('[data-do=doAccept]').isDisabled(), true);
+                await act('materials', id);
+                await act('cancelMaterials', id);
+              }
               await act('materials', id);
               await act('returnWork', id);
               await close();
               await act('reviewTask', id);
+              if (next) {
+                const before = calls.filter((x) => x === '/api/confirm').length;
+                await act('confirmRun');
+                assert.equal(calls.filter((x) => x === '/api/confirm').length, before);
+              }
               await p.check('#ack');
               await act('confirmRun');
               await close();
@@ -145,9 +172,40 @@ try {
         await learn('export');
         const raw = JSON.parse(await readFile(await (await download).path(), 'utf8'));
         const r = summarizeStudy(raw);
-        assert.equal(raw.format, studyFormatV4);
+        assert.equal(raw.format, studyFormatV5);
         assert.equal(r.source, 'script');
-        assert.equal(r.completed, course === 'verdict' ? 4 : 2);
+        assert.equal(
+          r.completed,
+          course === 'mixed' ? 8 : course === 'relay' || course === 'verdict' ? 4 : 2,
+        );
+        for (const row of r.rounds.filter((x) => x.method === 'panel')) {
+          const t = row.trace;
+          assert.equal(t.starts.length, row.counts.submissions);
+          if (dropStart) {
+            assert.equal(t.starts[0].recovered, true);
+            assert.equal(t.starts[0].submitted, true);
+            assert.equal(t.starts[0].submitMs, null);
+            assert.equal(row.activeMs, null);
+            assert.match(summaryText(r), /按原许可查回/);
+          }
+          assert.equal(
+            t.confirmations.filter((x) => x.outcome === 'issued').length,
+            row.counts.approvals,
+          );
+          if (next && row.counts.returns) {
+            assert.ok(t.confirmations.some((x) => x.outcome === 'local' && x.reason === 'Retry'));
+            assert.ok(t.receipts.some((x) => x.disabled && x.previews === 2 && x.cancels === 1));
+          }
+          if (course === 'relay') {
+            assert.deepEqual(t.starts.at(-1).received, [2]);
+            assert.equal(t.edits.length, Number(row.condition === 'repair'));
+            if (t.edits.length) {
+              assert.deepEqual(t.edits[0].after, [3]);
+              assert.equal(t.edits[0].reselected, 0);
+              assert.ok(Number.isFinite(t.edits[0].toReviewMs));
+            }
+          }
+        }
         assert.equal(r.totals, null);
         assert.deepEqual(r.comparisons, []);
         assert.doesNotMatch(summaryText(r), /undefined|NaN/);
@@ -179,7 +237,13 @@ try {
           assert.equal(c.differentReceive, 1);
         }
         assert.deepEqual(errors, []);
-        console.log('PASS P7.10', host, course, r.completed, '轮，外部请求 0');
+        console.log(
+          dropStart ? 'PASS 启动回包丢失' : next ? 'PASS P7.11' : 'PASS P7.10',
+          host,
+          course,
+          r.completed,
+          '轮，外部请求 0',
+        );
         await learn('clear');
       }
     } catch (e) {

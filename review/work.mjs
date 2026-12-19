@@ -137,7 +137,7 @@ export function packageReport(files, inputs) {
 export function workOrder(contract, inputs, files) {
   if (contract.format >= 5 || Object.hasOwn(contract, 'receiveFrom')) {
     ensure(
-      [5, 6, 7].includes(contract.format) &&
+      [5, 6, 7, 8].includes(contract.format) &&
         Array.isArray(contract.receiveFrom) &&
         digest(inputs.map((x) => x.from)) === digest(contract.receiveFrom ?? []),
       'INPUT_CHANGED',

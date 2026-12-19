@@ -1,3 +1,35 @@
+// A saved edit restores selection intent only. Never turn a partial match into a ticket.
+export function resumeSelection(intent, latest, proposal, selectable) {
+  const reasons = [],
+    kept = [];
+  const changed =
+    latest?.id !== intent.id ||
+    proposal.doc.id !== intent.id ||
+    proposal.tick !== intent.tick ||
+    proposal.doc.revision !== intent.rev + 1 ||
+    latest.revision !== proposal.doc.revision ||
+    latest.tick !== proposal.tick + 1;
+  if (changed || latest?.bindingStatus?.changed)
+    return { kept, reasons: ['分工、许可或入口已变化，请读取最新分工并重新选择'] };
+  for (const id of intent.ids) {
+    const row = latest.rows.find((r) => r.id === id),
+      expected = proposal.doc.rows.find((r) => r.id === id);
+    if (
+      !row ||
+      !expected ||
+      row.stamp !== expected.stamp ||
+      !selectable(row) ||
+      row.permit?.state === 'approved'
+    )
+      reasons.push(id + ' 不再可选，请核对状态和已有许可');
+    else {
+      kept.push(id);
+      if (row.waiting.length) reasons.push(id + ' 正在等待 ' + row.waiting.join('、'));
+      if (row.budgetPauses?.length) reasons.push(id + ' 预算暂停');
+    }
+  }
+  return { kept, reasons };
+}
 // Only show evidence that the contract actually names. A text match never grants acceptance.
 export function receiptSignals(contract, run, sourceIds) {
   const out = [];
@@ -11,6 +43,9 @@ export function receiptSignals(contract, run, sourceIds) {
     if (typeof raw !== 'string' || !check) {
       add(target, '没有可核对的原稿或结构回执，需人工复核', true);
       continue;
+    }
+    for (const entry of check.records ?? []) {
+      add(target + ' · ' + entry.id, entry.message, !entry.met || entry.state === 'gap');
     }
     for (const e of check.codes?.entries ?? []) {
       const level = e.mode === 'required' ? '必需' : '提示';
@@ -66,7 +101,10 @@ export function receiptSignals(contract, run, sourceIds) {
   const text = run.result?.text;
   if (typeof text !== 'string') return out;
   const expected = /须附编号[ \t]*([0-9]+(?:[、,，][0-9]+)+)/u.exec(contract.acceptance)?.[1];
-  if (expected && !contract.checks?.some((rule) => rule.evidenceIds && !rule.target)) {
+  if (
+    expected &&
+    !contract.checks?.some((rule) => (rule.evidenceIds || rule.evidenceRecords) && !rule.target)
+  ) {
     const seen = new Set(text.match(/\b[0-9]+\b/g));
     for (const id of new Set(expected.split(/[、,，]/)))
       add('编号 ' + id, seen.has(id) ? '找到编号，仍需核实内容' : '未找到单列编号', !seen.has(id));
@@ -139,6 +177,13 @@ export function reviewChecklist(contract, work, run, sourceIds) {
             : '未在依据中找到，需人工核实',
       });
     }
+    for (const rec of rule.evidenceRecords ?? []) {
+      count++;
+      out.push({
+        label: (rule.target ?? '最终回复') + ' · ' + rec.id,
+        detail: item?.records?.find((r) => r.id === rec.id)?.message ?? '待核对逐条记录',
+      });
+    }
     for (const mode of ['required', 'advisory'])
       for (const id of rule.evidenceIds?.[mode] ?? []) {
         count++;
@@ -162,6 +207,18 @@ export function reviewChecklist(contract, work, run, sourceIds) {
     label: '负责人决定',
     detail: '只恢复迁移前快照，还是还要保留迁后新增修改？分别核实可读性、回退步骤和实际验证记录。',
   });
+  if (scope === 'facts')
+    out.push({ label: '范围限制', detail: '仅整理事实的结果不能用于同质量风险裁定的费用比较。' });
+  out.push(
+    {
+      label: '不能证明',
+      detail: '单列缺失、未执行或仅有说明的材料。格式通过不能证明兼容、可恢复或未丢数据。',
+    },
+    {
+      label: '最小补证步骤',
+      detail: '逐项说明缺口、需要的样本、复验动作和通过条件。提供测试向量、实际运行和实现通过分别核对。',
+    },
+  );
   return out;
 }
 

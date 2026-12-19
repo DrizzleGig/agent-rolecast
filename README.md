@@ -2,28 +2,32 @@
 
 给工程师、文档编辑、运营和发布负责人分配任务，逐项推荐模型和思考档位，说明当前入口在哪一步有机会阻止偏差。独立本地工具，无需安装 agent-beat。
 
+## v0.7.11
+
+[逐条验收、补交再授权与双宿主离线评测](./docs/P7.11.zh-CN.md)支持分别约定必须提供的记录、必须回应的缺口和仅提示的来源。可导入[逐条记录示例](./examples/records.json)试用。新约定须明确采用，旧编号检查保持原义。补交需要单独授权，保存交接后可以接着核对原选项。
+
 ## 快速试用
 
-需要 Node.js 24 或更新版本。Windows 用户可以从 [GitHub 发布页](https://github.com/DrizzleGig/agent-rolecast/releases/tag/v0.7.10) 下载 `agent-rolecast-0.7.10-win.zip`，完整解压后双击 `Rolecast.cmd`。也可以在空目录运行以下命令。
+需要 Node.js 24 或更新版本。Windows 用户可以从 [GitHub 发布页](https://github.com/DrizzleGig/agent-rolecast/releases/tag/v0.7.11) 下载 `agent-rolecast-0.7.11-win.zip`，完整解压后双击 `Rolecast.cmd`。也可以在空目录运行以下命令。
 
 ```powershell
-npm install agent-rolecast@0.7.10
+npm install agent-rolecast@0.7.11
 npx agent-rolecast --version
 npx agent-rolecast panel --open
 ```
 
-默认面板使用本地模拟。选择真实 Codex 或 DSH 入口后，批准并启动任务可能消耗账户额度。升级前请备份账本，关闭旧面板，先按原运行号核对未决任务。详见[升级说明](./docs/P7.10.zh-CN.md#升级回退与本机回归)。
+默认面板使用本地模拟。选择真实 Codex 或 DSH 入口后，批准并启动任务可能消耗账户额度。升级前请备份账本，关闭旧面板，先按原运行号核对未决任务。采用逐条验收的工作单使用格式 8，v0.7.10 无法接管。详见[兼容和回退](./docs/P7.11.zh-CN.md#兼容和回退)。
 
-## v0.7.10
+## 离线练习与验收
 
-本版提供[必需证据检查和离线评测](./docs/P7.10.zh-CN.md)。Windows 用户可双击 [Codex 练习](./Rolecast-Practice-Codex.cmd) 或 [DSH 练习](./Rolecast-Practice-DSH.cmd)。两者使用独立的内存账本和模拟回执，不连接模型或读取真实宿主配置。保留终端直到练习结束，保存结果后按 Ctrl+C 关闭。
+Windows 用户可双击 [Codex 练习](./Rolecast-Practice-Codex.cmd) 或 [DSH 练习](./Rolecast-Practice-DSH.cmd)。两者使用独立的内存账本和模拟回执，不连接模型或读取真实宿主配置。保留终端直到练习结束，保存结果后按 Ctrl+C 关闭。
 
 ```powershell
 node bin/agent-rolecast.mjs evaluate --panel codex --open
 node bin/agent-rolecast.mjs evaluate --panel dsh --open
 ```
 
-结果页可下载脱敏原表、复制或保存文本汇总。在结果页选回原表才能确认与本次记录一致。重开页面可在首页查看一至两份旧表。新版默认导出 v4，继续读取 v1 至 v3。可单练缺件首判、接续下一项或原号对账。手选默认沿用已验收的匹配设置，也可让每道正式手选题从相同的热身设置开始。保留每项重填和 [P7.7 原版](./docs/P7.7.zh-CN.md)。支持读回旧表和 [P7.8 双宿主对照](./docs/P7.8.zh-CN.md)。
+结果页可下载脱敏原表、复制或保存文本汇总。在结果页选回原表才能确认与本次记录一致。重开页面可在首页查看一至两份旧表。默认导出 v5，兼容 v1 至 v4，含 [v0.7.10](./docs/P7.10.zh-CN.md) 的旧表。可单练混排首判、补交再确认、保存交接、接续下一项或原号对账。手选默认沿用已验收的匹配设置，也可让每道正式手选题从相同的热身设置开始。保留每项重填和 [P7.7 原版](./docs/P7.7.zh-CN.md)。支持读回旧表和 [P7.8 双宿主对照](./docs/P7.8.zh-CN.md)。
 
 核对分工时可以把编号建议设为必需或仅提示。已批准的必需编号缺失会阻止验收。**编号检查只核对文字。** “未附 723”或照抄清单也可能命中编号，验收前请逐条核对原文与实际证据。按当前任务核对原稿，在缺件旁预览补证影响，也可在核对窗口修正交接范围。遇到中断，按原运行号核对 Codex 线程用量或 DSH 请求名额。单项低风险文案可选“快速核对 · 试用”，另有独立离线对照。详见[补证和交接](./docs/P7.9.zh-CN.md#补证和交接)。
 

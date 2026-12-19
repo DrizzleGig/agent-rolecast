@@ -75,6 +75,8 @@ export async function doctor(args) {
     'panel/exercise.mjs',
     'panel/lessons.mjs',
     'panel/study.mjs',
+    'panel/trace.mjs',
+    'dist/planner/records.js',
     'panel/report.mjs',
     'panel/results.mjs',
     'panel/intervals.mjs',

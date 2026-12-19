@@ -1,3 +1,4 @@
+import { reasons } from './trace.mjs';
 import { readJSON, canonical } from '../review/json.mjs';
 import { courses, subjects, baselines, materialBanks } from './lessons.mjs';
 import { intervals } from './intervals.mjs';
@@ -5,7 +6,7 @@ import { summarizeStudy, mergeStudies, stages, stagesV2, isStudy } from './study
 
 export function parseSheet(raw) {
   const data = readJSON(raw);
-  if (!isStudy(data)) throw Error('请选择完整面板评测原表 v1 至 v4');
+  if (!isStudy(data)) throw Error('请选择完整面板评测原表 v1 至 v5');
   summarizeStudy(data);
   return data;
 }
@@ -40,6 +41,109 @@ export function largestIncrease(report) {
 }
 function timing(r) {
   return `总历时 ${seconds(r.wallMs)} · 记录 ${seconds(r.recordedMs)} · 离席 ${seconds(r.awayMs)} · 接口 ${seconds(r.interfaceMs)} · 未核实 ${seconds(r.unobservedMs)}`;
+}
+const conditions = {
+  complete: '完整稿',
+  missing: '缺项',
+  negative: '否定句',
+  checklist: '复述清单',
+  retry: '补交再确认',
+  configured: '交接已配置',
+  repair: '交接需修正',
+  full: '完整核对',
+  compact: '快速核对',
+};
+const why = {
+  unconfirmed: '接口结果未知',
+  duration: '关键时长不足',
+  interrupted: '计时中断',
+  stopped: '提前结束',
+  repeat: '已见材料',
+  unknown: '见题不确定',
+  mixed: '混合核对',
+  absent: '缺轮',
+  script: '脚本回归',
+  practiced: '已练过该题型',
+  uncertain: '题型熟悉度未知',
+};
+function traceLines(r) {
+  const t = r.trace;
+  if (!t) return [];
+  const list = (xs) => xs?.map((n) => String.fromCharCode(64 + n)).join('、') ?? '未知';
+  return [
+    ...t.confirmations.map(
+      (c, i) =>
+        '确认 ' +
+        (i + 1) +
+        ' · ' +
+        list(c.tasks) +
+        ' · ' +
+        ({
+          local: '本地阻止',
+          refused: '服务端拒绝',
+          issued: '已签发',
+          recovered: '回包丢失后查到已有许可',
+        }[c.outcome] ?? '结果未知') +
+        (c.reason && c.outcome !== 'recovered' ? ' · ' + reasons[c.reason] : '') +
+        (c.afterReturnMs != null ? ' · 退回至签发 ' + seconds(c.afterReturnMs) : ''),
+    ),
+    ...t.starts.map(
+      (s) =>
+        '第 ' +
+        s.task +
+        ' 项 · 请求启动 · ' +
+        (s.submitted == null ? '结果未知' : s.submitted ? '已提交' : '未提交') +
+        (s.recovered ? ' · 接口异常后按原许可查回' : s.reason ? ' · ' + reasons[s.reason] : '') +
+        (s.attempt > 1 ? ' · 退回至补交 ' + seconds(s.afterReturnMs) : '') +
+        (s.task === 3
+          ? ' · 实际来源 ' + (list(s.received) || '无') + ' · 验收 B 至提交 C ' + seconds(s.afterBMs)
+          : ''),
+    ),
+    ...t.edits.map(
+      (e) =>
+        '编辑前 ' +
+        (list(e.before) || '未选') +
+        ' · ' +
+        (e.saved
+          ? (e.conflict ? '保存后冲突' : '保存后恢复') +
+            ' ' +
+            (list(e.after) || '无') +
+            ' · 保存至核对 ' +
+            seconds(e.toReviewMs) +
+            ' · 再次勾选 C ' +
+            e.reselected +
+            ' 次'
+          : '未保存'),
+    ),
+    ...t.receipts
+      .filter((x) => r.condition || x.disabled || x.previews || x.blocked)
+      .map(
+        (x) =>
+          '第 ' +
+          x.task +
+          ' 项 · ' +
+          (x.attempt > 1 ? '补交稿' : x.missing ? '缺件稿' : '完整稿') +
+          (x.disabled ? ' · 验收禁用，未推断点击意图' : '') +
+          ' · 首次处置 ' +
+          ({
+            listMaterials: '菜单补证',
+            chooseMaterials: '快捷补证',
+            accept: '验收',
+            return: '退回',
+            wrongAccept: '误验被拦',
+            wrongReturn: '误退被拦',
+          }[x.firstChoice] ?? '未知') +
+          ' · 最终 ' +
+          ({ accept: '验收', return: '退回' }[x.result] ?? '未确认') +
+          ' · 补证预览 ' +
+          x.previews +
+          ' 次 · 取消 ' +
+          x.cancels +
+          ' 次 · 回包至首选 ' +
+          seconds(x.firstChoiceMs),
+      ),
+    ...(r.style ? ['展开 ' + t.expanded + ' 次 · 切回完整 ' + t.switched + ' 次'] : []),
+  ];
 }
 function operationLines(r) {
   const op = r.operations;
@@ -115,9 +219,10 @@ function rowText(r, i) {
     s = r.intervals?.inspection,
     f = r.fieldErrors;
   return [
-    `${i + 1}. ${names[r.fault] ?? courses[r.topic]} · ${method[r.style ?? r.method]} · 材料${r.example != null ? '甲乙丙丁'[r.example] : r.variant ? '乙' : '甲'} · ${exposure[r.exposure]} · ${!r.done ? '提前结束' : r.issues.length ? '计时无效' : '完成'} ${seconds(r.activeMs)}`,
+    `${i + 1}. ${names[r.fault] ?? conditions[r.condition] ?? courses[r.topic]} · ${method[r.style ?? r.method]} · 材料${r.example != null ? '甲乙丙丁戊己庚辛'[r.example] : r.variant ? '乙' : '甲'} · ${exposure[r.exposure]} · ${!r.done ? '提前结束' : r.issues.length ? '计时无效' : '完成'} ${seconds(r.activeMs)}`,
     timing(r),
     ...operationLines(r),
+    ...traceLines(r),
     `核对 ${c.reviews} · 确认 ${c.approvals} · 提交 ${c.submissions} · 原号对账 ${c.reconciled} · 按约退回 ${c.returns} · 验收 ${c.accepted}`,
     `错误次数　分工 ${e.assignment} · 处置 ${e.disposition} · 恢复 ${e.recovery} · 调整 ${e.edit} · 误确认尝试 ${e.blind}`,
     r.actions &&
@@ -227,7 +332,9 @@ export function reportParts(r) {
         x.missing +
         ' / 完整 ' +
         x.complete +
-        ' · 首判正确 ' +
+        (x.disabled
+          ? ' · 其中验收禁用 ' + x.disabled + '，自由首判 ' + x.freeDecisions + ' · 首次处置符合约定 '
+          : ' · 首判正确 ') +
         x.firstCorrect +
         '/' +
         x.decisions +
@@ -246,6 +353,45 @@ export function reportParts(r) {
         ' · 原号对账 ' +
         x.reconciled,
     ),
+    ...(r.scenarios ?? []).flatMap((g) => [
+      (conditions[g.key] ?? names[g.key] ?? courses[g.key]) +
+        ' · ' +
+        g.paths
+          .map(
+            (p) =>
+              method[p.method] +
+              ' 计时有效 ' +
+              p.timed +
+              '/' +
+              p.planned +
+              ' 轮 · ' +
+              seconds(p.activeMs) +
+              ' · 操作错误 ' +
+              p.errors +
+              ' · 禁用 ' +
+              p.disabled +
+              ' · 判题拦下误验 / 误退 ' +
+              p.blockedAccept +
+              '/' +
+              p.blockedReturn +
+              ' · 误放 ' +
+              p.passedMissing +
+              ' · 误退 ' +
+              p.returnedComplete +
+              ' · 确认点击 / 签发 / 提交 ' +
+              p.clicks +
+              '/' +
+              p.issued +
+              '/' +
+              p.submitted,
+          )
+          .join('，'),
+      ...(g.exclusions.length
+        ? ['排除原因 · ' + g.exclusions.map((x) => why[x] ?? x).join('、')]
+        : g.paired
+          ? ['专项配对 · 面板减手选 ' + seconds(g.deltaMs, true)]
+          : []),
+    ]),
     ...corrections,
     r.course === 'audit' ? '独立推荐核验，不作手选比较。' : '推荐核验另做，无法据此判断错配发现率。',
     `${experience[r.experience]} · ${method[r.first]}先行 · 排列${r.variant ? '乙' : '甲'} · 题序 ${r.rotation + 1}`,

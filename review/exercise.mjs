@@ -111,11 +111,14 @@ export function createExercise(host) {
       // A ticket from a prior exercise cannot authorize the current round.
       const ticket = engine.one('SELECT plan,body FROM tickets WHERE key=?', digest(b.key));
       ensure(ticket?.plan === id, 'PLAN_STALE', '本轮练习已切换');
-      if (round.topic === 'evidence' && !JSON.parse(ticket.body).rows.some((x) => x.id === 'C'))
+      if (
+        (round.topic === 'evidence' || round.condition === 'repair') &&
+        !JSON.parse(ticket.body).rows.some((x) => x.id === 'C')
+      )
         return call();
       requireMatch(
         same(engine.view(id).source, lesson.target),
-        round.topic === 'evidence'
+        round.topic === 'evidence' || round.condition === 'repair'
           ? '请先在 C 的上下文与交接中仅勾选 B，预览并保存。'
           : '仍有分工与约定不符，请关闭核对页，检查人设、档位和接收来源。',
       );
@@ -128,7 +131,11 @@ export function createExercise(host) {
       return call();
     }
     if (action === 'preview' || action === 'revise') {
-      ensure(round.fault || round.topic === 'evidence', 'SCOPE', '本题使用固定分工');
+      ensure(
+        round.fault || round.topic === 'evidence' || round.condition === 'repair',
+        'SCOPE',
+        '本题使用固定分工',
+      );
       requireMatch(same(b.input, lesson.target), '请仅纠正与约定不同的设置，保留其他分工。');
       return call();
     }
@@ -155,7 +162,7 @@ export function createExercise(host) {
       b.feedback?.reason === (missing ? 'materials' : 'pass'),
       missing
         ? b.feedback?.reason === 'pass'
-          ? '当前缺少规定的编号，不能验收。核对证据后选择“缺少资料，退回补证”。'
+          ? '当前缺少约定的材料，不能验收。核对证据后选择“缺少资料，退回补证”。'
           : '本次退回原因与约定不符。请选择“缺少资料”，再确认退回。'
         : '请按本项要求核对已给出的事实和范围。',
     );
