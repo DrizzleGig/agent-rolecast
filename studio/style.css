@@ -544,6 +544,31 @@ dialog .actions-end {
     padding-inline: 13px;
   }
 }
+#scope-choices[hidden],
+#scope-choices [hidden] {
+  display: none;
+}
+#scope-choices {
+  padding: 14px;
+  background: var(--wash);
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+#scope-choices p {
+  margin: 8px 0;
+}
+.scope-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 7px;
+}
+.scope-line.chosen {
+  color: var(--green);
+  background: white;
+  border-radius: 6px;
+}
 .check-fields {
   min-width: 0;
   overflow-wrap: anywhere;

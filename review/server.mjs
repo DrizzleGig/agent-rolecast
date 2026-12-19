@@ -1,10 +1,16 @@
 import { createServer } from 'node:http';
+import { fileURLToPath } from 'node:url';
 import { readFileSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import { parseArgs } from 'node:util';
 import { example, refOf } from '../dist/planner/index.js';
 import { integer, shape, str } from '../dist/planner/schema.js';
 import { Engine } from './engine.mjs';
+import { transition } from './transition.mjs';
+import { portfolio, portfolioList } from './portfolio.mjs';
+import { trialClock } from './time.mjs';
+import { trialSheet } from '../panel/budget.mjs';
+import { summarizeTrials } from './trials.mjs';
 
 import { inbox } from './inbox.mjs';
 import { token, digest, readJSON, ensure, fail } from './contract.mjs';
@@ -16,9 +22,12 @@ const assets = new Map([
   ['/engineering.js', ['../dist/planner/engineering.js', 'text/javascript']],
   ['/delivery.js', ['../dist/planner/delivery.js', 'text/javascript']],
   ['/schema.js', ['../dist/planner/schema.js', 'text/javascript']],
+  ['/inspection.mjs', ['inspection.mjs', 'text/javascript']],
+  ['/quick.mjs', ['quick.mjs', 'text/javascript']],
   ['/decisions.mjs', ['decisions.mjs', 'text/javascript']],
   ['/flow.mjs', ['flow.mjs', 'text/javascript']],
   ['/compare.mjs', ['compare.mjs', 'text/javascript']],
+  ['/overview.mjs', ['overview.mjs', 'text/javascript']],
   ['/budget.mjs', ['budget.mjs', 'text/javascript']],
   ['/panel.mjs', ['panel.mjs', 'text/javascript']],
 ]);
@@ -30,6 +39,10 @@ const fields = {
   compare: [...common, 'spec'],
   previewAdoption: [...common, 'spec', 'comparisonHash', 'selection'],
   adopt: [...common, 'spec', 'comparisonHash', 'selection', 'hash'],
+  transition: ['target'],
+  portfolioList: [],
+  portfolio: ['spec'],
+  trials: common,
   clock: [...common, 'spec'],
   saveBaseline: [...common, 'spec', 'hash'],
   parse: ['text'],
@@ -96,6 +109,22 @@ function dispatch(engine, session, action, b) {
       }
       return v;
     }
+    case 'transition':
+      return {
+        ...transition(engine, b.target),
+        dir: engine.dir,
+        cli: fileURLToPath(new URL('../bin/agent-rolecast.mjs', import.meta.url)),
+      };
+    case 'portfolioList':
+      return portfolioList(engine);
+    case 'portfolio':
+      return portfolio(engine, b.spec);
+    case 'trials': {
+      const plan = engine.view(id);
+      ensure(plan.revision === rev, 'PLAN_STALE', '请刷新后重新汇总');
+      const sheet = trialSheet(plan, trialClock(engine, plan));
+      return { sheet, summary: summarizeTrials(sheet) };
+    }
     case 'clock':
       return engine.clock(id, rev, b.spec);
     case 'compare':
@@ -159,13 +188,20 @@ const headers = {
 export async function startPanel({ port = 0, ...options } = {}) {
   integer(port, '端口', 0, 65535);
   ensure(!(options.codex && options.dsh), 'SCOPE', '每次只能选择一个宿主');
-  const engine = options.dsh
-    ? await (await import('../dsh/engine.mjs')).createDSHEngine(options)
-    : options.codex
-      ? await (await import('../codex/engine.mjs')).createCodexEngine(options)
-      : new Engine(options);
+  let course;
+  if (Object.hasOwn(options, 'exercise')) {
+    ensure(Object.keys(options).length === 1, 'SCOPE', '练习不能与宿主、项目或自定义目录一起启动');
+    course = (await import('./exercise.mjs')).createExercise(options.exercise);
+  }
+  const engine = course
+    ? course.engine
+    : options.dsh
+      ? await (await import('../dsh/engine.mjs')).createDSHEngine(options)
+      : options.codex
+        ? await (await import('../codex/engine.mjs')).createCodexEngine(options)
+        : new Engine(options);
   if (engine.runtime) engine.inbox = inbox(options);
-  const shutdown = () => (engine.runtime ? engine.shutdown() : engine.close());
+  const shutdown = () => (course ? course.close() : engine.runtime ? engine.shutdown() : engine.close());
   // The one-use pairing secret is in the fragment, never in an HTTP path, cookie, stored plan or log.
   const pairKey = token(),
     until = engine.now() + 120000;
@@ -180,6 +216,28 @@ export async function startPanel({ port = 0, ...options } = {}) {
     }
     try {
       ensure(origin && 'http://' + req.headers.host === origin, 'AUTH', '地址不匹配');
+      if (course && req.method === 'GET' && req.url === '/review/json.mjs')
+        return send(200, readFileSync(new URL('./json.mjs', import.meta.url)), 'text/javascript');
+      if (
+        course &&
+        req.method === 'GET' &&
+        [
+          '/exercise.mjs',
+          '/lessons.mjs',
+          '/study.mjs',
+          '/exercise.css',
+          '/intervals.mjs',
+          '/quality.mjs',
+          '/operations.mjs',
+          '/report.mjs',
+          '/results.mjs',
+        ].includes(req.url)
+      )
+        return send(
+          200,
+          readFileSync(new URL('../panel' + req.url, import.meta.url)),
+          req.url.endsWith('.css') ? 'text/css' : 'text/javascript',
+        );
       if (req.method === 'GET' && assets.has(req.url)) {
         const [file, mime] = assets.get(req.url);
         return send(200, readFileSync(new URL('../panel/' + file, import.meta.url)), mime);
@@ -216,7 +274,12 @@ export async function startPanel({ port = 0, ...options } = {}) {
         'AUTH',
         '请从本地启动器重新打开面板。已确认的记录会保留',
       );
-      send(200, dispatch(engine, sessionHash, action, b));
+      send(
+        200,
+        course
+          ? course.handle(dispatch, sessionHash, action, b)
+          : dispatch(engine, sessionHash, action, b),
+      );
     } catch (err) {
       const code = err.code ?? 'INPUT';
       const storage = String(code).startsWith('ERR_SQLITE');
@@ -270,11 +333,18 @@ export async function launch(args) {
   if (!values.open && !process.stdout.isTTY)
     fail('AUTH', '请从交互终端打开面板，或使用 --open 在本机浏览器配对');
   ensure(values.dsh || (!values.models && !values.provider), 'SCOPE', '授权模型和提供方仅适用于 --dsh');
-  const panel = await startPanel({
-    ...values,
-    models: values.models?.split(','),
-    port: Number(values.port ?? 0),
-  });
+  return launchPanel(values);
+}
+export async function launchPanel(values) {
+  const panel = await startPanel(
+    values.exercise
+      ? { exercise: values.exercise }
+      : {
+          ...values,
+          models: values.models?.split(','),
+          port: Number(values.port ?? 0),
+        },
+  );
   const stop = () => void panel.close();
   process.once('SIGINT', stop);
   process.once('SIGTERM', stop);
@@ -299,6 +369,12 @@ export async function launch(args) {
       if (code) problem();
     });
   } else console.log('请勿分享此一次性链接，2 分钟内在本机打开\n' + panel.url);
+  if (values.exercise)
+    return console.log(
+      'Rolecast · ' +
+        values.exercise.toUpperCase() +
+        ' 离线真人练习，仅内存账本。按 Ctrl+C 结束并丢弃本次记录。',
+    );
   console.log(
     'Rolecast · ' +
       (values.dsh

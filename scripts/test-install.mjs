@@ -9,7 +9,7 @@ import pkg from '../package.json' with { type: 'json' };
 
 const cli =
   process.env.npm_execpath ?? join(dirname(process.execPath), 'node_modules/npm/bin/npm-cli.js');
-const out = join(repo, '.p73'),
+const out = join(repo, '.p710'),
   old = join(repo, '.p6', 'agent-rolecast-0.0.1-p6.0.tgz');
 const prev = '0.0.1-p6.0';
 const node = (cwd, env, args) =>
@@ -37,6 +37,18 @@ for (const f of [
   'panel/flow.mjs',
   'review/context.mjs',
   'review/time.mjs',
+  'review/trials.mjs',
+  'review/practice.mjs',
+  'review/portfolio.mjs',
+  'review/transition.mjs',
+  'panel/overview.mjs',
+  'dist/evaluation.html',
+  'Rolecast-Evaluation.cmd',
+  'docs/P7.5.zh-CN.md',
+  'docs/P7.6.zh-CN.md',
+  'docs/P7.4.zh-CN.md',
+  'docs/evidence/p74-replay.json',
+  'examples/trials-v2.json',
   'review/escalation.mjs',
   'dist/planner/engineering.js',
   'docs/P6.5.zh-CN.md',
@@ -50,6 +62,25 @@ for (const f of [
   'docs/evidence/p65-replay.json',
   'examples/engineering.json',
   'examples/decisions.json',
+  'panel/exercise.mjs',
+  'panel/lessons.mjs',
+  'panel/study.mjs',
+  'panel/exercise.css',
+  'review/exercise.mjs',
+  'Rolecast-Practice-Codex.cmd',
+  'Rolecast-Practice-DSH.cmd',
+  'docs/P7.7.zh-CN.md',
+  'docs/P7.8.zh-CN.md',
+  'docs/P7.9.zh-CN.md',
+  'docs/P7.10.zh-CN.md',
+  'panel/intervals.mjs',
+  'panel/quality.mjs',
+  'panel/operations.mjs',
+  'panel/report.mjs',
+  'panel/results.mjs',
+  'review/json.mjs',
+  'panel/inspection.mjs',
+  'panel/quick.mjs',
   'panel/decisions.mjs',
   'panel/compare.mjs',
   'panel/delivery.mjs',
@@ -62,6 +93,8 @@ for (const f of [
   'docs/P5.zh-CN.md',
   'docs/evidence/p5-budget.json',
   'dsh/install.mjs',
+  'bin/ledger.mjs',
+  'bin/evaluate.mjs',
   'bin/doctor.mjs',
   'dist/studio.html',
 ])
@@ -81,7 +114,9 @@ for (const f of names) {
 }
 console.log('PASS package allowlist and local path/key scan', names.length, 'files');
 const checks = [];
-for (const beat of [false, true]) {
+const hasBeat = existsSync(join(repo, '..', 'agent-beat', 'package.json'));
+if (!hasBeat) console.log('SKIP 未找到相邻 Agent Beat，单独验证独立安装');
+for (const beat of hasBeat ? [false, true] : [false]) {
   await isolated('p6-upgrade', async ({ home, cwd, env }) => {
     const run = (...args) => node(cwd, env, args);
     const install = (...args) => npm(cwd, env, 'install', '--install-links=false', ...args);
@@ -138,6 +173,51 @@ for (const beat of [false, true]) {
     checkBeat();
     const report = JSON.parse(rc('doctor', '--json'));
     assert.equal(report.version, pkg.version);
+    assert.ok(existsSync(rc('evaluate').trim()));
+    assert.match(rc('evaluate', '--help'), /--panel codex\|dsh/);
+    const training = run(
+      '--input-type=module',
+      '-e',
+      `
+      import assert from 'node:assert/strict';
+      import {startPanel} from './node_modules/agent-rolecast/review/server.mjs';
+      for (const exercise of ['codex','dsh']) {
+        const server=await startPanel({exercise});
+        try{
+          let session='';
+          const request=async(action,body={})=>{
+            const res=await fetch(server.origin+'/api/'+action,{method:'POST',headers:{Origin:server.origin,Authorization:'Bearer '+session,'Content-Type':'application/json'},body:JSON.stringify(body)});
+            assert.equal(res.status,200);return res.json();
+          };
+          session=(await request('pair',{key:server.url.split('#')[1]})).session;
+          const x=await request('list');
+          assert.equal(x.live,false);
+          assert.equal(x.exercise,exercise);
+          assert.equal(x.plans.length,0);
+          for(const file of ['exercise.mjs','exercise.css','study.mjs','lessons.mjs','report.mjs','intervals.mjs','results.mjs','review/json.mjs'])assert.ok((await fetch(server.origin+'/'+file)).ok);
+          const {id}=await request('lesson',{course:'all',first:'manual',variant:0,index:0});
+          const v=await request('view',{id});
+          assert.equal(v.rows[0].contract.mode,'mock-only');
+          assert.equal(v.approvals.length,0);
+          await request('clearLesson');
+        }finally{await server.close();}
+      }
+      console.log('ok');
+    `,
+    );
+    assert.equal(training.trim(), 'ok');
+    console.log('PASS packaged offline panels codex and dsh, agent-beat =', beat);
+    assert.match(rc('ledger', '--help'), /rehearse/);
+    const archive = join(home, 'rolecast-backup');
+    assert.equal(JSON.parse(rc('ledger', 'backup', '--json', '--out', archive)).verified, true);
+    assert.equal(
+      JSON.parse(rc('ledger', 'verify', '--from', archive, '--json')).report.counts.validPermits,
+      1,
+    );
+    assert.equal(JSON.parse(rc('compare', '--template')).format, 'agent-rolecast/trials-v1');
+    assert.equal(JSON.parse(rc('compare', '--template-v2')).format, 'agent-rolecast/trials-v2');
+    const trials = JSON.parse(rc('compare', join(mod, 'examples', 'trials-v2.json')));
+    assert.equal(trials.groups[0].time.waitUnionSeconds, 15);
     assert.equal(report.agentBeat, beat);
     assert.ok(report.ok);
     assert.ok(!JSON.stringify(report).includes(home));

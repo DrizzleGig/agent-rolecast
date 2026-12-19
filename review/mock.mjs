@@ -18,9 +18,11 @@ export const scenarios = [
   'twoRequests',
 ];
 export class MockHost {
-  constructor(dir, scope) {
+  constructor(dir, scope, exercise) {
+    if (exercise) ensure(dir === null, 'SCOPE', '练习只使用内存回执');
+    this.exercise = exercise;
     this.db = connect(
-      join(dir, 'mock.sqlite'),
+      exercise ? ':memory:' : join(dir, 'mock.sqlite'),
       scope,
       `
      CREATE TABLE IF NOT EXISTS deliveries(id TEXT PRIMARY KEY,stamp TEXT,signature TEXT,scenario TEXT,receipt TEXT) STRICT;
@@ -97,6 +99,7 @@ export class MockHost {
           },
         };
       }
+      if (this.exercise && receipt) this.exercise(envelope, receipt);
       this.db
         .prepare('INSERT INTO deliveries VALUES(?,?,?,?,?)')
         .run(id, stamp, signature, scenario, receipt ? JSON.stringify(receipt) : null);

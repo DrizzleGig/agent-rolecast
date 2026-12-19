@@ -9,6 +9,7 @@ import { sandbox } from '../test/review-helpers.mjs';
 import { Engine } from '../review/engine.mjs';
 import { inspectDelivery } from '../review/delivery.mjs';
 
+import { scopeOptions } from '../studio/scopes.mjs';
 const base = new URL('../docs/experiments/abc-v1/', import.meta.url);
 const read = (path) => readFileSync(new URL(path, base), 'utf8');
 const sha = (text) => createHash('sha256').update(text).digest('hex');
@@ -253,6 +254,23 @@ const fixedReview = plan(
   'codex',
 ).rows[0];
 assert.equal(fixedReview.route.effort, 'medium');
+const openReviews = Object.values(spec.rolecastDrafts).filter((d) =>
+  d.tasks.some((t) => t.id === 'COMPAT'),
+);
+assert.equal(openReviews.length, 2);
+for (const host of ['codex', 'dsh'])
+  for (const original of openReviews) {
+    const before = structuredClone(original);
+    const choices = scopeOptions(original, 'COMPAT', host);
+    assert.deepEqual(
+      choices.options.map((x) => x.key),
+      ['', 'risk'],
+    );
+    assert.equal(choices.options[0].route.effort, 'high');
+    assert.deepEqual(choices.options[0].route, choices.options[1].route);
+    assert.deepEqual(original, before);
+  }
+console.log('PASS P7.8 迁移开放目标两份，两宿主原范围不变，不提供降档');
 const evidence = {
   format: 'agent-rolecast/p6-replay-1',
   planHash,

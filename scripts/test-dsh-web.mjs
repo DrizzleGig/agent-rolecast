@@ -12,8 +12,12 @@ import { bin, env, runtime } from '../p0/dsh.mjs';
 import { lab } from '../p0/wire.mjs';
 import { pathToFileURL } from 'node:url';
 const withBeat = process.argv.includes('--beat');
+if (withBeat && !(await import('node:fs')).existsSync(join(repo, '..', 'agent-beat', 'package.json'))) {
+  console.log('SKIP 未找到相邻 Agent Beat，未验证 DSH 联用');
+  process.exit(0);
+}
 const source = process.argv.includes('--installed')
-  ? join(repo, '.p73', 'package-smoke', 'node_modules', 'agent-rolecast')
+  ? join(repo, '.p710', 'package-smoke', 'node_modules', 'agent-rolecast')
   : repo;
 const { startPanel } = await import(pathToFileURL(join(source, 'review', 'server.mjs')));
 const { version } = JSON.parse(await readFile(join(source, 'package.json'), 'utf8'));

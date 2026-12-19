@@ -1,5 +1,6 @@
 // Offline worksheet, one final deliverable per method. No trial is launched.
-import { readFileSync } from 'node:fs';
+import { readFileSync, realpathSync, statSync } from 'node:fs';
+import { parseArgs } from 'node:util';
 import { integer, choose, shape, str } from '../dist/planner/schema.js';
 import { monetary, sum, units } from '../review/pricing.mjs';
 const variants = [
@@ -121,11 +122,93 @@ export function compare(data) {
     ),
   };
 }
-export function compareTrials(args) {
-  if (args.length !== 1) throw Error('compare --template 或 compare 对照表.json');
-  const data =
-    args[0] === '--template'
-      ? template()
-      : compare(JSON.parse(readFileSync(args[0], 'utf8').replace(/^\uFEFF/, '')));
+export async function compareTrials(args) {
+  if (args.includes('--help'))
+    return console.log(`agent-rolecast compare 对照表.json
+agent-rolecast compare --template | --template-v2
+  agent-rolecast compare --text 面板评测表.json [另一份.json]
+agent-rolecast compare --merge 甲.json 乙.json [更多 v2 表或离线练习扩展表]\n完整面板练习表可单独读取或同类合并。宿主、来源、题目、顺序和变体分别汇总。
+  --offsets 0,5        依次给出各表从共同起点算起的秒数，省略时不计算跨表时间并集
+  --distinct           已核实内容相同的不同文件确属独立样本
+  --separate-extras    已核实各表另计项目互相独立，保留各表原分摊设置`);
+  if (args[0] === '--text') {
+    if (args.length < 2 || args.length > 3) throw Error('请选择一至两份面板评测表');
+    const { parseSheet, summaryText } = await import('../panel/report.mjs');
+    const { mergeStudies, summarizeStudy } = await import('../panel/study.mjs');
+    const sheets = args.slice(1).map((f) => {
+      const st = statSync(f);
+      if (!st.isFile() || st.size > 2000000) throw Error('请选择本地评测表');
+      return parseSheet(new TextDecoder('utf-8', { fatal: true }).decode(readFileSync(f)));
+    });
+    const reports = sheets.length === 2 ? mergeStudies(sheets).reports : [summarizeStudy(sheets[0])];
+    console.log(reports.map(summaryText).join('\n\n'));
+    return;
+  }
+  if (args[0] === '--merge') {
+    const { values, positionals } = parseArgs({
+      args: args.slice(1),
+      allowPositionals: true,
+      options: {
+        offsets: { type: 'string' },
+        distinct: { type: 'boolean' },
+        'separate-extras': { type: 'boolean' },
+      },
+    });
+    if (positionals.length < 2 || positionals.length > 32)
+      throw Error('compare --merge [--offsets 0,5] 甲.json 乙.json');
+    const { combineTrials } = await import('../review/portfolio.mjs');
+    const { readJSON } = await import('../review/contract.mjs');
+    const files = new Set();
+    const data = positionals.map((path) => {
+      const file = realpathSync.native(path);
+      const st = statSync(file, { bigint: true });
+      if (!st.isFile() || st.size > 4000000n) throw Error('请选择本地对照表文件');
+      const key = st.ino ? st.dev + '/' + st.ino : file;
+      if (files.has(key)) throw Error('同一文件不能重复计入');
+      files.add(key);
+      return readJSON(readFileSync(file, 'utf8'));
+    });
+    const { isStudy, mergeStudies } = await import('../panel/study.mjs');
+    if (data.some(isStudy)) {
+      if (values.offsets !== undefined || values['separate-extras'] || !data.every(isStudy))
+        throw Error('完整面板练习按独立样本统计。请勿与其他表混合或设置时间偏移和开销。');
+      console.log(JSON.stringify(mergeStudies(data, values.distinct), null, 2));
+      return;
+    }
+    const offsets = values.offsets?.split(',').map((s) => (s.trim() ? Number(s) : NaN));
+    console.log(
+      JSON.stringify(
+        combineTrials(data, {
+          offsets,
+          distinct: values.distinct,
+          separateExtras: values['separate-extras'],
+        }),
+        null,
+        2,
+      ),
+    );
+    return;
+  }
+  if (args.length !== 1) throw Error('compare --template、--template-v2 或 compare 对照表.json');
+  const name = args[0];
+  let data;
+  if (name === '--template') data = template();
+  else if (name === '--template-v2')
+    data = JSON.parse(readFileSync(new URL('../examples/trials-v2.json', import.meta.url), 'utf8'));
+  else {
+    const { readJSON } = await import('../review/contract.mjs');
+    const raw = readFileSync(name, 'utf8').replace(/^\uFEFF/, '');
+    // Preserve the existing single-file reader for large historical worksheets.
+    const sheet = JSON.parse(raw);
+    const { isStudy, summarizeStudy } = await import('../panel/study.mjs');
+    if (isStudy(sheet)) {
+      console.log(JSON.stringify(summarizeStudy(readJSON(raw)), null, 2));
+      return;
+    }
+    if (sheet?.format === 'agent-rolecast/evaluation-v1') readJSON(raw);
+    data = ['agent-rolecast/trials-v2', 'agent-rolecast/evaluation-v1'].includes(sheet?.format)
+      ? (await import('../review/trials.mjs')).summarizeTrials(sheet)
+      : compare(sheet);
+  }
   console.log(JSON.stringify(data, null, 2));
 }

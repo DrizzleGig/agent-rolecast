@@ -1,0 +1,581 @@
+{
+  "format": "agent-rolecast/p74-replay-1",
+  "planHash": "712216f889b6ed6ceb2fdfbf66734a0be06378fbb057e7ffeea612a46056810b",
+  "rounds": 30,
+  "threads": 23,
+  "newCalls": 0,
+  "misses": [
+    5
+  ],
+  "tokens": 70455,
+  "credits": 20.5423075,
+  "waitSeconds": 563.139149,
+  "report": {
+    "format": "agent-rolecast/trials-summary-v2",
+    "goals": 15,
+    "groups": [
+      {
+        "host": "codex",
+        "source": "historical",
+        "phase": "historical",
+        "method": "A",
+        "experiment": "observed",
+        "goals": 5,
+        "steps": 10,
+        "accepted": 5,
+        "unstarted": 0,
+        "pending": 0,
+        "failed": 0,
+        "first": 5,
+        "revised": 0,
+        "starts": 10,
+        "unknownReceipts": 0,
+        "requests": null,
+        "cacheRead": 17874,
+        "cacheMeasured": 10,
+        "retries": null,
+        "repeatedStarts": 0,
+        "repeatTokens": null,
+        "failureSpend": {
+          "tokens": null,
+          "cost": null,
+          "unit": null
+        },
+        "failedStarts": 0,
+        "failedTokens": null,
+        "failureCost": null,
+        "returned": 0,
+        "reasons": {},
+        "severe": 0,
+        "severityKnown": 10,
+        "coverage": {
+          "measured": 10,
+          "records": 10,
+          "costs": [
+            {
+              "unit": "credits",
+              "known": 14.67634,
+              "complete": 10,
+              "entries": 10
+            }
+          ]
+        },
+        "unit": "credits",
+        "knownTokens": 39170,
+        "tokens": 39170,
+        "cost": 14.67634,
+        "tokensPerAccepted": 7834,
+        "costPerAccepted": 2.935268,
+        "missing": [
+          "active",
+          "elapsed"
+        ],
+        "time": {
+          "knownActiveSeconds": null,
+          "activeSeconds": null,
+          "phases": {
+            "operation": null,
+            "rework": null,
+            "acceptance": null,
+            "preparation": null
+          },
+          "manualSeconds": null,
+          "interrupted": 0,
+          "waits": 10,
+          "timed": 10,
+          "intervals": 10,
+          "knownWaitSeconds": 288.0410502,
+          "waitSeconds": 288.0410502,
+          "knownWaitUnionSeconds": 288.034,
+          "waitUnionSeconds": 288.034,
+          "elapsedGoals": 0,
+          "elapsedSeconds": null,
+          "perAccepted": {
+            "active": null,
+            "elapsed": null,
+            "wait": 57.60821004,
+            "waitUnion": 57.6068
+          }
+        },
+        "results": [
+          {
+            "goal": "G1",
+            "order": 1,
+            "result": "first",
+            "stop": "finished",
+            "package": "none",
+            "steps": 1,
+            "reviews": [
+              {
+                "firstPass": true,
+                "score": 100,
+                "reviewScore": 100
+              }
+            ]
+          },
+          {
+            "goal": "G6",
+            "order": 3,
+            "result": "first",
+            "stop": "finished",
+            "package": "none",
+            "steps": 1,
+            "reviews": [
+              {
+                "firstPass": true,
+                "score": 100,
+                "reviewScore": 100
+              }
+            ]
+          },
+          {
+            "goal": "G8",
+            "order": 2,
+            "result": "first",
+            "stop": "finished",
+            "package": "none",
+            "steps": 1,
+            "reviews": [
+              {
+                "firstPass": true,
+                "score": 85,
+                "reviewScore": 85
+              }
+            ]
+          },
+          {
+            "goal": "G10",
+            "order": 1,
+            "result": "first",
+            "stop": "finished",
+            "package": "none",
+            "steps": 2,
+            "reviews": [
+              {
+                "firstPass": true,
+                "score": 100,
+                "reviewScore": 100
+              },
+              {
+                "firstPass": true,
+                "score": 100,
+                "reviewScore": 100
+              }
+            ]
+          },
+          {
+            "goal": "G15",
+            "order": 3,
+            "result": "first",
+            "stop": "finished",
+            "package": "accepted",
+            "steps": 5,
+            "reviews": [
+              {
+                "firstPass": true,
+                "score": 100,
+                "reviewScore": 100
+              },
+              {
+                "firstPass": true,
+                "score": 100,
+                "reviewScore": 100
+              },
+              {
+                "firstPass": true,
+                "score": 85,
+                "reviewScore": 85
+              },
+              {
+                "firstPass": true,
+                "score": 95,
+                "reviewScore": 95
+              },
+              {
+                "firstPass": true,
+                "score": 100,
+                "reviewScore": 100
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "host": "codex",
+        "source": "historical",
+        "phase": "historical",
+        "method": "B",
+        "experiment": "observed",
+        "goals": 5,
+        "steps": 10,
+        "accepted": 5,
+        "unstarted": 0,
+        "pending": 0,
+        "failed": 0,
+        "first": 5,
+        "revised": 0,
+        "starts": 10,
+        "unknownReceipts": 0,
+        "requests": null,
+        "cacheRead": 1836,
+        "cacheMeasured": 10,
+        "retries": null,
+        "repeatedStarts": 0,
+        "repeatTokens": null,
+        "failureSpend": {
+          "tokens": null,
+          "cost": null,
+          "unit": null
+        },
+        "failedStarts": 0,
+        "failedTokens": null,
+        "failureCost": null,
+        "returned": 0,
+        "reasons": {},
+        "severe": 0,
+        "severityKnown": 10,
+        "coverage": {
+          "measured": 10,
+          "records": 10,
+          "costs": [
+            {
+              "unit": "credits",
+              "known": 2.18259,
+              "complete": 10,
+              "entries": 10
+            }
+          ]
+        },
+        "unit": "credits",
+        "knownTokens": 14544,
+        "tokens": 14544,
+        "cost": 2.18259,
+        "tokensPerAccepted": 2908.8,
+        "costPerAccepted": 0.436518,
+        "missing": [
+          "active",
+          "elapsed"
+        ],
+        "time": {
+          "knownActiveSeconds": null,
+          "activeSeconds": null,
+          "phases": {
+            "operation": null,
+            "rework": null,
+            "acceptance": null,
+            "preparation": null
+          },
+          "manualSeconds": null,
+          "interrupted": 0,
+          "waits": 10,
+          "timed": 10,
+          "intervals": 10,
+          "knownWaitSeconds": 108.1909723,
+          "waitSeconds": 108.1909723,
+          "knownWaitUnionSeconds": 108.192,
+          "waitUnionSeconds": 108.192,
+          "elapsedGoals": 0,
+          "elapsedSeconds": null,
+          "perAccepted": {
+            "active": null,
+            "elapsed": null,
+            "wait": 21.63819446,
+            "waitUnion": 21.6384
+          }
+        },
+        "results": [
+          {
+            "goal": "G2",
+            "order": 2,
+            "result": "first",
+            "stop": "finished",
+            "package": "none",
+            "steps": 1,
+            "reviews": [
+              {
+                "firstPass": true,
+                "score": 100,
+                "reviewScore": 100
+              }
+            ]
+          },
+          {
+            "goal": "G4",
+            "order": 1,
+            "result": "first",
+            "stop": "finished",
+            "package": "none",
+            "steps": 1,
+            "reviews": [
+              {
+                "firstPass": true,
+                "score": 100,
+                "reviewScore": 100
+              }
+            ]
+          },
+          {
+            "goal": "G9",
+            "order": 3,
+            "result": "first",
+            "stop": "finished",
+            "package": "none",
+            "steps": 1,
+            "reviews": [
+              {
+                "firstPass": true,
+                "score": 100,
+                "reviewScore": 100
+              }
+            ]
+          },
+          {
+            "goal": "G12",
+            "order": 3,
+            "result": "first",
+            "stop": "finished",
+            "package": "none",
+            "steps": 2,
+            "reviews": [
+              {
+                "firstPass": true,
+                "score": 100,
+                "reviewScore": 100
+              },
+              {
+                "firstPass": true,
+                "score": 97.5,
+                "reviewScore": 97.5
+              }
+            ]
+          },
+          {
+            "goal": "G14",
+            "order": 2,
+            "result": "first",
+            "stop": "finished",
+            "package": "accepted",
+            "steps": 5,
+            "reviews": [
+              {
+                "firstPass": true,
+                "score": 100,
+                "reviewScore": 100
+              },
+              {
+                "firstPass": true,
+                "score": 100,
+                "reviewScore": 100
+              },
+              {
+                "firstPass": true,
+                "score": 85,
+                "reviewScore": 85
+              },
+              {
+                "firstPass": true,
+                "score": 95,
+                "reviewScore": 95
+              },
+              {
+                "firstPass": true,
+                "score": 100,
+                "reviewScore": 100
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "host": "codex",
+        "source": "historical",
+        "phase": "historical",
+        "method": "C",
+        "experiment": "observed",
+        "goals": 5,
+        "steps": 10,
+        "accepted": 5,
+        "unstarted": 0,
+        "pending": 0,
+        "failed": 0,
+        "first": 4,
+        "revised": 1,
+        "starts": 10,
+        "unknownReceipts": 0,
+        "requests": null,
+        "cacheRead": 0,
+        "cacheMeasured": 10,
+        "retries": null,
+        "repeatedStarts": 0,
+        "repeatTokens": null,
+        "failureSpend": {
+          "tokens": null,
+          "cost": null,
+          "unit": null
+        },
+        "failedStarts": 0,
+        "failedTokens": null,
+        "failureCost": null,
+        "returned": 1,
+        "reasons": {
+          "format": 1
+        },
+        "severe": 0,
+        "severityKnown": 10,
+        "coverage": {
+          "measured": 10,
+          "records": 10,
+          "costs": [
+            {
+              "unit": "credits",
+              "known": 3.6833775,
+              "complete": 10,
+              "entries": 10
+            }
+          ]
+        },
+        "unit": "credits",
+        "knownTokens": 16741,
+        "tokens": 16741,
+        "cost": 3.6833775,
+        "tokensPerAccepted": 3348.2,
+        "costPerAccepted": 0.7366755,
+        "missing": [
+          "active",
+          "elapsed"
+        ],
+        "time": {
+          "knownActiveSeconds": null,
+          "activeSeconds": null,
+          "phases": {
+            "operation": null,
+            "rework": null,
+            "acceptance": null,
+            "preparation": null
+          },
+          "manualSeconds": null,
+          "interrupted": 0,
+          "waits": 10,
+          "timed": 10,
+          "intervals": 10,
+          "knownWaitSeconds": 166.9071265,
+          "waitSeconds": 166.9071265,
+          "knownWaitUnionSeconds": 166.915,
+          "waitUnionSeconds": 166.915,
+          "elapsedGoals": 0,
+          "elapsedSeconds": null,
+          "perAccepted": {
+            "active": null,
+            "elapsed": null,
+            "wait": 33.3814253,
+            "waitUnion": 33.383
+          }
+        },
+        "results": [
+          {
+            "goal": "G3",
+            "order": 3,
+            "result": "first",
+            "stop": "finished",
+            "package": "none",
+            "steps": 1,
+            "reviews": [
+              {
+                "firstPass": true,
+                "score": 100,
+                "reviewScore": 100
+              }
+            ]
+          },
+          {
+            "goal": "G5",
+            "order": 2,
+            "result": "revised",
+            "stop": "finished",
+            "package": "none",
+            "steps": 1,
+            "reviews": [
+              {
+                "firstPass": false,
+                "score": 90,
+                "reviewScore": 100
+              }
+            ]
+          },
+          {
+            "goal": "G7",
+            "order": 1,
+            "result": "first",
+            "stop": "finished",
+            "package": "none",
+            "steps": 1,
+            "reviews": [
+              {
+                "firstPass": true,
+                "score": 100,
+                "reviewScore": 100
+              }
+            ]
+          },
+          {
+            "goal": "G11",
+            "order": 2,
+            "result": "first",
+            "stop": "finished",
+            "package": "none",
+            "steps": 2,
+            "reviews": [
+              {
+                "firstPass": true,
+                "score": 100,
+                "reviewScore": 100
+              },
+              {
+                "firstPass": true,
+                "score": 97.5,
+                "reviewScore": 97.5
+              }
+            ]
+          },
+          {
+            "goal": "G13",
+            "order": 1,
+            "result": "first",
+            "stop": "finished",
+            "package": "accepted",
+            "steps": 5,
+            "reviews": [
+              {
+                "firstPass": true,
+                "score": 100,
+                "reviewScore": 100
+              },
+              {
+                "firstPass": true,
+                "score": 100,
+                "reviewScore": 100
+              },
+              {
+                "firstPass": true,
+                "score": 100,
+                "reviewScore": 100
+              },
+              {
+                "firstPass": true,
+                "score": 95,
+                "reviewScore": 95
+              },
+              {
+                "firstPass": true,
+                "score": 100,
+                "reviewScore": 100
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "pairs": [],
+    "conclusion": "证据不足，未推断真实节省或质量变化"
+  }
+}

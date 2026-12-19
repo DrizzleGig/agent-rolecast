@@ -1,0 +1,239 @@
+{
+  "format": "agent-rolecast/trials-v2",
+  "goals": [
+    {
+      "id": "G1",
+      "sample": "T1",
+      "phase": "practice",
+      "host": "codex",
+      "source": "simulation",
+      "method": "manual",
+      "experiment": "M0",
+      "order": 1,
+      "criteria": "sample-v1",
+      "steps": [
+        "S1",
+        "S2"
+      ],
+      "package": "none",
+      "stop": "finished",
+      "conditions": {
+        "materials": "V1",
+        "upstream": "none",
+        "role": "editor",
+        "instructions": "I1",
+        "model": "sample",
+        "effort": "low",
+        "entry": "worker",
+        "speed": "standard",
+        "thread": "fresh",
+        "handoff": "full",
+        "unit": "credits",
+        "rates": "demo-v1"
+      },
+      "timing": {
+        "received": 0,
+        "ended": 30,
+        "complete": true,
+        "periods": [
+          {
+            "phase": "preparation",
+            "span": [
+              0,
+              3
+            ]
+          },
+          {
+            "phase": "operation",
+            "span": [
+              3,
+              8
+            ]
+          },
+          {
+            "phase": "away",
+            "span": [
+              18,
+              22
+            ]
+          },
+          {
+            "phase": "acceptance",
+            "span": [
+              25,
+              30
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "G2",
+      "sample": "T1",
+      "phase": "practice",
+      "host": "codex",
+      "source": "simulation",
+      "method": "plugin",
+      "experiment": "M0",
+      "order": 2,
+      "criteria": "sample-v1",
+      "steps": [
+        "S3",
+        "S4"
+      ],
+      "package": "none",
+      "stop": "finished",
+      "conditions": {
+        "materials": "V1",
+        "upstream": "none",
+        "role": "editor",
+        "instructions": "I1",
+        "model": "sample",
+        "effort": "low",
+        "entry": "worker",
+        "speed": "standard",
+        "thread": "fresh",
+        "handoff": "full",
+        "unit": "credits",
+        "rates": "demo-v1"
+      },
+      "timing": {
+        "received": 0,
+        "ended": 30,
+        "complete": true,
+        "periods": [
+          {
+            "phase": "preparation",
+            "span": [
+              0,
+              3
+            ]
+          },
+          {
+            "phase": "operation",
+            "span": [
+              3,
+              8
+            ]
+          },
+          {
+            "phase": "away",
+            "span": [
+              18,
+              22
+            ]
+          },
+          {
+            "phase": "acceptance",
+            "span": [
+              25,
+              30
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "steps": [
+    {
+      "id": "S1",
+      "kind": "agent",
+      "attempts": [
+        {
+          "id": "A1",
+          "sent": true,
+          "status": "accepted",
+          "firstPass": true,
+          "severe": false,
+          "score": 100,
+          "reviewScore": 100,
+          "requests": null,
+          "steps": 1,
+          "measured": 1,
+          "tokens": 100,
+          "unit": "credits",
+          "cost": 0.1,
+          "wait": [
+            0,
+            10
+          ]
+        }
+      ]
+    },
+    {
+      "id": "S2",
+      "kind": "agent",
+      "attempts": [
+        {
+          "id": "A2",
+          "sent": true,
+          "status": "accepted",
+          "firstPass": true,
+          "severe": false,
+          "score": 100,
+          "reviewScore": 100,
+          "requests": null,
+          "steps": 1,
+          "measured": 1,
+          "tokens": 100,
+          "unit": "credits",
+          "cost": 0.1,
+          "wait": [
+            5,
+            15
+          ]
+        }
+      ]
+    },
+    {
+      "id": "S3",
+      "kind": "agent",
+      "attempts": [
+        {
+          "id": "A3",
+          "sent": true,
+          "status": "accepted",
+          "firstPass": true,
+          "severe": false,
+          "score": 100,
+          "reviewScore": 100,
+          "requests": null,
+          "steps": 1,
+          "measured": 1,
+          "tokens": 100,
+          "unit": "credits",
+          "cost": 0.1,
+          "wait": [
+            0,
+            10
+          ]
+        }
+      ]
+    },
+    {
+      "id": "S4",
+      "kind": "agent",
+      "attempts": [
+        {
+          "id": "A4",
+          "sent": true,
+          "status": "accepted",
+          "firstPass": true,
+          "severe": false,
+          "score": 100,
+          "reviewScore": 100,
+          "requests": null,
+          "steps": 1,
+          "measured": 1,
+          "tokens": 100,
+          "unit": "credits",
+          "cost": 0.1,
+          "wait": [
+            5,
+            15
+          ]
+        }
+      ]
+    }
+  ]
+}

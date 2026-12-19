@@ -618,6 +618,69 @@ footer {
   justify-content: flex-end;
   border-top: 1px solid var(--line);
 }
+.receipt-action {
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--paper);
+  overflow-wrap: anywhere;
+}
+.return-field {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
+}
+.return-field select {
+  width: auto;
+  max-width: 100%;
+}
+.code-rules,
+.evidence-state,
+.next-work {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.next-work[hidden],
+.code-rules[hidden] {
+  display: none;
+}
+.next-work:focus,
+.task:focus {
+  outline: 2px solid var(--brand);
+  outline-offset: 3px;
+}
+.code-rules {
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.code-rules label {
+  display: grid;
+  gap: 4px;
+}
+.evidence-state {
+  background: #f6f8f5;
+  padding: 10px;
+  border-radius: 8px;
+}
+.recovery p,
+.code-rules p {
+  margin: 4px 0;
+  overflow-wrap: anywhere;
+}
+button.warn.confirm-return {
+  color: white;
+  background: var(--bad);
+  border-color: var(--bad);
+}
+#sheet footer [hidden],
+.receipt-action [hidden] {
+  display: none;
+}
 .fields {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -923,4 +986,148 @@ textarea:focus-visible {
   .card.panel {
     min-width: 0;
   }
+}
+
+.review-item,
+.restore-box,
+.receipt > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.review-item.priority {
+  border-inline-start: 4px solid #b4742d;
+}
+.review-item.regular {
+  gap: 5px;
+  padding-block: 12px;
+}
+.review-item .badge {
+  white-space: normal;
+  max-width: 100%;
+}
+.quick-estimate {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 10px;
+  color: var(--ink);
+}
+.review-more {
+  border-top: 1px solid var(--line);
+  padding-top: 6px;
+}
+.review-more summary {
+  color: var(--brand);
+}
+.restore-box,
+.receipt > div {
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--paper);
+}
+.restore-box small {
+  display: block;
+  margin-top: 6px;
+}
+#undo-route[hidden] {
+  display: none;
+}
+#route-status {
+  color: var(--brand);
+}
+.receipt > div:nth-child(2) {
+  background: var(--wash);
+}
+.compact-review {
+  gap: 10px;
+  overflow-wrap: anywhere;
+}
+.compact-pairs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: 10px;
+}
+.compact-pairs > div {
+  padding: 10px 12px;
+  background: var(--cream);
+  border-radius: 10px;
+  display: grid;
+  align-content: start;
+  gap: 3px;
+  min-width: 0;
+}
+.compact-pairs b,
+.full-review summary {
+  color: var(--brand);
+}
+.full-review summary {
+  padding: 8px 0;
+  cursor: pointer;
+}
+.receipt-signals {
+  padding: 0;
+  display: grid;
+  gap: 8px;
+  list-style: none;
+}
+.receipt-signals li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: baseline;
+}
+.receipt-signals .badge,
+.recovery code {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.receipt h3 {
+  margin-bottom: 8px;
+}
+.receipt p {
+  margin: 5px 0 12px;
+}
+.receipt pre {
+  margin-top: 6px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.quick-index {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.quick-index div:not(.row) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr));
+  gap: 8px;
+}
+.quick-index button {
+  text-align: left;
+  display: grid;
+  gap: 2px;
+  align-content: start;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  font-weight: 600;
+  padding: 10px 12px;
+}
+.quick-index small {
+  font-weight: 400;
+  color: var(--ink);
+}
+.quick-index .review-flags {
+  color: var(--amber);
+}
+.quick-index summary {
+  color: var(--brand);
+}
+.review-item:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+.review-item {
+  scroll-margin-block-start: 10px;
 }

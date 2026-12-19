@@ -4,6 +4,8 @@ import { threadGuard, allowedPair, requireScope, scopeIssue } from './context.mj
 import { clockAction, timeView } from './time.mjs';
 import { compareAssignments, savedBaseline, adoptAssignments } from './comparison.mjs';
 import { financialView } from './budget.mjs';
+import { builtin, builtinIds } from '../dist/planner/index.js';
+import { fileURLToPath } from 'node:url';
 import { randomUUID } from 'node:crypto';
 import { join } from 'node:path';
 import { library } from '../bin/library.mjs';
@@ -14,8 +16,36 @@ import { MockHost } from './mock.mjs';
 export const inFlight = ['claimed', 'sending', 'unknown', 'running', 'stopping'];
 export const finished = ['completed', 'accepted'];
 const json = JSON.stringify;
+// Internal capability used only by the isolated offline course. Not a CLI or JSON option.
+export const practiceStore = Symbol('in-memory exercise');
 export class Ledger {
-  constructor({ home, project, now = Date.now, profile, lease = 12000, runtime } = {}) {
+  constructor({
+    home,
+    project,
+    now = Date.now,
+    profile,
+    lease = 12000,
+    runtime,
+    [practiceStore]: practice,
+  } = {}) {
+    if (practice) {
+      ensure(!runtime && !home && !project && !profile, 'SCOPE', '离线练习不能绑定项目或宿主');
+      this.who = identity(
+        fileURLToPath(new URL('../panel/', import.meta.url)),
+        'practice-' + randomUUID(),
+      );
+      this.now = now;
+      this.lease = lease;
+      this.roles = { list: () => builtinIds.map((id) => builtin(id)), load: (ref) => builtin(ref) };
+      this.db = connect(':memory:', this.who.scope, schema);
+      try {
+        this.host = new MockHost(null, this.who.scope, practice);
+      } catch (e) {
+        this.db.close();
+        throw e;
+      }
+      return;
+    }
     this.runtime = runtime;
     this.who = identity(project, profile);
     this.now = now;
@@ -404,6 +434,7 @@ export class Ledger {
       return {
         ...proposal,
         hash: previewHash,
+        tick,
         locked,
         budgetSummary: next.summary,
         ...(adoption ? { issues } : {}),

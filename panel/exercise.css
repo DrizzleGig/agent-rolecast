@@ -1,0 +1,175 @@
+body.exercise [hidden],
+.exercise header [data-do],
+.exercise .toolbar,
+.exercise .tabs {
+  display: none !important;
+}
+.exercise #main {
+  padding-top: 0;
+}
+#lesson {
+  margin: 22px auto 18px;
+  overflow-wrap: anywhere;
+}
+.learn-page {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: clamp(16px, 4vw, 32px);
+  gap: 20px;
+}
+.learn-page h1 {
+  font-size: clamp(21px, 3vw, 28px);
+  line-height: 1.38;
+}
+.learn-page h1:focus,
+#main h1:focus {
+  outline: none;
+}
+.learn-page p {
+  font-size: 15px;
+  line-height: 1.8;
+}
+.learn-page button {
+  min-height: 42px;
+  white-space: normal;
+}
+.learn-hero {
+  padding: clamp(18px, 4vw, 28px);
+  border-radius: 13px;
+  color: white;
+  background: var(--brand);
+  display: grid;
+  gap: 14px;
+}
+.learn-hero span,
+.learn-hero p {
+  color: #e4f5e5;
+}
+.learn-hero h1 {
+  color: white;
+}
+.learn-reference,
+.study-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+  gap: 8px;
+}
+.learn-reference > div,
+.study-grid > div {
+  display: grid;
+  gap: 4px;
+  background: var(--wash);
+  padding: 12px;
+  border-radius: 10px;
+  min-width: 0;
+}
+.study-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  font-variant-numeric: tabular-nums;
+}
+.study-report,
+.study-reader {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.study-numbers {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.study-numbers > div {
+  display: grid;
+  align-content: start;
+  background: var(--wash);
+  padding: 12px 5px;
+  gap: 4px;
+  text-align: center;
+}
+.study-numbers b {
+  font-size: clamp(13px, 3.2vw, 20px);
+  color: var(--brand);
+}
+.study-report .badge {
+  white-space: normal;
+}
+.study-report p,
+#read-status {
+  white-space: pre-line;
+  line-height: 1.8;
+}
+.study-reader {
+  border-top: 1px solid var(--line);
+  padding-top: 18px;
+}
+.study-report summary {
+  cursor: pointer;
+  line-height: 1.6;
+}
+.study-report textarea {
+  min-width: 0;
+  width: 100%;
+}
+#guide-step {
+  color: var(--brand);
+  font-weight: 650;
+}
+.exercise .guide {
+  gap: 9px;
+}
+.feedback:empty {
+  display: none;
+}
+.feedback:not(:empty) {
+  padding: 10px 14px;
+  border-radius: 8px;
+  color: var(--amber);
+  background: var(--cream);
+}
+.study-tools {
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+}
+.study-tools button {
+  padding: 6px 9px;
+}
+.exercise .dialog-head h2 {
+  font-size: 17px;
+}
+.exercise .dialog-head .study-tools {
+  margin-left: auto;
+}
+#rest {
+  max-width: min(420px, 92vw);
+}
+#rest::backdrop {
+  background: #182c28ce;
+  backdrop-filter: blur(16px);
+}
+@media (max-width: 570px) {
+  .study-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .study-tools {
+    justify-content: flex-end;
+  }
+  .exercise .dialog-head {
+    padding: 8px 14px;
+    gap: 4px;
+  }
+  .learn-page {
+    gap: 13px;
+  }
+  .learn-reference > div {
+    padding: 9px;
+  }
+  .learn-reference {
+    gap: 4px;
+  }
+  .study-result {
+    padding: 12px;
+  }
+}

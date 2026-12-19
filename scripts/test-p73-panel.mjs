@@ -59,8 +59,8 @@ async function open(server) {
     p.locator(root).getByText(text, { exact: false }).first().waitFor();
   const capture = async (name) => {
     if (process.env.P73_SCREENSHOTS) {
-      mkdirSync(join(repo, '.p73'), { recursive: true });
-      await p.screenshot({ path: join(repo, '.p73', name + '.png') });
+      mkdirSync(join(repo, '.p78'), { recursive: true });
+      await p.screenshot({ path: join(repo, '.p78', name + '.png') });
     }
   };
   return { p, press, find, fit, narrow, button, sheet, capture };

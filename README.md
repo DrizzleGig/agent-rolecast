@@ -4,14 +4,46 @@
 
 ## 快速试用
 
-需要 Node.js 24 或更新版本。Windows 用户可以从 [GitHub 预览版](https://github.com/DrizzleGig/agent-rolecast/releases/tag/v0.0.1-p7.3) 下载 `agent-rolecast-0.0.1-p7.3-win.zip`，完整解压后双击 `Rolecast.cmd`。也可以在空目录运行以下命令。
+需要 Node.js 24 或更新版本。Windows 用户可以从 [GitHub 发布页](https://github.com/DrizzleGig/agent-rolecast/releases/tag/v0.7.10) 下载 `agent-rolecast-0.7.10-win.zip`，完整解压后双击 `Rolecast.cmd`。也可以在空目录运行以下命令。
 
 ```powershell
-npm install agent-rolecast@0.0.1-p7.3
+npm install agent-rolecast@0.7.10
+npx agent-rolecast --version
 npx agent-rolecast panel --open
 ```
 
-默认面板使用本地模拟。选择真实 Codex 或 DSH 入口后，批准并启动任务可能消耗账户额度。升级前请备份账本，关闭旧面板，先按原运行号核对未决任务。详见[升级说明](./docs/P7.3.zh-CN.md)。
+默认面板使用本地模拟。选择真实 Codex 或 DSH 入口后，批准并启动任务可能消耗账户额度。升级前请备份账本，关闭旧面板，先按原运行号核对未决任务。详见[升级说明](./docs/P7.10.zh-CN.md#升级回退与本机回归)。
+
+## v0.7.10
+
+本版提供[必需证据检查和离线评测](./docs/P7.10.zh-CN.md)。Windows 用户可双击 [Codex 练习](./Rolecast-Practice-Codex.cmd) 或 [DSH 练习](./Rolecast-Practice-DSH.cmd)。两者使用独立的内存账本和模拟回执，不连接模型或读取真实宿主配置。保留终端直到练习结束，保存结果后按 Ctrl+C 关闭。
+
+```powershell
+node bin/agent-rolecast.mjs evaluate --panel codex --open
+node bin/agent-rolecast.mjs evaluate --panel dsh --open
+```
+
+结果页可下载脱敏原表、复制或保存文本汇总。在结果页选回原表才能确认与本次记录一致。重开页面可在首页查看一至两份旧表。新版默认导出 v4，继续读取 v1 至 v3。可单练缺件首判、接续下一项或原号对账。手选默认沿用已验收的匹配设置，也可让每道正式手选题从相同的热身设置开始。保留每项重填和 [P7.7 原版](./docs/P7.7.zh-CN.md)。支持读回旧表和 [P7.8 双宿主对照](./docs/P7.8.zh-CN.md)。
+
+核对分工时可以把编号建议设为必需或仅提示。已批准的必需编号缺失会阻止验收。**编号检查只核对文字。** “未附 723”或照抄清单也可能命中编号，验收前请逐条核对原文与实际证据。按当前任务核对原稿，在缺件旁预览补证影响，也可在核对窗口修正交接范围。遇到中断，按原运行号核对 Codex 线程用量或 DSH 请求名额。单项低风险文案可选“快速核对 · 试用”，另有独立离线对照。详见[补证和交接](./docs/P7.9.zh-CN.md#补证和交接)。
+
+P7.6 支持[分工快速核对、恢复推荐和分段练习评测](./docs/P7.6.zh-CN.md)。核对页会把有变更、交接、预算或能力提示的任务放在前面。点“调整分工 → 恢复推荐”可撤掉当前任务在当前宿主手动指定的模型和档位。预览后再保存，受影响的分工须单独确认。
+
+P7.5 增加了[跨方案汇总、真人离线练习和升级回退预演](./docs/P7.5.zh-CN.md)。在面板顶部选择“跨方案汇总”核对重建与共用开销，或选择“升级与回退”检查许可和未决运行。回退预演只生成独立副本，保留原账本。备份包含敏感内容，务必存放于私有目录。
+
+Windows 可双击 [Rolecast-Evaluation.cmd](./Rolecast-Evaluation.cmd) 开始 Codex 或 DSH 离线练习。练习使用虚构材料，点击开始才计时，手动导出才保存。旧版 v2 表继续可选。扩展表另含见题情况和纠正分类，漏段、重叠、中断或次序异常时不计算用时差。源码已构建时可运行以下命令。
+
+```powershell
+node bin/agent-rolecast.mjs evaluate --open
+node bin/agent-rolecast.mjs ledger --help
+node bin/agent-rolecast.mjs compare --help
+```
+
+P7.4 起可通过“使用统计 → 核对整份交付”查看单方案统计。一个方案按一个目标统计，失败与返工计入消耗。原有逐项报表继续提供。详见 [P7.4 计时、离线对照与回放说明](./docs/P7.4.zh-CN.md)。
+
+```powershell
+node bin/agent-rolecast.mjs compare examples/trials-v2.json
+```
 
 ## 功能
 
@@ -120,6 +152,29 @@ npm run test:p6
 npm run test:p65
 npm run test:p71
 npm run test:p73
+npm run test:p74
+npm run test:p75
+npm run test:p76
+npm run test:p77
+npm run test:p78
+npm run test:p79
+npm run test:p710
+# 需要 P6.0、P6.5、P7.1、P7.3 和 P7.4 的旧包，路径见 P7.5 说明
+npm run test:p75:upgrade
+# 另需 .p75 中的旧包，验证新版导出的兼容表
+npm run test:p76:upgrade
+# 另需 .p76 中的原包
+npm run test:p77:upgrade
+# 另需 .p77 中的原包
+npm run test:p78:upgrade
+# 另需 .p78 中的原包
+npm run test:p79:upgrade
+# 另需 .p79 中的原包
+npm run test:p710:upgrade
+# 需要未公开的实验归档
+npm run test:p74:replay
+# 需要 releases/0.0.1-p7.3 下的公开 .tgz 包
+npm run test:p74:upgrade
 # 分别需要 .p65 和 .p71 下的冻结旧预览包
 npm run test:p71:upgrade
 npm run test:p73:upgrade
@@ -133,7 +188,7 @@ npm run test:codex
 # 需已安装受测版本的 DSH 与 Chrome，也只访问本地模型接收端
 npm run test:dsh
 npm run test:budget
-# 再验证本地装卸与联用，需 .p6 下的 0.0.1-p6.0 预览包和相邻的 agent-beat 源码
+# 再验证本地装卸与联用，需 .p6 下的 0.0.1-p6.0 预览包，联用检查另需相邻的 agent-beat 源码
 npm run test:preview
 npm pack --dry-run
 ```

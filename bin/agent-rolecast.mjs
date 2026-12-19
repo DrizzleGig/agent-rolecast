@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 import { readFileSync } from 'node:fs';
 
-if (process.argv[2] !== 'check') {
+if (process.argv.length === 3 && ['--version', '-v'].includes(process.argv[2])) {
+  console.log(JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version);
+} else if (process.argv[2] !== 'check') {
   try {
     if (process.argv[2] === 'verify-delivery') {
       const { checkDelivery } = await import('../dist/planner/index.js');
@@ -15,6 +17,10 @@ if (process.argv[2] !== 'check') {
       if (!result.ok) process.exitCode = 1;
     } else if (process.argv[2] === 'doctor')
       await (await import('./doctor.mjs')).doctor(process.argv.slice(3));
+    else if (process.argv[2] === 'evaluate')
+      await (await import('./evaluate.mjs')).evaluate(process.argv.slice(3));
+    else if (process.argv[2] === 'ledger')
+      await (await import('./ledger.mjs')).ledgerCommand(process.argv.slice(3));
     else if (process.argv[2] === 'compare')
       await (await import('./compare.mjs')).compareTrials(process.argv.slice(3));
     else if (process.argv[2] === 'panel')

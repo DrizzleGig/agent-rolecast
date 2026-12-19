@@ -79,10 +79,12 @@ export function decisionUI({ h, btn, note, kv, raw, tag, opts, modal, route, $, 
       $('[data-do="recoverDraft"]').disabled = !$('#ack-recovery').checked;
     };
   }
-  function capabilities(c) {
+  function capabilities(c, compact = false) {
     if (c.method === 'script')
       return note('本地核包仅检查文件与摘要，不构建、不运行命令、不发布。', 'hint');
     if (c.method !== 'agent') return '';
+    if (compact)
+      return `<small>${c.work ? '受管权限' : '离线能力预览 · 未连接宿主'} · 预装材料与暂存目标均无 · 工具 ${h(c.work ? c.work.tools.join('、') || '无' : '未核验')} · 无终端、网络或直接写入权限，测试由你独立完成。</small>`;
     const proof = c.checks?.some((x) => x.testProof);
     return `<div class="capabilities"><b>${c.work ? '受管权限' : '离线能力预览 · 未连接宿主'}</b>
    <p>预装材料　${h(c.work ? c.work.files.map((x) => x.path + ' · ' + x.size + ' B').join('、') || '无' : c.reads.join('、') || '无')}</p>
@@ -100,7 +102,7 @@ export function decisionUI({ h, btn, note, kv, raw, tag, opts, modal, route, $, 
     let out = '';
     if (w.evidence)
       out +=
-        `<label class="full">迁移或兼容证据 · 先区分文件数和证据条数，确认是否保留迁后新增修改<select id="review-scope">${opts([['', '保留原判断范围'], ...(canNarrow ? [['facts', '只列已知事实与最小补证步骤']] : []), ['risk', '裁定风险或制定恢复策略']], t.reviewScope ?? '')}</select></label>` +
+        `<label class="full">迁移或兼容证据 · 先区分文件数和证据条数，确认是否保留迁后新增修改。仅列事实不含兼容裁定，改变恢复目标须由负责人决定。<select id="review-scope">${opts([['', '保留原判断范围'], ...(canNarrow ? [['facts', '只列已知事实与最小补证步骤']] : []), ['risk', '裁定风险或制定恢复策略']], t.reviewScope ?? '')}</select></label>` +
         (canNarrow
           ? ''
           : '<small class="full">明示开放判断、高后果、缺料或冲突时，不缩小为事实整理。</small>');

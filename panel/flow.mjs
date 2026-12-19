@@ -1,4 +1,4 @@
-const phases = { operation: '操作', rework: '返工', acceptance: '验收' };
+const phases = { preparation: '准备', operation: '操作', rework: '返工', acceptance: '验收' };
 const secs = (n) =>
   Number.isFinite(n)
     ? n < 60
@@ -91,7 +91,48 @@ export function flowUI({ $, btn, h, kv, opts, modal, note, tag, api, tip, curren
   }, 1000);
   function badge(plan) {
     const on = active ?? plan.timing.active;
-    return `<section class="card panel"><h3>人工时间</h3><p class="sub" id="timer-now">${on ? '正在记录' + phases[on.phase] + ' · ' + secs(on.ms / 1000) : '操作、返工与验收合计 · ' + secs(plan.timing.summary.loggedSeconds)}</p>${on ? btn('stopClock', '暂停计时', 'big') : btn('timeEditor', '计时或补录', 'big')}</section>`;
+    return `<section class="card panel"><h3>人工时间</h3><p class="sub" id="timer-now">${on ? '正在记录' + phases[on.phase] + ' · ' + secs(on.ms / 1000) : '准备、操作、返工与验收合计 · ' + secs(plan.timing.summary.loggedSeconds)}</p>${on ? btn('stopClock', '暂停计时', 'big') : btn('timeEditor', '计时或补录', 'big')}</section>`;
+  }
+  const markLabels = {
+    idle: '未开始',
+    received: '已收到材料',
+    away: '离席中',
+    back: '已返回',
+    finished: '已结束',
+    stopped: '记录已停止',
+  };
+  function boundaries(plan) {
+    const marker = plan.timing.marker;
+    const open = marker === 'received' || marker === 'back';
+    const done = plan.rows.every((x) => x.state === 'accepted');
+    const options =
+      marker === 'idle'
+        ? [['received', '收到材料']]
+        : marker === 'away'
+          ? [['back', '记录返回']]
+          : open
+            ? [['away', '开始离席'], done ? ['finished', '记录验收结束'] : ['stopped', '记录停止时间']]
+            : [];
+    return (
+      '<section class="stack"><h3>整份交付计时 · ' +
+      markLabels[marker] +
+      '</h3>' +
+      note(
+        '可选，默认关闭。按下按钮记录当前时点，离席需成对记录。仅供统计，不会启动、停止或批准任务。',
+        'hint',
+      ) +
+      (open
+        ? '<label><input type="checkbox" id="full-time">结束时确认全部人工时段均已记录</label>'
+        : '') +
+      '<div class="row">' +
+      options.map(([id, name]) => btn('markTime', name, '', id)).join('') +
+      '</div></section>'
+    );
+  }
+  async function mark(plan, phase) {
+    const spec = { action: 'mark', phase, key: $('#time-type').dataset.key };
+    if (['finished', 'stopped'].includes(phase)) spec.complete = $('#full-time').checked;
+    await api('clock', { id: plan.id, rev: plan.revision, spec });
   }
   function editTime(plan) {
     modal(
@@ -103,7 +144,8 @@ export function flowUI({ $, btn, h, kv, opts, modal, note, tag, api, tip, curren
         note(
           '开始后手动暂停。页面隐藏、跨版本或超过 60 秒无操作时自动暂停。中断仅保留已记录区间。补录时请排除已计时部分，不记录按键内容。',
           'hint',
-        ),
+        ) +
+        boundaries(plan),
       btn('logTime', '仅补录本段') + btn('startClock', '开始计时', 'main'),
     );
     $('#time-type').dataset.key = crypto.randomUUID();
@@ -486,6 +528,7 @@ export function flowUI({ $, btn, h, kv, opts, modal, note, tag, api, tip, curren
     badge,
     stats,
     editTime,
+    mark,
     editContext,
     handoff,
     consent,

@@ -105,6 +105,17 @@ function subset(doc, rows, selected) {
   return { input, upstream };
 }
 
+export function recoveryIdentity(scope, id, rev, binding, picks) {
+  const key = digest([scope, id, rev, binding, picks.toSorted()]);
+  const target = [
+    key.slice(0, 8),
+    key.slice(8, 12),
+    '8' + key.slice(13, 16),
+    'a' + key.slice(17, 20),
+    key.slice(20, 32),
+  ].join('-');
+  return { key, target };
+}
 export function recoverDraft(engine, id, rev, ids, expected) {
   return engine.tx(() => {
     const { doc, tick } = engine.current(id, rev);
@@ -128,14 +139,7 @@ export function recoverDraft(engine, id, rev, ids, expected) {
       '请选择不重复的未完成任务',
     );
     const { input, upstream } = subset(doc, rows, selected);
-    const key = digest([doc.scope, id, rev, engine.profile.binding, picks.toSorted()]);
-    const target = [
-      key.slice(0, 8),
-      key.slice(8, 12),
-      '8' + key.slice(13, 16),
-      'a' + key.slice(17, 20),
-      key.slice(20, 32),
-    ].join('-');
+    const { key, target } = recoveryIdentity(doc.scope, id, rev, engine.profile.binding, picks);
     const version = compile(engine.who.scope, target, 1, input, null, engine.roles, engine.runtime);
     for (const r of version.doc.rows)
       if (selected.has(r.id)) {

@@ -23,7 +23,12 @@ const help = `agent-rolecast  ·  本地人设与分工
   panel [--open] [--codex]                 默认模拟，--codex 使用真实 Codex 工作线程
   panel --dsh --models deepseek-flash --open  使用独立 DSH 配置，每项需批准
   doctor [--json]                          本地启动与安装诊断，不连接宿主
-  compare 文件.json                        汇总人工对照试验，不调用模型
+  compare 文件.json                        离线汇总 v1 或 v2 对照表，不调用模型
+  evaluate [--open]                        真人离线操作评测，仅使用内置练习
+  ledger check|backup|verify|rehearse       账本只读检查、备份、校验与回退预演
+  compare --text 甲.json [乙.json]        在本机分表查看面板评测摘要
+  compare --merge 甲.json 乙.json [...]    跨方案汇总，时间原点默认未知
+  compare --template-v2                    生成按合格交付计量的示例表
   codex-doctor [--role 名 --model ID --effort low]  核对目录和原生角色显式设置
   codex-bundle --project 目录 --out 新目录   生成项目绑定的本机插件市场
   mcp --project 绝对目录                     仅提交草稿及查询状态

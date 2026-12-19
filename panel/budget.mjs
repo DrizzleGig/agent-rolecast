@@ -29,8 +29,8 @@ const waits = (w) =>
     : '未知，缺少可用计时';
 const freq = (x, n) => num(x) + ' / ' + num(n);
 
-export function budgetUI({ $, h, btn, tag, kv, note, opts, statuses }) {
-  function estimate(row, detailed = false) {
+export function budgetUI({ $, h, btn, tag, kv, note, opts, statuses, modal }) {
+  function estimate(row, detailed = false, compact = false) {
     const f = row.estimate;
     if (!f) return '';
     if (!f.route)
@@ -76,6 +76,8 @@ export function budgetUI({ $, h, btn, tag, kv, note, opts, statuses }) {
             : ' · 按本次材料规划上沿') +
         '</small>'
       : '<small>旧版批准上沿 ' + size(f.high) + '</small>';
+    if (compact)
+      return `<div class="quick-estimate"><small>预计 ${size(f.tokens)} · ${h(request)} · ${sources[f.basis]} · ${previous}</small>${reserve}</div>`;
     const m = f.suggestion;
     const suggestion = m
       ? note(
@@ -344,6 +346,8 @@ export function budgetUI({ $, h, btn, tag, kv, note, opts, statuses }) {
  <p class="sub">达标用量含所有受管尝试，按已验收工作项计算。缓存、推理和重试为其中用量。额外用量另列，未取得服务方账单。Codex 的覆盖仅以工作轮回报为准，无法统计宿主内部所有请求。</p>
  ${extra ? kv(Object.fromEntries(Object.entries(extra).map(([k, v]) => [overhead[k], size(v.tokens) + ' · ' + money(v.cost, s.unit)]))) : ''}
  </section>
+ <section class="card panel stack"><div class="row spread"><h3>按合格交付统计</h3>${btn('trialView', '核对整份交付')}</div>
+ <p class="sub">当前方案合并为一个目标，全部必要步骤通过后计为合格。含历次失败和返工。可查看重叠等待、人工计时与缺失项，另存脱敏对照表。</p></section>
  <section class="card panel stack"><h3>按批准的模型和档位</h3>
  ${[...perModel].map(([key, d]) => `<div class="usage-item"><strong>${h(key)}</strong><p>${size(d.tokens)} · 验收 ${freq(d.passed, d.runs)} · 缺 ${d.missing} 笔</p></div>`).join('') || '<small>尚无受管模型任务。</small>'}
  </section>
@@ -363,9 +367,15 @@ export function budgetUI({ $, h, btn, tag, kv, note, opts, statuses }) {
    .join('')}</section>`;
   }
   function report(plan) {
+    // v1 has no separate preparation field. Preserve its three categories and total.
+    const timing = structuredClone(plan.timing.summary);
+    if (timing.human.preparation != null) {
+      timing.human.operation = (timing.human.operation ?? 0) + timing.human.preparation;
+      delete timing.human.preparation;
+    }
     const data = {
       format: 'agent-rolecast/usage-v1',
-      timing: plan.timing.summary,
+      timing,
       host: plan.host.host,
       version: plan.host.version,
       live: plan.host.live,
@@ -417,14 +427,182 @@ export function budgetUI({ $, h, btn, tag, kv, note, opts, statuses }) {
         }),
       ),
     };
+    download(data, 'rolecast-usage.json');
+  }
+  function download(data, name) {
     const url = URL.createObjectURL(
       new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }),
     );
     const a = document.createElement('a');
-    a.download = 'rolecast-usage.json';
+    a.download = name;
     a.href = url;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
-  return { estimate, summary, editor, togglePrices, read, stats, report };
+  function delivery({ sheet, summary }) {
+    const g = summary.groups[0],
+      t = g.time;
+    const label = {
+      unstarted: '未开始',
+      pending: '未决',
+      failed: '失败或已停止',
+      first: '首过',
+      revised: '修订后通过',
+    }[g.results[0].result];
+    modal(
+      '整份交付 · ' + label,
+      note(
+        (sheet.goals[0].source === 'simulation' ? '本地模拟 · ' : '') +
+          '本方案计为一个目标。拆分、返工或重新派遣不增加交付数。',
+        'hint',
+      ) +
+        kv({
+          '合格 / 目标': freq(g.accepted, g.goals),
+          '必要步骤 / 其中核包': freq(g.steps, sheet.steps.filter((s) => s.kind === 'package').length),
+          '启动 / 再次派遣': freq(g.starts, g.repeatedStarts),
+          '失败 / 人工退回': freq(g.failedStarts, g.returned),
+          '计量笔数 / 可见笔数': freq(g.coverage.measured, g.coverage.records),
+          已见用量: size(g.knownTokens),
+          每份合格用量: size(g.tokensPerAccepted),
+          每份合格费用估算: money(g.costPerAccepted, g.unit),
+          已见逐轮等待: seconds(t.knownWaitSeconds),
+          扣除重叠的等待: seconds(t.waitUnionSeconds),
+          已记人工区间: seconds(t.knownActiveSeconds),
+          其中返工: seconds(t.phases.rework),
+          另列补录: seconds(t.manualSeconds),
+          完整人工主动时间: seconds(t.activeSeconds),
+          端到端扣除离席: seconds(t.elapsedSeconds),
+        }) +
+        g.coverage.costs
+          .map((c) =>
+            note('已见 ' + money(c.known, c.unit) + ' · 完整费用 ' + freq(c.complete, c.entries), 'hint'),
+          )
+          .join('') +
+        note(
+          '人工与等待可重叠。零合格、用量不全、混合单位或在途时，相应单价保持未知。另计项目按新增开销处理，请排除已包含在回执中的项目。',
+          'hint',
+        ) +
+        note(
+          '导出仅含本次临时编号、相对时间、状态与计量，不含原稿、指令、账户和线程。对照表不能启动任务。',
+          'hint',
+        ),
+      '<button type="button" class="main" id="download-trial">导出交付对照表</button>',
+    );
+    $('#download-trial').onclick = () => download(sheet, 'rolecast-trials-v2.json');
+  }
+  return {
+    estimate,
+    summary,
+    editor,
+    togglePrices,
+    read,
+    stats,
+    report,
+    delivery,
+    download,
+    overhead,
+    size,
+    money,
+    seconds,
+    freq,
+  };
+}
+
+// A single plan is one delivery. Only keys generated for this export may link
+// attempts, steps and overhead. Local routes, notes, dates and IDs stay here.
+export function trialSheet(plan, clock) {
+  const usage = Map.groupBy(plan.usage, (x) => x.task);
+  const work = [...plan.rows];
+  const known = new Set(work.map((r) => r.id));
+  for (const id of usage.keys()) if (!known.has(id)) work.push({ id, retired: true });
+  let next = 0;
+  const steps = work.map((row, i) => {
+    const attempts = (usage.get(row.id) ?? []).map((a) => {
+      const start = clock.offset(a.at);
+      const span = start != null && Number.isFinite(a.waitSeconds);
+      const sent = !!a.started;
+      const reason = a.feedback?.reason;
+      return {
+        id: 'A' + ++next,
+        sent,
+        status: a.unknown ? 'unknown' : a.accepted ? 'accepted' : a.failed ? 'failed' : 'pending',
+        firstPass: a.accepted ? a.first && !(a.feedback?.minutes > 0) : a.failed ? false : null,
+        severe: a.feedback?.severe ?? null,
+        reason: [
+          'reasoning',
+          'implementation',
+          'format',
+          'coverage',
+          'materials',
+          'tool',
+          'other',
+        ].includes(reason)
+          ? reason
+          : null,
+        steps: a.steps,
+        measured: a.measured,
+        tokens: a.tokens ?? null,
+        unit: a.unit,
+        cost: a.knownCost ?? null,
+        costComplete: a.cost != null,
+        cacheRead: a.cacheRead ?? null,
+        requests:
+          plan.host.live && plan.host.host === 'dsh' && sent && a.requests > 0 ? a.requests : null,
+        retries: plan.host.live ? a.retries : null,
+        ...(span
+          ? { wait: [start, Number((start + a.waitSeconds).toFixed(9))] }
+          : { waitSeconds: a.waitSeconds ?? null }),
+      };
+    });
+    const kind = row.retired
+      ? 'retired'
+      : row.contract.method === 'agent'
+        ? 'agent'
+        : row.contract.method === 'script'
+          ? 'package'
+          : 'manual';
+    const status =
+      row.state === 'accepted'
+        ? 'accepted'
+        : ['failed', 'cancelled', 'quarantined', 'abandoned'].includes(row.state)
+          ? 'failed'
+          : row.state === 'unknown'
+            ? 'unknown'
+            : attempts.length ||
+                ['claimed', 'completed', 'sending', 'running', 'stopping'].includes(row.state)
+              ? 'pending'
+              : 'unstarted';
+    return { id: 'S' + (i + 1), kind, status, attempts };
+  });
+  const extra = Object.values(plan.budgetSummary.policy.overhead ?? {}).map((x, i) => ({
+    id: 'E' + (i + 1),
+    allocation: 'additional',
+    tokens: x.tokens ?? null,
+    cost: x.cost ?? null,
+    unit: plan.budgetSummary.unit,
+  }));
+  const packages = steps.filter((s) => s.kind === 'package');
+  const done = plan.rows.every((r) => r.state === 'accepted');
+  const goal = {
+    id: 'G1',
+    sample: 'T1',
+    phase: 'personal',
+    source: plan.host.live ? 'human' : 'simulation',
+    host: plan.host.host,
+    method: 'plugin',
+    order: 1,
+    criteria: 'plan-v1',
+    steps: steps.map((s) => s.id),
+    overhead: extra.map((x) => x.id),
+    package: !packages.length
+      ? 'none'
+      : packages.every((s) => s.status === 'accepted')
+        ? 'accepted'
+        : packages.some((s) => s.status === 'failed')
+          ? 'failed'
+          : 'pending',
+    stop: done ? 'finished' : clock.stopped ? 'stopped' : 'open',
+    timing: clock.timing,
+  };
+  return { format: 'agent-rolecast/trials-v2', goals: [goal], steps, overhead: extra };
 }

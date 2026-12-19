@@ -1,3 +1,4 @@
+import { scopeOptions, scopeNames } from './scopes.mjs';
 import { ruleEditor, readRule, listenForTests } from '../panel/delivery.mjs';
 import {
   checkDelivery,
@@ -169,6 +170,7 @@ function detail(r, h) {
   const policy = original().policy?.routes?.[host] ?? {};
   return `<div class="panelhead between"><h2>${esc(r.id)} · 任务详情</h2><div class="group">${btn('editTask', '编辑', 'plain')}${btn('deleteTask', '移除', 'plain danger')}</div></div>
  <div class="pad detail"><h3>${esc(r.title)}</h3>
+ ${original().reviewScope ? `<div class="hint">审阅范围　${esc(scopeNames[original().reviewScope])}</div>` : ''}
  <div><div class="kicker">${esc(r.role.card.name)} · ${esc(mode[r.method])}</div><div class="route">${esc(r.route ? route(r.route) : r.method === 'agent' ? '需调整方案' : mode[r.method])}</div>
  <span class="muted">${esc(r.route ? r.route.model + ' · ' + r.route.provider : (r.checklist ?? '未安排模型请求'))}</span></div>
  ${r.errors.map((m) => `<div class="alert">${esc(m)}</div>`).join('')}
@@ -249,6 +251,53 @@ function modal(title, content, next, label = '保存') {
   dialog.innerHTML = `<form id="edit"><h2>${esc(title)}</h2><div class="fields">${content}</div><div id="modalError" role="alert"></div><div class="actions-end">${btn('cancel', '取消')}<button class="primary" type="submit">${esc(label)}</button></div></form>`;
   dialog.showModal();
 }
+function scopeField(current = '') {
+  return `<section id="scope-choices" class="span" hidden>${select('reviewScope', '迁移或兼容审阅的目的', scopeNames, current)}
+ <p>只列事实时，分别核实文件数量、证据条数与缺件。交付不含兼容裁定，不能据此承诺恢复。若要判断能否回退、是否保留迁移后的新增修改或承担损失，需要风险裁定。</p>
+ <div id="scope-preview" aria-live="polite"></div>
+ <small>仅按当前草稿和宿主预览，保留手动指定。费用与等待未知，未调用模型或签发许可。</small>
+ </section>`;
+}
+function watchScope(draftFor, id) {
+  const form = $('edit'),
+    field = form.elements.reviewScope,
+    box = $('scope-choices'),
+    preview = $('scope-preview');
+  const update = () => {
+    const values = Object.fromEntries(new FormData(form));
+    const draft = draftFor(values);
+    let invalidRule = '';
+    if (form.querySelector('.check-fields')) {
+      try {
+        const rule = readRule(form);
+        const item = draft.tasks.find((x) => x.id === id);
+        if (rule) item.delivery = rule;
+        else delete item.delivery;
+      } catch (err) {
+        invalidRule = err.message;
+      }
+    }
+    const result = scopeOptions(draft, id, host);
+    box.hidden = !result.options.length && !field.value && !result.migration;
+    field.closest('label').hidden = !result.options.length && !field.value;
+    for (const option of field.options) {
+      option.disabled = !!option.value && !result.options.some((x) => x.key === option.value);
+    }
+    preview.innerHTML =
+      (result.note ? `<p class="note">${esc(result.note)}</p>` : '') +
+      (result.options.length
+        ? `<p class="hint">${field.value === 'facts' ? '交付逐条依据与缺件，保留未核实项。是否可回退由负责人决定。' : field.value === 'risk' ? '交付风险结论、依据、适用版本和恢复条件。分别核对旧快照和新增修改。' : '按原任务核对事实与判断范围，不自动缩小。'} 一个文件可包含多条记录。</p>`
+        : '') +
+      result.options
+        .map(
+          (x) =>
+            `<div class="scope-line ${field.value === x.key ? 'chosen' : ''}"><span>${esc(x.label)}</span><b>${esc(invalidRule || (x.route ? route(x.route) : x.issue))}</b></div>`,
+        )
+        .join('');
+  };
+  form.addEventListener('input', update);
+  update();
+}
 function taskForm(add) {
   const old = add ? {} : original();
   let i = data.tasks.length + 1;
@@ -276,6 +325,7 @@ function taskForm(add) {
         { normal: '常规', high: '后果严重，需额外复核' },
         old.impact ?? 'normal',
       ) +
+      scopeField(old.reviewScope) +
       select(
         'method',
         '处理方式',
@@ -318,55 +368,65 @@ function taskForm(add) {
       input('conflicts', '事实冲突 · 每行一条', old.conflicts?.join('\n'), true) +
       input('safePart', '可独立先做的部分 · 留空则整项等待', old.safePart, false, false, true),
     (f) => {
-      const t = {
-        ...old,
-        id,
-        title: f.title,
-        dependsOn: split(f.dependsOn),
-        writes: split(f.writes),
-        tools: split(f.tools),
-        method: f.method,
-        impact: f.impact,
-        missing: f.missing
-          .split('\n')
-          .map((s) => s.trim())
-          .filter(Boolean),
-        conflicts: f.conflicts
-          .split('\n')
-          .map((s) => s.trim())
-          .filter(Boolean),
-      };
-      if (f.receiveMode === 'some') t.receiveFrom = split(f.receiveFrom);
-      else delete t.receiveFrom;
+      if ($('edit').elements.reviewScope.selectedOptions[0]?.disabled)
+        throw Error('当前范围不再适用，请重新选择审阅目的。');
+      const next = draftFor(f);
       const rule = readRule($('edit'));
-      if (rule) t.delivery = rule;
-      else delete t.delivery;
-      for (const k of [
-        'kind',
-        'judgment',
-        'handoff',
-        'role',
-        'checklist',
-        'deliverable',
-        'acceptance',
-        'safePart',
-      ])
-        if (f[k]) t[k] = f[k];
-        else delete t[k];
-      if (t.role && old.role && roleId(old.role) === t.role) t.role = old.role;
-      change((next) => {
-        if (add) next.tasks.push(t);
-        else next.tasks[next.tasks.findIndex((x) => x.id === id)] = t;
-      });
+      const item = next.tasks.find((x) => x.id === id);
+      if (rule) item.delivery = rule;
+      else delete item.delivery;
+      plan(next, host);
+      data = next;
       selected = id;
       render();
     },
   );
+  function draftFor(f) {
+    const t = {
+      ...old,
+      id,
+      title: f.title,
+      dependsOn: split(f.dependsOn),
+      writes: split(f.writes),
+      tools: split(f.tools),
+      method: f.method,
+      impact: f.impact,
+      missing: f.missing
+        .split('\n')
+        .map((s) => s.trim())
+        .filter(Boolean),
+      conflicts: f.conflicts
+        .split('\n')
+        .map((s) => s.trim())
+        .filter(Boolean),
+    };
+    if (f.receiveMode === 'some') t.receiveFrom = split(f.receiveFrom);
+    else delete t.receiveFrom;
+    for (const k of [
+      'kind',
+      'judgment',
+      'reviewScope',
+      'handoff',
+      'role',
+      'checklist',
+      'deliverable',
+      'acceptance',
+      'safePart',
+    ])
+      if (f[k]) t[k] = f[k];
+      else delete t[k];
+    if (t.role && old.role && roleId(old.role) === t.role) t.role = old.role;
+    return {
+      ...data,
+      tasks: add ? [...data.tasks, t] : data.tasks.map((item) => (item.id === id ? t : item)),
+    };
+  }
+  watchScope(draftFor, id);
   const mode = $('edit').elements.receiveMode;
   const update = () => {
     $('edit').elements.receiveFrom.disabled = mode.value !== 'some';
   };
-  mode.onchange = update;
+  mode.oninput = mode.onchange = update;
   update();
 }
 function swap(next) {
@@ -489,15 +549,27 @@ function act(action, value) {
       host = value;
       render();
       return;
-    case 'fresh':
+    case 'fresh': {
+      const draftFor = (f) => ({
+        goal: f.goal,
+        tasks: [{ id: 'T1', title: f.goal, ...(f.reviewScope ? { reviewScope: f.reviewScope } : {}) }],
+        roles: data.roles ?? {},
+      });
       modal(
         '新建分工方案',
         input('goal', '先输入一项具体工作', '', true, true, true) +
+          scopeField() +
           '<div class="span hint">保留人设副本，替换当前任务与计划设置。需要保留旧方案时请先导出草稿。</div>',
-        (f) => swap({ goal: f.goal, tasks: [{ id: 'T1', title: f.goal }], roles: data.roles ?? {} }),
+        (f) => {
+          if ($('edit').elements.reviewScope.selectedOptions[0]?.disabled)
+            throw Error('当前范围不再适用，请清除审阅范围。');
+          swap(draftFor(f));
+        },
         '创建草稿',
       );
+      watchScope(draftFor, 'T1');
       return;
+    }
     case 'goal':
       modal(
         '编辑工作目标',

@@ -114,6 +114,51 @@ try {
       assert.equal(overflow, 0, 'Unexpected horizontal overflow for ' + s + ' at ' + width);
     }
   }
+  await click('tasks');
+  for (const host of ['codex', 'dsh']) {
+    await page.setViewportSize({ width: 390, height: 850 });
+    await click('host', host);
+    await click('fresh');
+    const goal = field('goal', '#edit'),
+      choice = field('reviewScope', '#edit');
+    await goal.fill('拟一则公告');
+    assert.ok(!(await choice.isVisible()));
+    await goal.fill('执行数据迁移');
+    assert.ok(!(await choice.isVisible()));
+    assert.match(await page.innerText('#scope-choices'), /负责人执行/);
+    await goal.fill('整理迁移兼容证据');
+    assert.equal(await choice.inputValue(), '');
+    assert.match(
+      await page.innerText('#scope-preview'),
+      host === 'codex' ? /Sol .*medium[\s\S]*Astra .*high/ : /Flash .*high/,
+    );
+    await choice.selectOption('facts');
+    assert.ok(await page.locator('#edit').evaluate((el) => el.scrollWidth <= el.clientWidth + 2));
+    await dialog();
+    let result = await download('savePlan');
+    assert.equal(result.tasks[0].reviewScope, 'facts');
+    await click('editTask');
+    assert.equal(await choice.inputValue(), 'facts');
+    await field('impact', '#edit').selectOption('high');
+    await dialog();
+    assert.match(await page.innerText('#modalError'), /范围/);
+    await choice.selectOption('risk');
+    await dialog();
+    result = await download('savePlan');
+    assert.equal(result.tasks[0].reviewScope, 'risk');
+    assert.equal(result.tasks[0].impact, 'high');
+    await click('add');
+    await field('title', '#edit').fill('审阅迁移兼容性');
+    await field('judgment', '#edit').selectOption('open');
+    assert.ok(
+      await choice.locator('option[value=facts]').evaluate((x) => x.disabled),
+      await page.innerHTML('#scope-choices'),
+    );
+    await dialog();
+    const second = (await download('savePlan')).tasks[1];
+    assert.equal(second.judgment, 'open');
+    assert.equal(second.reviewScope, undefined);
+  }
   assert.deepEqual(errors, []);
   assert.deepEqual(requests, []);
   console.log(

@@ -342,6 +342,7 @@ export class Engine extends Ledger {
   }
   cascade(doc, root) {
     const affected = new Set([root]);
+    const invalidated = [];
     for (const row of doc.rows) {
       if (!row.contract.deps.some((dep) => affected.has(dep))) continue;
       affected.add(row.id);
@@ -350,8 +351,10 @@ export class Engine extends Ledger {
         this.sql('UPDATE handoffs SET active=0 WHERE id=?', s.manual.id);
         this.audit(doc.id, 'upstream-invalidated', { id: s.manual.id, task: row.id });
       }
-      if (s.state === 'approved')
+      if (s.state === 'approved') {
         this.sql("UPDATE permits SET state='invalidated' WHERE id=?", s.permit.id);
+        invalidated.push(row.id);
+      }
       if (!s.run) continue;
       const child = s.run;
       if (!['cancelled', 'failed', 'quarantined', 'abandoned'].includes(child.state)) {
@@ -366,6 +369,7 @@ export class Engine extends Ledger {
         this.persist(child, 'upstream-invalidated');
       }
     }
+    return invalidated;
   }
   ingest(runId, receipt) {
     return this.tx(() => {
@@ -553,8 +557,8 @@ export class Engine extends Ledger {
             }[f.reason];
           r.returnedAt = this.now();
           this.persist(r, 'returned');
-          this.cascade(doc, r.task);
-          return this.publicRun(r);
+          const invalidated = this.cascade(doc, r.task);
+          return { ...this.publicRun(r), invalidated };
         }
       }
       requireDelivery(this.item(doc, r.task).contract, r.result, r.artifacts);
