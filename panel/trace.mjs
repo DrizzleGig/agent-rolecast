@@ -1,4 +1,4 @@
-// Offline v5 only. All fields are finite categories, ordinals, bit sets or relative milliseconds.
+// Offline v5 and v6. All fields are finite categories, ordinals, bit sets or relative milliseconds.
 export const reasons = {
   Retry: '未同意新尝试',
   Budget: '预算暂停',
@@ -42,7 +42,7 @@ const assert = (condition) => {
   if (!condition) throw Error('评测操作缺段、重复或次序不符');
 };
 const ids = (mask) => [1, 2, 3].filter((i) => mask & (1 << (i - 1)));
-export function trace(events, desc, steps, timed) {
+export function trace(events, desc, steps, timed, v6 = false) {
   const panel = desc.method === 'panel';
   const confirmations = [],
     starts = [],
@@ -186,6 +186,16 @@ export function trace(events, desc, steps, timed) {
         arrivedMs: now(),
         openedMs: panel ? null : now(),
         disabled: null,
+        ...(v6
+          ? {
+              firstDecision: null,
+              firstDecisionMs: null,
+              wrongAccept: 0,
+              wrongReturn: 0,
+              wrongReason: 0,
+              unexpectedButton: false,
+            }
+          : {}),
         firstChoice: null,
         firstChoiceMs: null,
         previews: 0,
@@ -205,7 +215,9 @@ export function trace(events, desc, steps, timed) {
     if (['disabledAccept', 'enabledAccept'].includes(key)) {
       assert(receipt && last === 'inspect');
       const disabled = key === 'disabledAccept';
-      assert(disabled === (receipt.missing && !!steps[task - 1].task.delivery));
+      const unexpected = disabled !== (receipt.missing && !!steps[task - 1].task.delivery);
+      if (v6) receipt.unexpectedButton ||= unexpected;
+      else assert(!unexpected);
       receipt.disabled = disabled;
     }
     if (['listMaterials', 'chooseMaterials'].includes(key)) expected = /^previewGap$/;
@@ -220,12 +232,28 @@ export function trace(events, desc, steps, timed) {
       preview = false;
     }
     if (
-      ['listMaterials', 'chooseMaterials', 'wrongAccept', 'wrongReturn', 'accept', 'return'].includes(key)
+      [
+        'listMaterials',
+        'chooseMaterials',
+        'wrongAccept',
+        'wrongReturn',
+        'wrongReason',
+        'accept',
+        'return',
+      ].includes(key)
     ) {
       assert(receipt);
       if (!receipt.firstChoice) {
         receipt.firstChoice = key;
         receipt.firstChoiceMs = elapsed(receipt.arrivedMs);
+      }
+      if (v6 && !['listMaterials', 'chooseMaterials'].includes(key)) {
+        if (!receipt.firstDecision) {
+          receipt.firstDecision = key === 'accept' || key === 'wrongAccept' ? 'accept' : 'return';
+          receipt.firstDecisionMs = elapsed(receipt.arrivedMs);
+        }
+        if (key.startsWith('wrong')) receipt[key]++;
+        if (receipt.disabled && ['accept', 'wrongAccept'].includes(key)) receipt.unexpectedButton = true;
       }
       if (key.startsWith('wrong')) receipt.blocked++;
     }

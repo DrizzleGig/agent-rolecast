@@ -49,6 +49,7 @@ export type Delivery = {
   suite?: Suite;
   coverage?: (keyof typeof features)[];
   testProof?: boolean;
+  requirePass?: true;
 };
 export function delivery(v: unknown): Delivery {
   const c = shape(
@@ -74,6 +75,7 @@ export function delivery(v: unknown): Delivery {
       'suite',
       'coverage',
       'testProof',
+      'requirePass',
     ],
     '交付规范',
   );
@@ -87,6 +89,12 @@ export function delivery(v: unknown): Delivery {
     d.coverage = coverageFor(c.coverage, d.suite);
   }
   if (c.testProof !== undefined) d.testProof = flag(c.testProof, '提交独立实测记录');
+  if (c.requirePass !== undefined) {
+    if (c.requirePass !== true || c.testProof === false)
+      throw Error('要求实测通过时必须保留独立实测记录');
+    d.requirePass = true;
+    d.testProof = true;
+  }
   if (c.target !== undefined) d.target = pathKey(c.target);
   for (const k of ['minChars', 'maxChars', 'maxBytes', 'minCases'] as const)
     if (c[k] !== undefined) d[k] = integer(c[k], k, 1, k === 'minCases' ? 200 : 524288);
@@ -179,7 +187,9 @@ export function deliveryBrief(d: Delivery) {
         (d.suite === 'counter' ? 'state' : 'records') +
         '。输入不可修改。纯函数结果不证明存储安全或迁移兼容',
     d.coverage && '必须覆盖 ' + d.coverage.map((x) => features[x]).join('、'),
-    d.testProof && '由验收人另附独立测试记录，无需声称已执行',
+    d.requirePass
+      ? '验收人须独立实测通过并确认入参不变，交付方不得代签'
+      : d.testProof && '由验收人另附独立测试记录，无需声称已执行',
     d.minCases &&
       (d.format === 'diagnosis'
         ? '在断言标题下逐行给出最少 ' + d.minCases + ' 条不重复的编号断言'

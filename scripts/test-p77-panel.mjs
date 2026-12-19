@@ -5,7 +5,7 @@ import { execFileSync } from 'node:child_process';
 import assert from 'node:assert/strict';
 import { startPanel } from '../review/server.mjs';
 import { material, schedule, probes } from '../panel/lessons.mjs';
-import { summarizeStudy, studyFormat, studyFormatV5 } from '../panel/study.mjs';
+import { summarizeStudy, studyFormat, studyFormatV6 } from '../panel/study.mjs';
 import { plan } from '../dist/planner/index.js';
 
 const baselineMode = process.argv.includes('--reset') ? 'reset' : 'reuse';
@@ -263,7 +263,7 @@ try {
         /\.sqlite|username|[A-Z]:\\|threadId|许可|核验|[a-f0-9]{32}|\d{4}-\d\d-\d\dT|gpt-|deepseek|素材|Bearer/i,
       );
       const input = JSON.parse(raw);
-      assert.equal(input.format, modern ? studyFormatV5 : studyFormat);
+      assert.equal(input.format, modern ? studyFormatV6 : studyFormat);
       const r = summarizeStudy(input);
       assert.equal(r.source, 'script');
       assert.equal(r.host, host);
@@ -387,10 +387,11 @@ try {
               r.quality.rounds.some((q) => q.choices.some((c) => c.restored && c.modified && !c.direct)),
             );
             assert.ok(r.quality.rounds.every((q) => !q.warnings.length));
-            assert.equal(r.totals.pairs, 3);
+            assert.equal(r.compatibilityTotals.pairs, 3);
+            assert.equal(r.totals, null);
           }
           assert.deepEqual(
-            r.comparisons.map((c) => c.paired),
+            (modern ? r.processComparisons : r.comparisons).map((c) => c.paired),
             [true, true, true],
           );
           for (const x of r.rounds) {

@@ -11,6 +11,45 @@ export function suggestedIds(acceptance = '') {
   const match = /须附编号[ \t]*([0-9]+(?:[、,，][0-9]+)+)/u.exec(acceptance);
   return [...new Set(match?.[1].split(/[、,，]/) ?? [])];
 }
+function checkLines(records = []) {
+  return records
+    .filter((r) => r.check)
+    .map(({ id, check: c }) =>
+      [
+        id,
+        c.subject,
+        c.kind === 'result'
+          ? '结论'
+          : (c.total !== undefined ? String(c.total) : '>=' + (c.minimum ?? 1)) + c.unit,
+        c.kind === 'result' ? (c.expect ?? '任意') : (c.maxFailed ?? '任意'),
+      ].join('｜'),
+    )
+    .join('\n');
+}
+export function applyConditions(records, text) {
+  for (const line of text.split(/\r?\n/).filter((x) => x.trim())) {
+    const cols = line.split(/[|｜]/).map((x) => x.trim());
+    const [id, subject, type, goal] = cols;
+    const r = records.find((x) => x.id === id);
+    if (cols.length !== 4 || !r || r.check || cols.some((x) => !x))
+      throw Error('请先列出编号，每个编号只写一行四栏条件。请检查 ' + id);
+    if (type === '结论') {
+      r.check = { kind: 'result', subject, ...(goal === '任意' ? {} : { expect: goal }) };
+    } else {
+      const parts = /^(>=)?(0|[1-9]\d{0,7})(项|条|次|行|个)$/.exec(type);
+      if (!parts || !/^(?:任意|0|[1-9]\d{0,7})$/.test(goal))
+        throw Error(id + ' 请写总数和单位，再写最多失败数或“任意”');
+      r.check = {
+        kind: 'count',
+        subject,
+        unit: parts[3],
+        [parts[1] ? 'minimum' : 'total']: Number(parts[2]),
+        ...(goal === '任意' ? {} : { maxFailed: Number(goal) }),
+      };
+    }
+  }
+  return records;
+}
 export function ruleEditor(d, h, cls = 'full', suggested = []) {
   const line = (label, k, type = 'text') =>
     `<label>${label}<input name="dc-${k}" type="${type}" ${type === 'number' ? 'min="1" step="1"' : ''} value="${h(d?.[k] ?? '')}"></label>`;
@@ -33,7 +72,8 @@ export function ruleEditor(d, h, cls = 'full', suggested = []) {
    .join('')}</select></label>
  <label class="${cls}">必测场景 · 空格分隔，未指定的缺项只提示<input name="dc-coverage" placeholder="before after replay" value="${h(d?.coverage?.join(' ') ?? '')}"></label>
  <p class="${cls}">工程检查需选择代码与测试向量格式。共用 before、after、replay。计数可加 zero、negative。版本可加 older、gap、crossId、position。</p>
- <label class="${cls}"><span><input type="checkbox" name="dc-testProof" ${d?.testProof ? 'checked' : ''}> 验收人须另附独立实测记录（仅受管任务）</span></label>
+ <label class="${cls}"><span><input type="checkbox" name="dc-testProof" ${d?.testProof ? 'checked' : ''}> 留存独立实测说明（只检查是否填写，仅受管任务）</span></label>
+ <label class="${cls}"><span><input type="checkbox" name="dc-requirePass" ${d?.requirePass ? 'checked' : ''}> 要求独立实测通过，并确认入参未变（含实测说明，仅受管任务）</span></label>
  <section class="${cls} code-rules">
  <strong>编号检查 · 只核对编号是否出现</strong>
  <p>用空格或顿号分隔，保留前导零和大小写，范围请逐个列出。分栏检查依据段，审阅需按三段标题分行并只检查已验证段，三行公告检查依据行，其他检查全文。编号不证明内容正确。</p>
@@ -42,7 +82,7 @@ export function ruleEditor(d, h, cls = 'full', suggested = []) {
  <label>提示 · 由验收人复核<input name="dc-suggest" value="${h(d?.evidenceIds?.advisory?.join(' ') ?? '')}"></label>
  <small>采用编号规则后工作单为格式 7，旧客户端无法执行。留空保留原规则。</small></section>
  <section class="${cls} code-rules">
- <strong>逐条验收记录 · 工作单格式 8</strong>
+ <strong>逐条验收记录 · 基础格式 8，带检查条件时使用格式 9</strong>
  <p>填写编号才采用，空格分隔。同一目标不要重复填在编号检查中。正文独立行，审阅用已验证和不能证明段，分栏用依据和未验证段。三行公告请单独安排核对。</p>
  ${suggested.length ? `<button type="button" data-provide="${h(suggested.join(' '))}">填入必须提供记录</button>` : ''}
  ${[
@@ -61,6 +101,8 @@ export function ruleEditor(d, h, cls = 'full', suggested = []) {
    )
    .join('')}
  <small>723｜已提供｜重放检查=通过<br>V4｜无记录｜未执行降级回放，需另测</small>
+ <label>为上面的编号指定检查条件 · 可选，每行一条<textarea name="dc-conditions" rows="2" placeholder="723｜重放检查｜3项｜0&#10;V4｜清单比对｜结论｜一致">${h(checkLines(d?.evidenceRecords))}</textarea></label>
+ <small>编号｜检查对象｜总数及单位｜最多失败数。至少 3 项写 &gt;=3项，末栏可写“任意”。原稿示例为“重放检查共 3 项，失败 0 项”。<br>结论可填通过、失败、一致、不一致、正常、异常或任意。新增检查条件或要求独立实测通过后，旧端无法接管。</small>
  <label><span><input type="checkbox" name="dc-recordReview" ${d?.recordReview ? 'checked' : ''}> 验收时须确认已逐条复核当前原稿</span></label>
  </section>
  ${line('检查文件路径 · 留空检查最终回复', 'target')}
@@ -87,12 +129,24 @@ export function readRule(root) {
       .filter(Boolean)
       .map((id) => ({ id, mode })),
   );
+  applyConditions(records, val('conditions'));
+  const requirePass = root.querySelector('[name=dc-requirePass]').checked;
   const review = root.querySelector('[name=dc-recordReview]').checked;
-  const format = val('format') || (must || suggest || records.length || review ? 'text' : '');
+  const format =
+    val('format') ||
+    (must ||
+    suggest ||
+    records.length ||
+    review ||
+    requirePass ||
+    root.querySelector('[name=dc-testProof]').checked
+      ? 'text'
+      : '');
   if (!format) return undefined;
   const d = { format };
   if (records.length) d.evidenceRecords = records;
   if (review) d.recordReview = true;
+  if (requirePass) d.requirePass = true;
   if (must || suggest) {
     const ids = (text) => text.split(/[\s,，、]+/).filter(Boolean);
     d.evidenceIds = {

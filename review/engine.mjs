@@ -23,6 +23,40 @@ function checkRecordReview(row, rev, text, ack, run) {
   ensure(ack === hash, 'RECORD_REVIEW', '请逐条复核本次原稿与证据，内容变化后需要重新确认');
   return { recordAck: hash };
 }
+export function proofBinding(row, rev, r) {
+  return digest([
+    r.plan,
+    rev,
+    row.id,
+    row.stamp,
+    r.id,
+    r.resultHash,
+    (r.artifacts ?? []).map((a) => [a.path, a.sha256]),
+  ]);
+}
+function declaration(value, row, rev, r, pass) {
+  const p = shape(value, ['binding', 'status', 'scope', 'basis', 'inputs'], '实测声明');
+  const binding = proofBinding(row, rev, r);
+  ensure(p.binding === binding, 'TEST_PROOF', '实测声明与当前修订或交付不符，请重新核实');
+  const status = choose(p.status, ['notRun', 'unknown', 'failed', 'passed'], '执行结论');
+  const inputs = choose(p.inputs, ['unchanged', 'changed', 'unknown'], '入参检查');
+  const scope = str(p.scope, '实测范围', 256),
+    basis = str(p.basis, '实测依据', 512);
+  for (const text of [scope, basis])
+    ensure(
+      (/[\p{L}\d].*[\p{L}\d]/u.test(text) &&
+        !['未执行', '未测试', '无法判定', '未核实'].includes(text.trim())) ||
+        !pass,
+      'TEST_PROOF',
+      '请说明实际测试范围和依据',
+    );
+  ensure(
+    !pass || (status === 'passed' && inputs === 'unchanged'),
+    'TEST_PROOF',
+    '要求实测通过且入参未变。未执行、未确定或失败时请退回',
+  );
+  return { binding, status, inputs, scope, basis, source: 'manual' };
+}
 export class Engine extends Ledger {
   // Dispatch accepts only a permit handle. All route and instruction fields come from the approved version.
   approved(doc, permitId) {
@@ -533,8 +567,14 @@ export class Engine extends Ledger {
         '只能验收当前版本的完整结果',
       );
       this.verifyResult(r, resultHash);
+      const row = this.item(doc, r.task);
+      const strict = row.contract.checks?.some((d) => d.requirePass);
       if (feedback !== undefined) {
-        const f = shape(feedback, ['reason', 'minutes', 'severe', 'testRecord', 'finding'], '验收记录');
+        const f = shape(
+          feedback,
+          ['reason', 'minutes', 'severe', 'testRecord', 'finding', 'proof'],
+          '验收记录',
+        );
         choose(
           f.reason,
           ['pass', 'reasoning', 'implementation', 'format', 'coverage', 'materials', 'tool', 'other'],
@@ -543,7 +583,16 @@ export class Engine extends Ledger {
         if (f.minutes !== undefined) integer(f.minutes, '人工修改分钟', 0, 1000000);
         ensure(typeof f.severe === 'boolean', 'INPUT', '请标记是否有严重错误');
         ensure(!f.severe || f.reason !== 'pass', 'INPUT', '严重错误不能直接验收，请先退回');
-        const { testRecord, finding, ...summary } = f;
+        const { testRecord, finding, proof, ...summary } = f;
+        if (proof !== undefined) {
+          ensure(strict && testRecord === undefined, 'INPUT', '仅加强实测使用结构化声明');
+          r.testRecord = {
+            ...declaration(proof, row, rev, r, f.reason === 'pass'),
+            hash: digest([r.result, r.artifacts ?? []]),
+            actor: this.who.principal,
+            at: this.now(),
+          };
+        }
         if (finding !== undefined) {
           ensure(f.reason !== 'pass', 'INPUT', '仅退回时可以附失败证据');
           r.failureNote = str(finding, '退回证据', 512);
@@ -578,7 +627,15 @@ export class Engine extends Ledger {
         }
       }
       requireDelivery(this.item(doc, r.task).contract, r.result, r.artifacts);
-      if (this.item(doc, r.task).contract.checks?.some((x) => x.testProof))
+      if (strict)
+        ensure(
+          r.testRecord?.binding === proofBinding(row, rev, r) &&
+            r.testRecord?.status === 'passed' &&
+            r.testRecord?.inputs === 'unchanged',
+          'TEST_PROOF',
+          '请独立实测并记录结论、入参检查、范围与依据',
+        );
+      if (row.contract.checks?.some((x) => x.testProof))
         ensure(
           r.testRecord?.hash === digest([r.result, r.artifacts ?? []]),
           'TEST_PROOF',

@@ -3,7 +3,15 @@ import { practiceStore } from './ledger.mjs';
 import { canonical, ensure, digest } from './contract.mjs';
 import { plan } from '../dist/planner/index.js';
 import { shape, choose, integer } from '../dist/planner/schema.js';
-import { subjects, diagnostics, hosts, schedule, material, validDesign } from '../panel/lessons.mjs';
+import {
+  currentFormat,
+  subjects,
+  diagnostics,
+  hosts,
+  schedule,
+  material,
+  validDesign,
+} from '../panel/lessons.mjs';
 
 function same(a, b) {
   const copy = structuredClone(a);
@@ -41,7 +49,7 @@ export function createExercise(host) {
   function begin(input) {
     const { course, first, variant, index } = shape(
       input,
-      ['course', 'first', 'variant', 'index', 'baseline', 'rotation', 'bank'],
+      ['course', 'first', 'variant', 'index', 'baseline', 'rotation', 'bank', 'format'],
       '题组',
     );
     choose(
@@ -59,6 +67,7 @@ export function createExercise(host) {
       Object.hasOwn(input, 'bank')
     )
       ensure(validDesign(input), 'INPUT', '手选基线或题序不符');
+    if (input.format !== undefined) choose(input.format, [currentFormat], '评测格式');
     const list = schedule(input);
     integer(index, '轮次', 0, list.length - 1);
     const q = list[index];
@@ -101,9 +110,17 @@ export function createExercise(host) {
     if (action === 'lesson') return begin(b);
     ensure(
       id &&
-        ['view', 'review', 'confirm', 'preview', 'revise', 'start', 'assess', 'reconcile'].includes(
-          action,
-        ),
+        [
+          'view',
+          'lookup',
+          'review',
+          'confirm',
+          'preview',
+          'revise',
+          'start',
+          'assess',
+          'reconcile',
+        ].includes(action),
       'SCOPE',
       '练习只开放指定的核对步骤',
     );
@@ -125,7 +142,7 @@ export function createExercise(host) {
       return call();
     }
     ensure(b.id === id, 'PLAN_STALE', '请在当前题目内操作');
-    if (action === 'view') return call();
+    if (action === 'view' || action === 'lookup') return call();
     if (action === 'review') {
       if (round.fault) requireMatch(b.ids?.length === 2, '本组须一起核对 A 和 B。');
       return call();
@@ -158,6 +175,10 @@ export function createExercise(host) {
     }
     const step = lesson.steps.find((x) => x.task.id === run.task);
     const missing = step.incomplete && run.result?.text === step.incomplete;
+    if (missing && b.feedback?.reason !== 'pass' && b.feedback?.reason !== 'materials')
+      ensure(false, 'LAB_MISMATCH', '本次退回原因与约定不符。请选择“缺少资料”，再确认退回。', {
+        reason: 'wrongReason',
+      });
     requireMatch(
       b.feedback?.reason === (missing ? 'materials' : 'pass'),
       missing

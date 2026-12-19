@@ -4,10 +4,11 @@ import { readFile } from 'node:fs/promises';
 import { chromium } from 'playwright-core';
 import { startPanel } from '../review/server.mjs';
 import { probes, schedule, material, diagnostics, focused } from '../panel/lessons.mjs';
-import { studyFormatV5, summarizeStudy } from '../panel/study.mjs';
+import { studyFormatV6, summarizeStudy } from '../panel/study.mjs';
 import { summaryText } from '../panel/report.mjs';
 import { plan } from '../dist/planner/index.js';
 const next = process.argv.includes('--p711');
+const dropWrite = process.argv.includes('--drop-write');
 const dropStart = process.argv.includes('--drop-start');
 const browser = await chromium.launch(
   process.env.BROWSER_BIN
@@ -26,7 +27,9 @@ try {
     const errors = [],
       calls = [];
     p.on('pageerror', (e) => errors.push(e.message));
-    let loseNext = false;
+    let loseNext = false,
+      loseWrite = '',
+      loseRead = false;
     await p.route('**/*', async (route) => {
       const u = new URL(route.request().url());
       if (u.origin !== server.origin) {
@@ -34,6 +37,16 @@ try {
         return route.abort();
       }
       calls.push(u.pathname);
+      if (loseWrite && u.pathname === '/api/' + loseWrite) {
+        loseWrite = '';
+        const result = await route.fetch();
+        assert.ok(result.ok());
+        return route.abort();
+      }
+      if (loseRead && u.pathname === '/api/lookup') {
+        loseRead = false;
+        return route.abort();
+      }
       if (loseNext && u.pathname === '/api/start') {
         loseNext = false;
         await route.fetch();
@@ -56,8 +69,10 @@ try {
     try {
       await p.goto(server.url);
       for (const course of Object.keys(diagnostics).filter((k) => next === Object.hasOwn(focused, k))) {
+        if (dropWrite && !['retry', 'relay'].includes(course)) continue;
         if (dropStart && course !== 'retry') continue;
         const design = {
+          format: studyFormatV6,
           course,
           first: dsh ? 'manual' : 'panel',
           baseline: dsh ? 'reset' : 'reuse',
@@ -79,7 +94,8 @@ try {
           const m = material(host, desc);
           if (formal) {
             await p.selectOption('#seen', 'new');
-            await p.selectOption('#familiar', 'repeat');
+            if (await p.isEnabled('#familiar')) await p.selectOption('#familiar', 'repeat');
+            else assert.equal(await p.inputValue('#familiar'), 'repeat');
           }
           await learn('start');
           await learn('ready');
@@ -95,7 +111,13 @@ try {
               })) {
                 if ((await p.inputValue('#' + key)) !== v) await p.selectOption('#' + key, v);
               }
-              if (i) {
+              if (i && desc.topic === 'relay') {
+                assert.equal(
+                  await p.inputValue('#receive'),
+                  m.initial.draft.tasks[i].receiveFrom[0] ?? 'none',
+                );
+                await p.selectOption('#receive', s.task.receiveFrom[0]);
+              } else if (i) {
                 await learn('send');
                 await p.selectOption('#receive', 'none');
                 await learn('send');
@@ -123,6 +145,7 @@ try {
               await act('context', 'C');
               await p.check('[name=receive][value=B]');
               await act('previewContext');
+              if (dropWrite && formal) loseWrite = 'revise';
               await act('save');
               await p.locator('#sheet [data-do=confirmRun]').waitFor();
             } else await act('reviewTask', id);
@@ -146,12 +169,23 @@ try {
             if (s.incomplete) {
               if (next) {
                 assert.equal(await p.locator('[data-do=doAccept]').isDisabled(), true);
+                await p.selectOption('#return-reason', 'other');
+                await act('returnWork', id);
+                await p.locator('#sheet #error').waitFor();
+                assert.match(await p.innerText('#sheet #error'), /退回原因/);
                 await act('materials', id);
                 await act('cancelMaterials', id);
               }
               await act('materials', id);
+              if (dropWrite && formal) {
+                loseWrite = 'assess';
+                loseRead = true;
+              }
+              const prev = calls.filter((x) => x === '/api/assess').length;
               await act('returnWork', id);
+              if (dropWrite && formal) await act('lookupWrite');
               await close();
+              assert.equal(calls.filter((x) => x === '/api/assess').length, prev + 1);
               await act('reviewTask', id);
               if (next) {
                 const before = calls.filter((x) => x === '/api/confirm').length;
@@ -163,6 +197,7 @@ try {
               await close();
               await act('accept', id);
             }
+            if (dropWrite && formal && i === 1) loseWrite = 'assess';
             await act('doAccept', id);
             await close();
           }
@@ -172,7 +207,7 @@ try {
         await learn('export');
         const raw = JSON.parse(await readFile(await (await download).path(), 'utf8'));
         const r = summarizeStudy(raw);
-        assert.equal(raw.format, studyFormatV5);
+        assert.equal(raw.format, studyFormatV6);
         assert.equal(r.source, 'script');
         assert.equal(
           r.completed,
@@ -181,6 +216,12 @@ try {
         for (const row of r.rounds.filter((x) => x.method === 'panel')) {
           const t = row.trace;
           assert.equal(t.starts.length, row.counts.submissions);
+          if (dropWrite) {
+            const expected = 1 + row.counts.returns + Number(row.condition === 'repair');
+            assert.deepEqual(row.writes, { unknown: expected, found: expected });
+            assert.equal(row.activeMs, null);
+            assert.match(summaryText(r), /按原记录查回/);
+          }
           if (dropStart) {
             assert.equal(t.starts[0].recovered, true);
             assert.equal(t.starts[0].submitted, true);
@@ -193,6 +234,10 @@ try {
             row.counts.approvals,
           );
           if (next && row.counts.returns) {
+            assert.equal(row.actions.wrongReason, 1);
+            assert.equal(row.actions.wrongAccept + row.actions.wrongReturn, 0);
+            assert.equal(r.observation.blockedAccept, 0);
+            assert.match(summaryText(r), /退回理由不符/);
             assert.ok(t.confirmations.some((x) => x.outcome === 'local' && x.reason === 'Retry'));
             assert.ok(t.receipts.some((x) => x.disabled && x.previews === 2 && x.cancels === 1));
           }
@@ -202,7 +247,8 @@ try {
             if (t.edits.length) {
               assert.deepEqual(t.edits[0].after, [3]);
               assert.equal(t.edits[0].reselected, 0);
-              assert.ok(Number.isFinite(t.edits[0].toReviewMs));
+              if (dropWrite) assert.equal(t.edits[0].toReviewMs, null);
+              else assert.ok(Number.isFinite(t.edits[0].toReviewMs));
             }
           }
         }

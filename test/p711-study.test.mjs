@@ -3,69 +3,19 @@ import test from 'node:test';
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 import { writeFileSync } from 'node:fs';
-import { sample } from './study-helpers.mjs';
+import { sheet } from './p711-sheet.mjs';
 import { sandbox } from './review-helpers.mjs';
 import {
   summarizeStudy,
   mergeStudies,
   studyFormatV4,
   studyFormatV5,
-  studyBuild,
+  studyFormatV6,
 } from '../panel/study.mjs';
-import { schedule, material, exerciseKey } from '../panel/lessons.mjs';
 import { refusalCode } from '../panel/trace.mjs';
 import { summaryText, verifySheets } from '../panel/report.mjs';
 import { reviewChecklist } from '../panel/inspection.mjs';
 import { recoveryMeter } from '../panel/quick.mjs';
-function sheet(host = 'codex', course = 'notice', first = 'panel', bank = 6) {
-  const data = sample(host, course, 'script', 0, first, { bank, baseline: 'blank', rotation: 0 });
-  Object.assign(data, { format: studyFormatV5, session: '711abced', build: studyBuild });
-  let time = data.setup.events.at(-1)[0];
-  data.rounds = schedule(data).map((desc) => {
-    const m = material(host, desc),
-      panel = desc.method === 'panel',
-      codes = ['open', 'ready'];
-    for (const [i, step] of m.steps.entries()) {
-      const send = (retry) => {
-        if (panel) {
-          if (i === 2 && m.initial.draft.tasks[2].receiveFrom.length === 0)
-            codes.push('pick4', 'handoff', 'beforeEdit4', 'preview', 'save', 'restored4');
-          codes.push('review' + (1 << i));
-          if (retry) codes.push('confirmClick', 'localRetry');
-          codes.push('confirmClick', 'confirmRequest', 'approve' + (1 << i), 'startRequest');
-        }
-        codes.push('send');
-        if (panel)
-          codes.push(
-            ...(i === 2 ? ['received2'] : []),
-            'inspect',
-            !retry && step.incomplete ? 'disabledAccept' : 'enabledAccept',
-          );
-      };
-      send(false);
-      if (step.incomplete) {
-        if (panel)
-          codes.push('listMaterials', 'previewGap', 'cancelMaterials', 'chooseMaterials', 'previewGap');
-        codes.push('return');
-        send(true);
-      }
-      codes.push('accept');
-    }
-    codes.push('finish');
-    const warm = desc.topic === 'warm';
-    return {
-      item: exerciseKey(host, desc),
-      exposure: warm ? 'unknown' : 'new',
-      ...(warm ? {} : { familiarity: 'first' }),
-      events: codes.map((c) => [
-        (time += 100),
-        c,
-        /^(send|approve|review|accept|return|save|preview$)/.test(c) && panel ? 10 : 0,
-      ]),
-    };
-  });
-  return data;
-}
 const panel = (s) => s.rounds[2].events;
 const insert = (events, before, ...codes) => {
   const j = events.findIndex((e) => e[1] === before);
@@ -224,32 +174,37 @@ test('v5 缺段、乱序、伪造类别、缺件错记可验收及跨版重复�
   assert.equal(old.rounds[0].trace, undefined);
   for (const distinct of [false, true]) assert.throws(() => mergeStudies([a, b], distinct), /重复/);
 });
-test('v5 界面读回、文本、命令行及合并一致，旧表来源保留', (t) => {
-  const box = sandbox();
-  t.after(() => box.remove());
-  const data = [sheet('codex', 'retry', 'panel', 8), sheet('dsh', 'relay', 'manual', 9)];
-  const files = data.map((s, i) => {
-    const f = join(box.root, i + '.json');
-    writeFileSync(f, JSON.stringify(s));
-    return f;
-  });
-  const run = (...args) =>
-    execFileSync(process.execPath, ['bin/agent-rolecast.mjs', 'compare', ...args], {
-      encoding: 'utf8',
-      windowsHide: true,
+for (const format of [studyFormatV5, studyFormatV6])
+  test(format + ' 界面读回、文本、命令行及合并一致，旧表来源保留', (t) => {
+    const box = sandbox();
+    t.after(() => box.remove());
+    const data = [
+      sheet('codex', 'retry', 'panel', 8, format),
+      sheet('dsh', 'relay', 'manual', 9, format),
+    ];
+    if (format === studyFormatV6) insert(panel(data[0]), 'return', 'wrongReason');
+    const files = data.map((s, i) => {
+      const f = join(box.root, i + '.json');
+      writeFileSync(f, JSON.stringify(s));
+      return f;
     });
-  assert.deepEqual(JSON.parse(run('--merge', ...files)), mergeStudies(data));
-  const view = verifySheets(
-    data.map((s) => JSON.stringify(s)),
-    data[0],
-  );
-  for (const [i, r] of view.entries()) {
-    assert.equal(run('--text', files[i]).trim(), summaryText(r.report).trim());
-    assert.equal(r.matched, i === 0);
-  }
-  assert.match(run('--text', files[0]), /本地阻止 · 未同意新尝试/);
-  assert.match(run('--text', files[1]), /实际来源 B/);
-});
+    const run = (...args) =>
+      execFileSync(process.execPath, ['bin/agent-rolecast.mjs', 'compare', ...args], {
+        encoding: 'utf8',
+        windowsHide: true,
+      });
+    assert.deepEqual(JSON.parse(run('--merge', ...files)), mergeStudies(data));
+    const view = verifySheets(
+      data.map((s) => JSON.stringify(s)),
+      data[0],
+    );
+    for (const [i, r] of view.entries()) {
+      assert.equal(run('--text', files[i]).trim(), summaryText(r.report).trim());
+      assert.equal(r.matched, i === 0);
+    }
+    assert.match(run('--text', files[0]), /本地阻止 · 未同意新尝试/);
+    assert.match(run('--text', files[1]), /实际来源 B/);
+  });
 test('原运行号恢复提示按实际请求、线程与缺口解释，分别列出审阅边界', () => {
   const d = {
     mode: 'dsh-worker',

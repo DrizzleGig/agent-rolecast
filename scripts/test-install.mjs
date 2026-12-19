@@ -9,13 +9,13 @@ import pkg from '../package.json' with { type: 'json' };
 
 const cli =
   process.env.npm_execpath ?? join(dirname(process.execPath), 'node_modules/npm/bin/npm-cli.js');
-const out = join(repo, '.p711'),
+const out = join(repo, '.p712'),
   old = join(repo, '.p6', 'agent-rolecast-0.0.1-p6.0.tgz');
 const prev = '0.0.1-p6.0';
-const released = join(repo, 'releases', '0.7.10', 'agent-rolecast-0.7.10.tgz');
+const released = join(repo, 'releases', '0.7.11', 'agent-rolecast-0.7.11.tgz');
 assert.equal(
   createHash('sha256').update(readFileSync(released)).digest('hex'),
-  '3701cedd152aa02dc198d96a3bb64db7b9fc7c086330305adc6794d2e2bd244c',
+  'fc965396b9c5a7757e3959fa10baa372e052a0652351ba1660ceb57e1811554e',
 );
 const node = (cwd, env, args) =>
   execFileSync(process.execPath, args, { cwd, env, windowsHide: true, encoding: 'utf8', timeout: 90000 });
@@ -41,6 +41,8 @@ for (const f of [
   'dist/planner/records.js',
   'panel/trace.mjs',
   'docs/P7.11.zh-CN.md',
+  'docs/P7.12.zh-CN.md',
+  'examples/strict-records.json',
   'examples/records.json',
   'panel/budget.mjs',
   'panel/flow.mjs',
@@ -102,6 +104,7 @@ for (const f of [
   'docs/P5.zh-CN.md',
   'docs/evidence/p5-budget.json',
   'dsh/install.mjs',
+  'dsh/versions.mjs',
   'bin/ledger.mjs',
   'bin/evaluate.mjs',
   'bin/doctor.mjs',
@@ -183,7 +186,7 @@ for (const beat of hasBeat ? [false, true] : [false]) {
     );
     assert.match(id, /^[\da-f-]{36}$/i);
     install(released);
-    assert.equal(rc('--version').trim(), '0.7.10');
+    assert.equal(rc('--version').trim(), '0.7.11');
     assert.equal(probe("console.log(e.view('" + id + "').rows[0].state)"), 'approved');
     const oldId = probe(
       "const id=e.create({host:'dsh',draft:{goal:'old',tasks:[{id:'V',title:'核验',delivery:{evidenceIds:{advisory:['V4']}}}]}});const s='a'.repeat(40),t=e.review(s,id,1,['V']);e.confirm(s,t.key,t.seal);console.log(id)",
@@ -330,14 +333,14 @@ for (const beat of hasBeat ? [false, true] : [false]) {
     checks.push({
       beat,
       upgrade: prev,
-      via: '0.7.10',
+      via: '0.7.11',
       version: pkg.version,
       savedRoles: true,
       configPreserved: true,
       restoredRuns: 1,
     });
     console.log(
-      'PASS offline install, P6.0 + v0.7.10 permits, upgrade, bundle, uninstall, restore, agent-beat =',
+      'PASS offline install, P6.0 + v0.7.11 permits, upgrade, bundle, uninstall, restore, agent-beat =',
       beat,
     );
   });

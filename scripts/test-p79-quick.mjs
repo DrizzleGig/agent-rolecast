@@ -92,10 +92,10 @@ try {
           Number(expanded === 'switch'),
         );
         assert.equal(r.totals, null);
-        assert.equal(r.quickComparison.paired, !expanded, JSON.stringify(r.quickComparison));
+        assert.equal(r.quickComparison.paired, false, JSON.stringify(r.quickComparison));
         assert.equal(r.quickComparison.warmup.length, 2);
-        assert.match(summaryText(r), expanded ? /展开或改用/ : /快速减完整/);
-        assert.match(await p.innerText('#current-report'), expanded ? /展开或改用/ : /快速减完整/);
+        assert.match(summaryText(r), expanded ? /展开或改用/ : /脚本回归/);
+        assert.match(await p.innerText('#current-report'), expanded ? /展开或改用/ : /脚本回归/);
         assert.equal(calls.filter((x) => x === '/api/start').length, start + 4);
         assert.equal(calls.filter((x) => x === '/api/confirm').length, start + 4);
         await learn('clear');

@@ -8,7 +8,9 @@ import { lab } from '../p0/wire.mjs';
 import { configure, exe, approved } from '../p0/codex.mjs';
 import { manual, permit } from '../test/p71-helpers.mjs';
 
-const records = process.argv.includes('--records');
+import { proofBinding } from '../review/engine.mjs';
+const strict = process.argv.includes('--strict');
+const records = strict || process.argv.includes('--records');
 // Make the other adapter physically unavailable in each disposable plugin tree.
 async function standalone(ctx, host) {
   const dir = join(ctx.home, 'standalone');
@@ -69,7 +71,21 @@ for (const host of ['codex', 'dsh']) {
                     tools: ['test'],
                     verification: 'independent',
                     ...(records
-                      ? { delivery: { format: 'text', evidenceRecords: [{ id: 'V4', mode: 'provide' }] } }
+                      ? {
+                          delivery: {
+                            format: 'text',
+                            ...(strict ? { requirePass: true } : {}),
+                            evidenceRecords: [
+                              {
+                                id: 'V4',
+                                mode: 'provide',
+                                ...(strict
+                                  ? { check: { kind: 'result', subject: '回放检查', expect: '通过' } }
+                                  : {}),
+                              },
+                            ],
+                          },
+                        }
                       : {}),
                     dependsOn: ['P'],
                     policy: { routes: { [host]: { model, effort: 'low' } } },
@@ -110,14 +126,31 @@ for (const host of ['codex', 'dsh']) {
           if (records) {
             assert.match(payloads[0], /必须提供记录 V4/);
             assert.equal(done.check.items[0].records[0].state, 'provided');
-            console.log('PASS', host, '工作单格式 8 进入隔离宿主，逐条记录和实测证明同时生效');
+            assert.equal(e.view(target).rows[1].contract.format, strict ? 9 : 8);
+            console.log(
+              'PASS',
+              host,
+              '工作单格式',
+              strict ? 9 : 8,
+              '进入隔离宿主，逐条记录和实测证明同时生效',
+            );
           }
           assert.throws(() => e.accept(target, 1, r.id, done.resultHash), { code: 'TEST_PROOF' });
           assert.equal(
             e.accept(target, 1, r.id, done.resultHash, {
               reason: 'pass',
               severe: false,
-              testRecord: '隔离演练，合成独立记录',
+              ...(strict
+                ? {
+                    proof: {
+                      binding: proofBinding(e.view(target).rows[1], 1, done),
+                      status: 'passed',
+                      inputs: 'unchanged',
+                      scope: '隔离演练',
+                      basis: '合成独立记录',
+                    },
+                  }
+                : { testRecord: '隔离演练，合成独立记录' }),
             }).state,
             'accepted',
           );

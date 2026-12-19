@@ -159,6 +159,7 @@ export async function runDSH(options, job, handle = () => false, stop = () => fa
       }),
     );
     await copyFile(new URL('./driver.mjs', import.meta.url), join(mod, 'index.js'));
+    await copyFile(new URL('./versions.mjs', import.meta.url), join(mod, 'versions.mjs'));
     await copyFile(new URL('./transport.mjs', import.meta.url), join(mod, 'transport.js'));
     const withProbe = !!fixture && Object.keys(fixture).some((k) => k !== 'url');
     if (withProbe)

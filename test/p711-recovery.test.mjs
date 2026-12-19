@@ -43,7 +43,11 @@ for (const host of ['codex', 'dsh'])
         }
         other = new e.constructor(e.options, { ...e.profile, binding: 'other' });
         other.dispatch = () => assert.fail('禁止重发');
-        other.now = e.now = () => r.leaseUntil + 100;
+        // A DSH tool checkpoint renews the lease. Exercise both sides of that actual deadline.
+        const persisted = e.run(r.id);
+        other.now = e.now = () => persisted.leaseUntil - 1;
+        assert.equal(other.reconcile(id, 1, r.id).state, persisted.state);
+        other.now = e.now = () => persisted.leaseUntil;
         const unknown = other.reconcile(id, 1, r.id);
         assert.equal(unknown.state, 'unknown');
         const decision = recoveryDecision(unknown, contract);

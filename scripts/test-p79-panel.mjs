@@ -251,7 +251,8 @@ try {
       const row = report.rounds[0];
       assert.deepEqual(row.actions, {
         wrongAccept: required ? 0 : 1,
-        wrongReturn: 1,
+        wrongReturn: 0,
+        wrongReason: 1,
         repeatSubmit: 1,
         chooseMaterials: 1,
         wrongHandoff: 1,

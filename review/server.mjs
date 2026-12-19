@@ -37,6 +37,7 @@ const fields = {
   list: [],
   proposal: ['id'],
   view: ['id'],
+  lookup: ['id'],
   compare: [...common, 'spec'],
   previewAdoption: [...common, 'spec', 'comparisonHash', 'selection'],
   adopt: [...common, 'spec', 'comparisonHash', 'selection', 'hash'],
@@ -102,6 +103,9 @@ function dispatch(engine, session, action, b) {
     case 'proposal':
       ensure(engine.inbox, 'SCOPE', '仅真实面板提供项目收件箱');
       return engine.inbox.read(id);
+    case 'lookup':
+      // Do not publish inbox status, write a ticket or contact either host during recovery.
+      return engine.view(id);
     case 'view': {
       const v = engine.view(id);
       if (engine.inbox && !v.bindingStatus?.changed) {

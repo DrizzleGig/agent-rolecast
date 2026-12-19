@@ -1,4 +1,5 @@
 // This module only runs inside a fresh, supervised DSH headless profile.
+import { supportedVersions } from './versions.mjs';
 import { createInterface } from 'node:readline';
 import { createHash, randomUUID } from 'node:crypto';
 import { createRequire } from 'node:module';
@@ -89,7 +90,7 @@ async function main(ctx, channel) {
   } = await channel.start;
   const { rpc, signal } = channel;
   const version = requireDSH('@deepseek-ai/dsh/package.json').version;
-  requireMatch(version === '0.3.0-rc.3');
+  requireMatch(supportedVersions.includes(version));
   for (const component of [
     'llm',
     'llm-deepseek',

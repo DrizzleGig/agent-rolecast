@@ -343,12 +343,13 @@ async function browserTest() {
         const draft = single();
         const proposal = inbox(opts).prepare(draft);
         const panel = await startPanel({ ...opts, codex: true });
-        const browser = await chromium.launch(
-          process.env.BROWSER_BIN
-            ? { headless: true, executablePath: process.env.BROWSER_BIN }
-            : { channel: 'chrome', headless: true },
-        );
+        let browser;
         try {
+          browser = await chromium.launch(
+            process.env.BROWSER_BIN
+              ? { headless: true, executablePath: process.env.BROWSER_BIN }
+              : { channel: 'chrome', headless: true },
+          );
           const page = await browser.newPage({ viewport: { width: 1360, height: 980 } });
           const external = [],
             errors = [];
@@ -395,7 +396,7 @@ async function browserTest() {
           assert.deepEqual(errors, []);
           record('Chrome, inbox, consent, thread evidence, acceptance', { received: 1, external: 0 });
         } finally {
-          await browser.close();
+          await browser?.close();
           await panel.close();
         }
       },

@@ -6,6 +6,7 @@ import { startPanel } from '../review/server.mjs';
 const browser = await chromium.launch(
   process.env.BROWSER_BIN ? { executablePath: process.env.BROWSER_BIN } : { channel: 'chrome' },
 );
+const strict = process.argv.includes('--strict');
 const legacy = process.argv.includes('--legacy');
 try {
   for (const host of ['codex', 'dsh'])
@@ -36,6 +37,15 @@ try {
         if (u.pathname.startsWith('/api/')) calls.push(u.pathname.slice(5));
         return route.continue();
       });
+      const lose = async (path, committed = true) =>
+        p.route(
+          '**/api/' + path,
+          async (route) => {
+            if (committed) assert.ok((await route.fetch()).ok());
+            await route.abort();
+          },
+          { times: 1 },
+        );
       const el = (k, id) =>
         p.locator('[data-do="' + k + '"]' + (id ? '[data-id="' + id + '"]' : '') + ':visible').first();
       const press = (k, id) => el(k, id).press('Enter');
@@ -57,7 +67,7 @@ try {
           [action, body],
         );
       const view = async () => api('view', { id: await p.evaluate(() => sessionStorage.activePlan) });
-      const create = async (delivery) => {
+      const create = async (delivery, manual = delivery) => {
         await press(sent.length ? 'new' : 'import');
         await p.selectOption('#choose-host', host);
         await p.fill(
@@ -68,7 +78,7 @@ try {
               { id: 'A', title: '说明任务' },
               { id: 'B', title: '核对清单', delivery, acceptance: '须附编号 ' + ids.join('、') },
               { id: 'C', title: '汇总', dependsOn: ['A', 'B'], receiveFrom: [] },
-              { id: 'M', title: '本人处理', method: 'manual', delivery },
+              { id: 'M', title: '本人处理', method: 'manual', delivery: manual },
             ],
           }),
         );
@@ -90,7 +100,23 @@ try {
         const spec = legacy
           ? { evidenceIds: { required: ids } }
           : { evidenceRecords: ids.map((id) => ({ id, mode: 'provide' })) };
+        if (strict)
+          spec.evidenceRecords[2].check = {
+            subject: '重放检查',
+            kind: 'count',
+            total: 3,
+            maxFailed: 0,
+            unit: '项',
+          };
         for (const tail of [
+          ...(strict
+            ? [
+                '重放检查共 3 项，失败 5 项',
+                '编号=' + ids[2],
+                '已补齐=是',
+                '重放检查共 3 项，失败 0 次',
+              ].map((x) => ids[2] + '｜已提供｜' + x)
+            : []),
           '',
           '未附 ' + ids[2],
           '缺少 ' + ids[2],
@@ -136,11 +162,37 @@ try {
           console.log(
             host,
             width,
-            legacy ? '格式7' : '格式8',
+            legacy ? '格式7' : strict ? '格式9' : '格式8',
             tail || '缺项',
             blocked ? '拦截' : '通过',
             after.rows[2].waiting,
           );
+        }
+        if (strict) {
+          raw = full;
+          await create({ ...spec, requirePass: true }, spec);
+          await press('edit', 'B');
+          assert.equal(await p.inputValue('[name=dc-conditions]'), ids[2] + '｜重放检查｜3项｜0');
+          assert.ok(await p.isChecked('[name=dc-requirePass]'));
+          await press('close');
+          await close();
+          await run('B');
+          await decide('B');
+          await p.selectOption('#proof-status', 'notRun');
+          await press('doAccept');
+          await p.locator('#error').waitFor();
+          assert.equal((await view()).rows[1].state, 'completed');
+          await p.selectOption('#proof-status', 'passed');
+          await p.selectOption('#proof-inputs', 'unchanged');
+          await p.fill('#proof-scope', '重放三项');
+          await p.fill('#proof-basis', '三项均已通过');
+          await lose('assess');
+          await press('doAccept');
+          await close();
+          const result = (await view()).rows[1];
+          assert.equal(result.state, 'accepted');
+          assert.equal(result.run.testRecord.source, 'manual');
+          console.log('PASS', host, width, '实测与声明');
         }
         if (!legacy) {
           raw = short + '\n未附 ' + ids[2];
@@ -170,11 +222,30 @@ try {
           assert.match(await sheet.innerText(), /受影响的下游 C/);
           await press('cancelMaterials');
           await press('materials');
+          if (strict) {
+            await lose('assess', false);
+            await press('returnWork');
+            await el('lookupWrite').waitFor();
+            await press('lookupWrite');
+            await el('lookupWrite').waitFor();
+            assert.equal((await view()).rows[1].state, 'completed');
+            await press('close');
+            await close();
+            const prior = await el('accept', 'B').elementHandle();
+            await press('refresh');
+            await p.waitForFunction((el) => !el.isConnected, prior);
+            await decide('B');
+            await press('materials');
+            await lose('assess');
+            await lose('lookup', false);
+          }
           await press('returnWork');
+          if (strict) await press('lookupWrite');
           await close();
           await press('reviewTask', 'B');
           await el('confirmRun').waitFor();
           await p.locator('#ack').waitFor();
+          assert.match(await p.innerText('.retry-diff'), /要求和材料未变/);
           assert.ok(
             await p
               .locator('.retry-consent')
@@ -215,6 +286,7 @@ try {
           await press('context', 'C');
           await p.check('[name=receive][value=B]');
           await press('previewContext');
+          if (strict) await lose('revise');
           await press('save');
           await el('confirmRun').waitFor();
           assert.match(await sheet.innerText(), /C 等待 A、B，只接收 B/);

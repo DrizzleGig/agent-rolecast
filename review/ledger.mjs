@@ -18,6 +18,29 @@ export const finished = ['completed', 'accepted'];
 const json = JSON.stringify;
 // Internal capability used only by the isolated offline course. Not a CLI or JSON option.
 export const practiceStore = Symbol('in-memory exercise');
+// Compare against the last send boundary, even if a more recent ticket was never used.
+// File fingerprints and approved upstream hashes suffice. Never reopen files or copy local feedback.
+function retryComparison(previous, run, current, inputs) {
+  const summary = (c, refs) => ({
+    任务与目标: [c.goal, c.scopeText, c.method],
+    指令与验收条件: [c.brief, c.work?.instructions, c.deliverable, c.acceptance, c.checks],
+    文件材料: c.work?.files ?? c.reads,
+    交付目标与工具: [c.work?.targets ?? c.writes, c.work?.tools ?? c.tools],
+    交接与上下文: [c.receiveFrom ?? c.deps, c.context, refs?.map((x) => [x.from, x.hash])],
+  });
+  const a = summary(previous, run.inputs),
+    b = summary(current, inputs);
+  const changed = Object.keys(a).filter((k) => digest(a[k] ?? null) !== digest(b[k] ?? null));
+  const unknown = !inputs || !run.inputs || run.state === 'abandoned' || previous.mode !== current.mode;
+  const route = (c) => [c.route, c.speed, c.requestLimit, c.retryLimit];
+  return {
+    run: run.id,
+    revision: run.revision,
+    changed: unknown ? changed.filter((k) => k !== '交接与上下文') : changed,
+    status: unknown ? 'unknown' : changed.length ? 'changed' : 'same',
+    routeChanged: digest(route(previous)) !== digest(route(current)),
+  };
+}
 export class Ledger {
   constructor({
     home,
@@ -506,12 +529,13 @@ export class Ledger {
         );
         for (const ancestor of parent.contract.deps) pending.add(ancestor);
       }
+      let inputs;
       if (
         row.contract.context?.reuse ||
         row.contract.context?.excerpts ||
         row.contract.deps.every((dep) => this.status(doc, this.item(doc, dep)).state === 'accepted')
       )
-        this.inputs(doc, row);
+        inputs = this.inputs(doc, row);
       if (row.contract.context?.reuse && this.runtime)
         ensure(
           this.retainedUntil?.(row.contract.context.reuse.source),
@@ -523,6 +547,7 @@ export class Ledger {
         doc.id,
         id,
       ).map((x) => this.run(x.id));
+      const sent = prior.findLast((r) => r.possiblySent);
       const previous = this.one(
         'SELECT a.rev FROM permits p JOIN approvals a ON a.id=p.approval WHERE p.plan=? AND p.task=? ORDER BY p.rowid DESC LIMIT 1',
         doc.id,
@@ -546,7 +571,17 @@ export class Ledger {
           possiblySent: r.possiblySent,
           requests: r.dsh?.allowed ?? (r.worker === 'agent' && r.possiblySent ? null : r.events.length),
         })),
-        retry: prior.some((r) => r.possiblySent),
+        retry: !!sent,
+        ...(sent
+          ? {
+              retryDiff: retryComparison(
+                this.item(this.doc(doc.id, sent.revision), id).contract,
+                sent,
+                row.contract,
+                inputs,
+              ),
+            }
+          : {}),
       };
     });
   }

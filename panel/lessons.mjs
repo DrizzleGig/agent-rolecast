@@ -179,7 +179,8 @@ export function validDesign({ course, first, baseline, rotation, bank }) {
       : ['reuse', 'blank', 'reset'].includes(baseline))
   );
 }
-export function schedule({ course, first, variant, baseline, rotation, bank }) {
+export const currentFormat = 'agent-rolecast/panel-evaluation-v6';
+export function schedule({ course, first, variant, baseline, rotation, bank, format }) {
   const warm = { topic: 'warm', method: 'panel', variant: 0, order: 0 };
   if (course === 'quick') {
     const styles = first === 'compact' ? ['compact', 'full'] : ['full', 'compact'];
@@ -216,6 +217,11 @@ export function schedule({ course, first, variant, baseline, rotation, bank }) {
         : course === 'relay'
           ? ['configured', 'repair']
           : ['retry'];
+    // Stable opaque stimulus numbers. Reordering changes presentation only, never the answer key.
+    const originals = [...forms];
+    const numbers =
+      course === 'mixed' ? [5, 2, 7, 1, 4, 0, 3, 6] : course === 'relay' ? [2, 1, 0, 3] : [1, 0];
+    const sample = (condition, j) => numbers[2 * originals.indexOf(condition) + ((variant + j) % 2)];
     if (variant) forms.reverse();
     if (bank === 9) forms.push(forms.shift());
     return [
@@ -227,7 +233,8 @@ export function schedule({ course, first, variant, baseline, rotation, bank }) {
           method: (i + j) % 2 ? (first === 'manual' ? 'panel' : 'manual') : first,
           set: bank,
           variant: (variant + j) % 2,
-          example: 2 * i + j,
+          example: format === currentFormat ? sample(condition, j) : 2 * i + j,
+          ...(format === currentFormat ? { stable: true } : {}),
           condition,
         })),
       ),
@@ -514,7 +521,10 @@ export function material(host, round) {
   const target = { host, draft: { goal: title, tasks: steps.map((s) => s.task) } };
   const initial = structuredClone(target);
   // Start with waiting only. Explicitly authorizing B is part of this measured handoff.
-  if ((topic === 'evidence' || round.condition === 'repair') && round.method === 'panel')
+  if (
+    (topic === 'evidence' && round.method === 'panel') ||
+    (round.condition === 'repair' && (round.stable || round.method === 'panel'))
+  )
     initial.draft.tasks[2].receiveFrom = [];
   const b = initial.draft.tasks[1];
   if (fault === 'role') b.role = role('engineer');
@@ -568,6 +578,7 @@ export function materialLabel(host, r) {
   return [
     host,
     r.set ?? 1,
+    ...(r.stable ? ['R2'] : []),
     r.style && r.set >= 6 ? 'quick' : r.topic,
     r.example != null ? '甲乙丙丁戊己庚辛'[r.example] : r.variant ? '乙' : '甲',
     ...(r.fault ? [r.order] : []),

@@ -234,9 +234,9 @@ for (const pause of [false, true]) {
     ),
   );
 }
-mkdirSync('.p711', { recursive: true });
+mkdirSync('.p712', { recursive: true });
 writeFileSync(
-  '.p711/budget.json',
+  '.p712/budget.json',
   JSON.stringify(
     {
       scope:
@@ -250,5 +250,8 @@ writeFileSync(
 const frozen = JSON.parse(
   readFileSync(new URL('../docs/evidence/p6-budget.json', import.meta.url), 'utf8'),
 );
-assert.deepEqual(JSON.parse(JSON.stringify(cases)), frozen.cases);
+// The newer DSH build has a separate identity, but each usage and dispatch field must match.
+assert.ok(['0.3.0-rc.3', '0.3.0-rc.4'].includes(profile.version));
+const expected = frozen.cases.map((c) => (c.host === 'dsh' ? { ...c, version: profile.version } : c));
+assert.deepEqual(JSON.parse(JSON.stringify(cases)), expected);
 console.log('PASS', cases.length, '个场景与 P6 预算基线一致');

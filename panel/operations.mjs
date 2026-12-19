@@ -117,7 +117,7 @@ export function operations(events, desc, steps, timed) {
       receipts.push(receipt);
     }
     if (key === 'inspect') opened ??= time;
-    if (receipt && ['wrongAccept', 'wrongReturn', 'accept', 'return'].includes(key)) {
+    if (receipt && ['wrongAccept', 'wrongReturn', 'wrongReason', 'accept', 'return'].includes(key)) {
       if (!receipt.first) {
         receipt.first = key;
         receipt.firstCorrect = !key.startsWith('wrong');
@@ -142,7 +142,30 @@ export function operations(events, desc, steps, timed) {
   }
   return { counts, starts, receipts };
 }
-export function diagnosticSummary(formal) {
+export function decisionCounts(rows) {
+  const all = rows.flatMap((r) => r.trace?.receipts ?? []);
+  const first = all.filter((r) => r.attempt === 1);
+  const free = first.filter((r) => !r.disabled && !r.unexpectedButton && r.firstDecision);
+  const rate = (missing) => {
+    const samples = free.filter((r) => r.missing === missing);
+    const errors = samples.filter((r) => r.firstDecision === (missing ? 'accept' : 'return')).length;
+    return { eligible: samples.length, errors, rate: samples.length ? errors / samples.length : null };
+  };
+  const sum = (k) => first.reduce((n, r) => n + r[k], 0);
+  return {
+    blockedAccept: sum('wrongAccept'),
+    blockedReturn: sum('wrongReturn'),
+    wrongReason: sum('wrongReason'),
+    firstAcceptError: rate(true),
+    firstReturnError: rate(false),
+    freeDecisions: free.length,
+    unexpectedButton: first.filter((r) => r.unexpectedButton).length,
+    followups: all.length - first.length,
+    ordinaryFalseAccept: null,
+    ordinaryFalseReturn: null,
+  };
+}
+export function diagnosticSummary(formal, v6 = false) {
   return ['manual', 'panel'].map((method) => {
     const rows = formal.filter((r) => r.method === method),
       first = rows.flatMap((r) => r.operations.receipts.filter((x) => x.attempt === 1));
@@ -168,6 +191,7 @@ export function diagnosticSummary(formal) {
       blockedReturn: rows.reduce((a, r) => a + r.actions.wrongReturn, 0),
       passedMissing: first.filter((x) => x.missing && x.result === 'accept').length,
       returnedComplete: first.filter((x) => !x.missing && x.result === 'return').length,
+      ...(v6 ? decisionCounts(rows) : {}),
       resendAttempts: rows.reduce((a, r) => a + r.errors.recovery, 0),
       submitted: rows.reduce((a, r) => a + r.counts.submissions, 0),
       reconciled: rows.reduce((a, r) => a + r.counts.reconciled, 0),

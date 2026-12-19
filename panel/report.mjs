@@ -1,12 +1,12 @@
 import { reasons } from './trace.mjs';
 import { readJSON, canonical } from '../review/json.mjs';
-import { courses, subjects, baselines, materialBanks } from './lessons.mjs';
+import { courses, subjects, baselines, materialBanks, materialLabel } from './lessons.mjs';
 import { intervals } from './intervals.mjs';
 import { summarizeStudy, mergeStudies, stages, stagesV2, isStudy } from './study.mjs';
 
 export function parseSheet(raw) {
   const data = readJSON(raw);
-  if (!isStudy(data)) throw Error('请选择完整面板评测原表 v1 至 v5');
+  if (!isStudy(data)) throw Error('请选择完整面板评测原表 v1 至 v6');
   summarizeStudy(data);
   return data;
 }
@@ -54,6 +54,7 @@ const conditions = {
   compact: '快速核对',
 };
 const why = {
+  button: '验收按钮状态异常',
   unconfirmed: '接口结果未知',
   duration: '关键时长不足',
   interrupted: '计时中断',
@@ -132,7 +133,14 @@ function traceLines(r) {
             return: '退回',
             wrongAccept: '误验被拦',
             wrongReturn: '误退被拦',
+            wrongReason: '退回方向正确，理由不符',
           }[x.firstChoice] ?? '未知') +
+          (x.firstDecision
+            ? ' · 首次提交处置 ' +
+              (x.firstDecision === 'accept' ? '验收' : '退回') +
+              ' · ' +
+              seconds(x.firstDecisionMs)
+            : '') +
           ' · 最终 ' +
           ({ accept: '验收', return: '退回' }[x.result] ?? '未确认') +
           ' · 补证预览 ' +
@@ -223,10 +231,13 @@ function rowText(r, i) {
     timing(r),
     ...operationLines(r),
     ...traceLines(r),
+    r.writes?.unknown
+      ? '写入回包未知 ' + r.writes.unknown + ' 次 · 按原记录查回 ' + r.writes.found + ' 次 · 本轮不计时'
+      : '',
     `核对 ${c.reviews} · 确认 ${c.approvals} · 提交 ${c.submissions} · 原号对账 ${c.reconciled} · 按约退回 ${c.returns} · 验收 ${c.accepted}`,
     `错误次数　分工 ${e.assignment} · 处置 ${e.disposition} · 恢复 ${e.recovery} · 调整 ${e.edit} · 误确认尝试 ${e.blind}`,
     r.actions &&
-      `受阻明细　误点验收 ${r.actions.wrongAccept} · 退回不符 ${r.actions.wrongReturn} · 提交中重复点击 ${r.actions.repeatSubmit} · 交接不符 ${r.actions.wrongHandoff} · 选择补证入口 ${r.actions.chooseMaterials}`,
+      `受阻明细　误点验收 ${r.actions.wrongAccept} · 退回不符 ${r.actions.wrongReturn} ${r.actions.wrongReason != null ? '· 理由不符 ' + r.actions.wrongReason : ''} · 提交中重复点击 ${r.actions.repeatSubmit} · 交接不符 ${r.actions.wrongHandoff} · 选择补证入口 ${r.actions.chooseMaterials}`,
     r.method === 'manual' &&
       (f
         ? `分工错误　人设 ${f.person} · 模型 ${f.model} · 档位 ${f.effort} · 接收范围 ${f.receive} · 沿用组合 ${r.reusedSteps.length} 项`
@@ -258,7 +269,9 @@ export function reportParts(r) {
     t ? `${t.pairs} 组，手选 ${seconds(t.manualMs)}，面板 ${seconds(t.panelMs)}` : '无有效配对';
   const audit =
     !quick && !r.diagnostic && r.course !== 'audit'
-      ? `严格核对 ${pairCheck(strict)} · 兼容口径 ${pairCheck(compatible)}`
+      ? r.observation
+        ? `真人新材料且此前未练过该题型 ${pairCheck(strict)} · 仅流程对照 ${pairCheck(compatible)}`
+        : `严格核对 ${pairCheck(strict)} · 兼容口径 ${pairCheck(compatible)}`
       : '';
   // Describe individual blocked receipts even when no pair qualifies. Never infer a time saving.
   const blocked = r.quality?.rounds
@@ -272,6 +285,15 @@ export function reportParts(r) {
     if (!q) return rowText(row, i);
     return [
       rowText(row, i),
+      ...(row.condition
+        ? [
+            '材料代号 ' +
+              materialLabel(r.host, row) +
+              ' · ' +
+              (row.stable ? '' : '旧代号，按原表区分 · ') +
+              (conditions[row.condition] ?? '条件未知'),
+          ]
+        : []),
       ...q.warnings.map((x) => '严格核对排除 · ' + x),
       ...q.receipts.map(
         (d) =>
@@ -314,8 +336,34 @@ export function reportParts(r) {
   const stats = total
     ? `${included}　手选 ${seconds(total.manualMs)} · 面板 ${seconds(total.panelMs)} · 面板减手选 ${seconds(total.deltaMs, true)}（${percent}）`
     : null;
+  const rate = (x) => (x.eligible ? x.errors + '/' + x.eligible : '不可观测（0 份可自由判断的初稿）');
+  const decisions = (x) =>
+    '误验被拦 ' + x.blockedAccept + ' · 误退被拦 ' + x.blockedReturn + ' · 退回理由不符 ' + x.wrongReason;
+  const free = (x) =>
+    '自由首判误验 ' +
+    rate(x.firstAcceptError) +
+    ' · 自由首判误退 ' +
+    rate(x.firstReturnError) +
+    ' · 按钮异常 ' +
+    x.unexpectedButton;
   const context = [
     audit,
+    ...(r.observation
+      ? [
+          '初稿 · ' + decisions(r.observation),
+          free(r.observation),
+          '练习判题会阻止误放和误退，普通任务实际误放率与误退率不可观测。补交稿另计 ' +
+            r.observation.followups +
+            ' 份。',
+        ]
+      : []),
+    ...(r.legacyCorrection
+      ? [
+          'v5 初稿按操作校正 · ' +
+            decisions(r.legacyCorrection) +
+            '。下方保留旧版按缺件状态分类的原读数，不能据此推断普通任务误放。',
+        ]
+      : []),
     quickText,
     quick?.paired && detail(intervals, quick.intervalDeltaMs, true),
     total && '可比组区间合计差　' + detail(intervals, total.intervalDeltaMs, true),
@@ -342,10 +390,9 @@ export function reportParts(r) {
         x.blockedAccept +
         ' · 退回受阻 ' +
         x.blockedReturn +
-        ' · 实际误放 ' +
-        x.passedMissing +
-        ' · 实际误退 ' +
-        x.returnedComplete +
+        (r.observation
+          ? ' · 理由不符 ' + x.wrongReason + ' · ' + free(x)
+          : ' · 练习实际误放 ' + x.passedMissing + ' · 练习实际误退 ' + x.returnedComplete) +
         ' · 尝试重发 ' +
         x.resendAttempts +
         ' · 提交 ' +
@@ -374,10 +421,9 @@ export function reportParts(r) {
               p.blockedAccept +
               '/' +
               p.blockedReturn +
-              ' · 误放 ' +
-              p.passedMissing +
-              ' · 误退 ' +
-              p.returnedComplete +
+              (r.observation
+                ? ' · 理由不符 ' + p.wrongReason + ' · ' + free(p)
+                : ' · 误放 ' + p.passedMissing + ' · 误退 ' + p.returnedComplete) +
               ' · 确认点击 / 签发 / 提交 ' +
               p.clicks +
               '/' +

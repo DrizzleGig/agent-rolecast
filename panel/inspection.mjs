@@ -1,3 +1,40 @@
+// A lost response cannot establish who performed an action or the original time.
+export function matchesWrite(intent, latest) {
+  if (!latest || latest.id !== intent.id || latest.bindingStatus?.changed) return false;
+  if (intent.kind === 'save') {
+    const expected = intent.proposal.doc;
+    return (
+      latest.revision === intent.rev + 1 &&
+      latest.revision === expected.revision &&
+      latest.tick === intent.proposal.tick + 1 &&
+      expected.id === latest.id &&
+      JSON.stringify(expected.source) === JSON.stringify(latest.source) &&
+      latest.rows.length === expected.rows.length &&
+      expected.rows.every((r, i) => latest.rows[i].id === r.id && latest.rows[i].stamp === r.stamp)
+    );
+  }
+  const row = latest.rows.find((x) => x.id === intent.task),
+    r = row?.run;
+  const f = intent.feedback;
+  if (!r || !f || !r.feedback || !['accept', 'return'].includes(intent.kind)) return false;
+  if (
+    ['reason', 'minutes', 'severe'].some((k) => f[k] !== r.feedback[k]) ||
+    f.finding?.trim() !== r.failureNote ||
+    f.testRecord?.trim() !== r.testRecord?.note ||
+    !!f.proof !== (r.testRecord?.source === 'manual') ||
+    (f.proof && Object.entries(f.proof).some(([key, value]) => r.testRecord[key] !== value))
+  )
+    return false;
+  return (
+    latest.revision === intent.rev &&
+    row?.stamp === intent.stamp &&
+    r?.id === intent.run &&
+    r.resultHash === intent.resultHash &&
+    (intent.kind === 'return'
+      ? r.state === 'failed' && f.reason !== 'pass'
+      : r.state === 'accepted' && f.reason === 'pass' && r.accepted === intent.resultHash)
+  );
+}
 // A saved edit restores selection intent only. Never turn a partial match into a ticket.
 export function resumeSelection(intent, latest, proposal, selectable) {
   const reasons = [],

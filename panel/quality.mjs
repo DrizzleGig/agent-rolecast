@@ -22,7 +22,7 @@ export function inspectReceipts(events, timed) {
     }
     if (start == null) continue;
     if (key === 'inspect' && opened === null) opened = time;
-    if (['wrongDecision', 'wrongReturn', 'wrongAccept'].includes(key)) mistakes++;
+    if (['wrongDecision', 'wrongReturn', 'wrongReason', 'wrongAccept'].includes(key)) mistakes++;
     if (/^(review|approve|handoff)/.test(key)) overlap = true;
     if (key === 'accept' || key === 'return') {
       receipts.push({

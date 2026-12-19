@@ -1,3 +1,4 @@
+import { supportedVersions } from './versions.mjs';
 import { WorkerEngine } from '../review/worker.mjs';
 import { digest, ensure } from '../review/contract.mjs';
 import { runDSH } from './process.mjs';
@@ -6,7 +7,7 @@ import { gate } from './gate.mjs';
 export async function discover(options) {
   const { profile, account } = await runDSH(options, null);
   ensure(
-    profile.version === '0.3.0-rc.3' && profile.models.length,
+    supportedVersions.includes(profile.version) && profile.models.length,
     'PROFILE',
     '本机 DSH 版本或目录不受支持',
   );

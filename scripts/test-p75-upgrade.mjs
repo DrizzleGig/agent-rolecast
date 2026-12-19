@@ -9,6 +9,16 @@ import { Engine } from '../review/engine.mjs';
 import { maintain } from '../bin/ledger.mjs';
 import { accept, authorize, session } from '../test/review-helpers.mjs';
 const legacy = [
+  ...(process.argv.includes('--include-v711')
+    ? [
+        [
+          'v0.7.11',
+          'releases/0.7.11',
+          'fc965396b9c5a7757e3959fa10baa372e052a0652351ba1660ceb57e1811554e',
+          'agent-rolecast-0.7.11.tgz',
+        ],
+      ]
+    : []),
   ...(process.argv.includes('--include-v710')
     ? [
         [
@@ -53,6 +63,25 @@ for (const [target, folder, sha, filename = 'agent-rolecast-0.0.1-' + target + '
   assert.equal(createHash('sha256').update(readFileSync(file)).digest('hex'), sha);
   await isolated('p75-upgrade', async ({ cwd, home, env }) => {
     execFileSync('tar', ['-xzf', file, '-C', home], { env, windowsHide: true });
+    if (target === 'v0.7.11') {
+      const old = await import(pathToFileURL(join(home, 'package', 'panel', 'study.mjs')));
+      const { sheet } = await import('../test/p711-sheet.mjs');
+      const { summarizeStudy, studyFormatV6 } = await import('../panel/study.mjs');
+      for (const host of ['codex', 'dsh'])
+        for (const course of ['retry', 'relay', 'mixed']) {
+          const data = sheet(host, course, 'panel', 8);
+          if (course === 'retry') {
+            const events = data.rounds[2].events,
+              at = events.findIndex(([, k]) => k === 'return');
+            events.splice(at, 0, [events[at][0] - 20, 'wrongReturn', 0]);
+          }
+          const { legacyCorrection, ...result } = summarizeStudy(data);
+          assert.deepEqual(result, old.summarizeStudy(data));
+          assert.equal(legacyCorrection.wrongReason, Number(course === 'retry'));
+          assert.throws(() => old.summarizeStudy(sheet(host, course, 'panel', 8, studyFormatV6)));
+        }
+      console.log('PASS v0.7.11 原包双宿主 v5 原读数一致，校正另列，拒绝 v6');
+    }
     if (target === 'p7.8') {
       const old = await import(pathToFileURL(join(home, 'package', 'panel', 'study.mjs')));
       const { sample } = await import('../test/study-helpers.mjs');
@@ -95,7 +124,17 @@ for (const [target, folder, sha, filename = 'agent-rolecast-0.0.1-' + target + '
     }
     const { Engine: Legacy } = await import(pathToFileURL(join(home, 'package', 'review', 'engine.mjs')));
 
-    if (target === 'v0.7.10') {
+    if (target === 'v0.7.10' || target === 'v0.7.11') {
+      const upgraded = target === 'v0.7.11';
+      const rule = {
+        evidenceRecords: [
+          {
+            id: 'V4',
+            mode: 'provide',
+            ...(upgraded ? { check: { kind: 'result', subject: '重放检查', expect: '通过' } } : {}),
+          },
+        ],
+      };
       for (const host of ['codex', 'dsh']) {
         const { offline, permit } = await import('../test/p71-helpers.mjs');
         let cleanup;
@@ -124,7 +163,7 @@ for (const [target, folder, sha, filename = 'agent-rolecast-0.0.1-' + target + '
               tasks: ['X', 'Y', 'Z'].map((id) => ({
                 id,
                 title: '核对',
-                delivery: { evidenceRecords: [{ id: 'V4', mode: 'provide' }] },
+                delivery: upgraded && id === 'Y' ? { requirePass: true } : rule,
               })),
             },
           });
@@ -138,7 +177,7 @@ for (const [target, folder, sha, filename = 'agent-rolecast-0.0.1-' + target + '
           assert.throws(() => oldWorker.validateClaim(claim.id, claim.key), stale);
           assert.equal(sends, 0);
           assert.deepEqual(snapshot(managed.view(id)), before);
-          console.log('PASS', host, '受管旧执行器不接受格式 8，派遣 0');
+          console.log('PASS', host, '受管旧执行器不接受格式 ' + (upgraded ? 9 : 8) + '，派遣 0');
         } finally {
           oldWorker.close();
           cleanup();
@@ -155,7 +194,7 @@ for (const [target, folder, sha, filename = 'agent-rolecast-0.0.1-' + target + '
                 id,
                 title: '核对' + id,
                 ...(id === 'M' ? { method: 'manual' } : {}),
-                delivery: { evidenceRecords: [{ id: 'V4', mode: 'provide' }] },
+                delivery: upgraded && id === 'Y' ? { requirePass: true } : rule,
               })),
             },
           });
@@ -173,7 +212,7 @@ for (const [target, folder, sha, filename = 'agent-rolecast-0.0.1-' + target + '
           for (const feedback of [undefined, { reason: 'pass', severe: false }])
             assert.throws(
               () => old.accept(id, 1, r.id, r.resultHash, feedback),
-              /evidenceRecords|交付规范/,
+              /evidenceRecords|交付规范|记录约定/,
             );
           assert.throws(
             () =>
@@ -185,7 +224,7 @@ for (const [target, folder, sha, filename = 'agent-rolecast-0.0.1-' + target + '
                 { type: 'accepted-facts', text: 'V4' },
                 true,
               ),
-            /evidenceRecords|交付规范/,
+            /evidenceRecords|交付规范|记录约定/,
           );
           assert.deepEqual(snapshot(e.view(id)), before);
           assert.throws(() => e.accept(id, 1, r.id, r.resultHash), { code: 'DELIVERY' });
@@ -193,7 +232,15 @@ for (const [target, folder, sha, filename = 'agent-rolecast-0.0.1-' + target + '
             host,
             draft: {
               goal: '只核对编号',
-              tasks: [{ id: 'X', title: '核实', delivery: { evidenceIds: { advisory: ['X'] } } }],
+              tasks: [
+                {
+                  id: 'X',
+                  title: '核实',
+                  delivery: upgraded
+                    ? { evidenceRecords: [{ id: 'V4', mode: 'advisory' }] }
+                    : { evidenceIds: { advisory: ['X'] } },
+                },
+              ],
             },
           });
           const permit = authorize(old, prior, ['X'])[0],
@@ -205,7 +252,10 @@ for (const [target, folder, sha, filename = 'agent-rolecast-0.0.1-' + target + '
           console.log(
             'PASS',
             host,
-            '旧版无法签发、领取、发送、验收格式 8，账本快照未变。旧格式 7 许可双向可用',
+            target +
+              ' 无法签发、领取、发送、验收格式 ' +
+              (upgraded ? 9 : 8) +
+              '，账本快照未变。旧格式许可双向可用',
           );
         } finally {
           old.close();

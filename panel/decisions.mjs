@@ -89,7 +89,7 @@ export function decisionUI({ h, btn, note, kv, raw, tag, opts, modal, route, $, 
     return `<div class="capabilities"><b>${c.work ? '受管权限' : '离线能力预览 · 未连接宿主'}</b>
    <p>预装材料　${h(c.work ? c.work.files.map((x) => x.path + ' · ' + x.size + ' B').join('、') || '无' : c.reads.join('、') || '无')}</p>
    <p>仅可暂存　${h((c.work?.targets ?? c.writes).join('、') || '无')} · 工具　${h(c.work?.tools.join('、') || (c.work ? '无' : '未核验'))}</p>
-   <p>无终端、网络或直接写入权限。测试由你独立完成。${proof ? '验收必须附实测记录。' : ''}</p></div>`;
+   <p>无终端、网络或直接写入权限。测试由你独立完成。${c.checks?.some((x) => x.requirePass) ? '须由验收人实测通过且入参未变。' : proof ? '验收必须附实测记录。' : ''}</p></div>`;
   }
   function choices(r, plan) {
     const w = r.workSummary,

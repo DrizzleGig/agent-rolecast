@@ -16,7 +16,7 @@ import {
 } from './lessons.mjs';
 import { workHint, nextWork, receiptSignals } from './inspection.mjs';
 import { refusalCode } from './trace.mjs';
-import { studyFormat, studyFormatV5, studyBuild } from './study.mjs';
+import { studyFormat, studyFormatV6, studyBuild } from './study.mjs';
 import { results, mountReader, readerHTML } from './results.mjs';
 
 const methods = { panel: '分工面板', manual: '手选基线' };
@@ -230,7 +230,7 @@ export function mountExercise({ host, $, h, api, load, main, sheet, current, isB
               '本组只看面板。有的推荐存在错配，也有完全正确的对照。只核对和确认，不启动。'
             : (legacy
                 ? '沿用 P7.7 题目和单面板热身，可导出 v1。'
-                : '手选和面板各热身一次，使用 v5 记录。已练习过可换另一套材料，仍请按实际见题情况选择。' +
+                : '手选和面板各热身一次，使用 v6 记录。已练习过可换另一套材料，仍请按实际见题情况选择。' +
                   ($('#baseline').value === 'reuse'
                     ? '仅沿用已完成的匹配设置，每次交接单独选。'
                     : $('#baseline').value === 'reset'
@@ -245,7 +245,7 @@ export function mountExercise({ host, $, h, api, load, main, sheet, current, isB
     for (const k of ['course', 'experience', 'first', 'variant']) data[k] = $('#' + k).value;
     data.variant = Number(data.variant);
     if (data.course === 'quick' || $('#baseline').value !== 'legacy') {
-      Object.assign(data, { format: studyFormatV5, build: studyBuild, session });
+      Object.assign(data, { format: studyFormatV6, build: studyBuild, session });
       data.baseline = data.course === 'audit' ? 'audit' : $('#baseline').value;
       data.rotation = data.course === 'all' ? Number($('#rotation').value) : 0;
       if (data.course !== 'audit') data.bank = Number($('#bank').value);
@@ -287,12 +287,18 @@ export function mountExercise({ host, $, h, api, load, main, sheet, current, isB
   };
   function next() {
     round = queue[index];
+    writePending = false;
     lesson = material(host, round);
     page(`<span class="badge">计时已停止　·　${label()}</span><h1>${modeLabel()}　/　${h(lesson.title)}</h1>
       <p>${warm() ? '本题用于熟悉分工、确认与验收。完成后再进入正式评测。' : round.fault ? '本题只核对推荐及交接边界。' : round.method === 'manual' ? '直接填写分工，逐项查看固定回包。不经过插件审批。' : '使用分工面板核对许可并逐项验收，根据前序结果继续后续任务。'}</p>
-      ${!warm() ? `<b>材料代号 · ${h(materialLabel(host, round))}</b>${select('seen', '以前是否看过这份材料？', { '': '请主动选择', new: '首次见题', repeat: '已见过', unknown: '不确定 / 只练习' })}${data.format === studyFormatV5 ? `<small>见过相似题型或熟悉操作，仍可对全新材料选“首次见题”。</small>${select('familiar', '此前练过这类操作吗？', { unknown: '不确定', first: '首次练习', repeat: '已练过' })}` : ''}<small id="eligible" role="status"></small>` : ''}
+      ${!warm() ? `<b>材料代号 · ${h(materialLabel(host, round))}</b>${select('seen', '以前是否看过这份材料？', { '': '请主动选择', new: '首次见题', repeat: '已见过', unknown: '不确定 / 只练习' })}${data.format === studyFormatV6 ? `<small>见过相似题型或熟悉操作，仍可对全新材料选“首次见题”。</small>${select('familiar', '本场练习开始前，练过这类操作吗？', { unknown: '不确定', first: '首次练习', repeat: '已练过' })}` : ''}<small id="eligible" role="status"></small>` : ''}
       <div class="row">${btn('start', warm() ? '开始熟悉' + modeLabel() : '开始本轮', 'main')}${btn('end', '到此结束')}</div>`);
     if (!warm()) {
+      const previous = queue.findIndex((d, i) => i < index && d.topic === round.topic);
+      if (previous >= 0 && $('#familiar')) {
+        $('#familiar').value = data.rounds[previous].familiarity;
+        $('#familiar').disabled = true;
+      }
       const seen = $('#seen'),
         button = $('[data-learn="start"]');
       const eligibility = () => {
@@ -327,6 +333,7 @@ export function mountExercise({ host, $, h, api, load, main, sheet, current, isB
       first,
       variant,
       index,
+      ...(data.format === studyFormatV6 ? { format: data.format } : {}),
       ...(data.baseline ? { baseline: data.baseline, rotation: data.rotation } : {}),
       ...(data.bank ? { bank: data.bank } : {}),
     });
@@ -376,6 +383,8 @@ export function mountExercise({ host, $, h, api, load, main, sheet, current, isB
       </div><div class="feedback" role="status"></div><div>${btn('send', '提交并查看回包', 'main')}</div>`,
       '#lesson h1',
     );
+    if (round.stable && round.topic === 'relay' && step > 0)
+      $('#receive').value = lesson.initial.draft.tasks[step].receiveFrom[0] ?? 'none';
     if (data.baseline) {
       for (const key of ['person', 'model', 'effort', 'receive']) {
         $('#lesson #' + key)?.addEventListener('focus', () => mark(key + (step + 1)));
@@ -416,7 +425,7 @@ export function mountExercise({ host, $, h, api, load, main, sheet, current, isB
       );
       if (bad) {
         mark(
-          data.format === studyFormatV5 && bad === 'receive'
+          data.format === studyFormatV6 && bad === 'receive'
             ? ($('#receive').value ? 'differentReceive' : 'emptyReceive') + (step + 1)
             : data.baseline
               ? 'bad' + bad[0].toUpperCase() + bad.slice(1) + (step + 1)
@@ -460,7 +469,7 @@ export function mountExercise({ host, $, h, api, load, main, sheet, current, isB
   function assess(missing) {
     const needs = !!lesson.steps[step].incomplete && !redo;
     if (needs !== missing) {
-      mark(data.format === studyFormatV5 ? (missing ? 'wrongReturn' : 'wrongAccept') : 'wrongDecision');
+      mark(data.format === studyFormatV6 ? (missing ? 'wrongReturn' : 'wrongAccept') : 'wrongDecision');
       feedback('请对照本项要求与已经给出的材料，再核对一次。');
       return;
     }
@@ -487,6 +496,7 @@ export function mountExercise({ host, $, h, api, load, main, sheet, current, isB
     }
   }
   function permitted(action, id) {
+    if (action === 'lookupWrite') return true;
     if (
       (round?.topic === 'evidence' || round?.condition === 'repair') &&
       ((['context', 'reviewContext', 'previewContext'].includes(action) && id === 'C') ||
@@ -568,7 +578,7 @@ export function mountExercise({ host, $, h, api, load, main, sheet, current, isB
     for (const input of sheet.querySelectorAll('textarea,input[type=text],input:not([type])'))
       input.readOnly = true;
   }
-  const modern = () => data?.format === studyFormatV5;
+  const modern = () => data?.format === studyFormatV6;
   const mask = (ids) => ids.reduce((n, id) => n | (1 << (id.charCodeAt(0) - 65)), 0);
   function selection(ids) {
     if (running() && modern() && !paused && live()) mark('pick' + mask(ids));
@@ -585,9 +595,12 @@ export function mountExercise({ host, $, h, api, load, main, sheet, current, isB
       mark('previewGap');
     }
   });
-  let pendingDecision, pendingStart;
+  let pendingDecision,
+    pendingStart,
+    writePending = false;
   function action(key, id, selection = []) {
     if (!running() || !permitted(key, id) || paused || !live()) return false;
+    if (writePending) return true;
     if (['edit', 'reviewEdit', 'reviewContext', 'context'].includes(key))
       mark(round.topic === 'evidence' || round.condition === 'repair' ? 'handoff' : 'edit');
     if (modern() && ['context', 'reviewContext'].includes(key) && !round.fault)
@@ -629,16 +642,21 @@ export function mountExercise({ host, $, h, api, load, main, sheet, current, isB
             preview: 'preview',
             revise: 'save',
           }[action] ?? 'io';
+    } else if (data.format === studyFormatV6 && !value && ['assess', 'revise'].includes(action)) {
+      writePending = true;
+      code = action === 'revise' ? 'saveIO' : b.feedback.reason === 'pass' ? 'acceptIO' : 'returnIO';
     } else if (modern() && ['confirm', 'start'].includes(action) && value?.code !== 'LAB_MISMATCH') {
       code = (action === 'confirm' ? 'deny' : 'noStart') + refusalCode(value);
     } else if (value?.code === 'LAB_MISMATCH') {
       code =
         {
           assess:
-            data.format === studyFormatV5
+            data.format === studyFormatV6
               ? b.feedback?.reason === 'pass'
                 ? 'wrongAccept'
-                : 'wrongReturn'
+                : value.details?.reason === 'wrongReason'
+                  ? 'wrongReason'
+                  : 'wrongReturn'
               : 'wrongDecision',
           confirm: round.topic === 'evidence' || round.condition === 'repair' ? 'wrongHandoff' : 'blind',
           preview: 'wrongEdit',
@@ -861,13 +879,19 @@ export function mountExercise({ host, $, h, api, load, main, sheet, current, isB
   });
   intro();
   function duplicate(id) {
-    if (running() && !paused && data.format === studyFormatV5 && pendingDecision?.id === id)
+    if (running() && !paused && data.format === studyFormatV6 && pendingDecision?.id === id)
       mark('repeatSubmit', performance.now() - pendingDecision.began);
   }
   return {
     response,
     request(action) {
       if (running() && modern() && ['confirm', 'start'].includes(action)) mark(action + 'Request');
+    },
+    foundWrite(kind) {
+      if (!running()) return;
+      writePending = false;
+      if (data.format === studyFormatV6) mark('foundWrite');
+      mark(kind);
     },
     recovered(ids) {
       if (running() && modern()) mark('recovered' + mask(ids));
