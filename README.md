@@ -1,6 +1,50 @@
 # agent-rolecast
 
-给工程师、文档编辑、运营和发布负责人分配任务，逐项推荐模型和思考档位，说明当前入口在哪一步有机会阻止偏差。独立本地工具，无需安装 agent-beat。
+简体中文 · [English](./README.en.md) · [Windows 下载](https://github.com/DrizzleGig/agent-rolecast/releases/download/v0.7.13/agent-rolecast-0.7.13-win.zip) · [npm](https://www.npmjs.com/package/agent-rolecast/v/0.7.13) · [视频演示](https://www.bilibili.com/video/BV11ESczXEuJ/)
+
+**给 Codex 和 DSH 用的本地分工面板。** 逐项核对谁来做、用哪个模型、能读写什么、预计消耗多少。确认和启动分开操作，收到结果后可以按原运行号查回执和用量。可独立使用，无需安装 agent-beat。
+
+## 改了一项，哪几项要重新确认？
+
+五项任务都已确认。现在把 **T3 写 README** 的思考档位从 `low` 调到 `medium`。**T5 发布前核包**要接收这份文档，也需要重新确认。**T4 写社区公告**只用 T2 的工程结果，原许可仍然有效。
+
+![本地示例的交接图。调整 T3 后，T3 和 T5 要重新确认，T1、T2、T4 保留许可。](./.github/media/rolecast-zh.gif)
+
+## 快速试用
+
+需要 **Node.js 24 或更新版本**。在空目录运行以下命令，首次使用会从 npm 官方源下载软件包。
+
+```sh
+npx --yes --registry=https://registry.npmjs.org agent-rolecast@0.7.13 panel --open
+```
+
+Windows 也可下载 [v0.7.13 压缩包](https://github.com/DrizzleGig/agent-rolecast/releases/download/v0.7.13/agent-rolecast-0.7.13-win.zip)，完整解压后双击 `Rolecast.cmd`。使用期间保留终端，请勿分享本机配对链接。
+
+1. 在默认模拟面板选 **Codex → 打开示例分工**。
+2. 点 **全选可确认项 → 核对所选分工 → 仅确认**。此时五项都已确认，尚未启动。
+3. 在 T3 点 **调整**，将「指定思考档位」改为 `medium`，点 **预览差异**。
+4. 检查失效许可为 T3、T5，保留许可为 T1、T2、T4。点 **保存新版本**，核对各项状态。
+
+默认示例不连接模型。选择真实 Codex 或 DSH 入口并批准、启动任务后，可能消耗账户额度。想试中断后的查回流程，请看[确认和恢复](#先体验确认和恢复)。
+
+## 从 Codex 或 MCP 客户端提交草稿
+
+[Codex 接入指南](./docs/P3.zh-CN.md)介绍了如何通过 Codex App Server 启动受管工作线程。只需从对话提交分工草稿时，可用本机 stdio MCP 服务。将下面的路径换成已有项目的绝对路径，Windows 可用 `D:\MyProject`。
+
+```sh
+npx --yes --registry=https://registry.npmjs.org agent-rolecast@0.7.13 mcp --project "/absolute/path/to/project"
+```
+
+- `rolecast_prepare` 把草稿放进绑定项目的收件箱，返回草稿编号和分工建议。
+- `rolecast_status` 按编号查询面板最近一次查看时的摘要。打开面板前会显示 `awaiting-panel`。
+
+这两个工具都不能批准、启动或重试任务。执行前请在本机面板核对。遇到不符合预期的交接，可以[提交脱敏复现步骤](https://github.com/DrizzleGig/agent-rolecast/issues)，请勿附上配对链接或原始账本。
+
+如果这个示例能帮你核对分工，欢迎给仓库点个 Star，方便下次找到它。
+
+## 升级前请读
+
+升级前请备份账本，关闭旧面板，先按原运行号核对未决任务。旧工作单 1 至 9 保留原约定。新建或重建的“必须回应”和“要求独立实测通过”任务采用格式 10，v0.7.12 无法接管。详见[升级和回退](./docs/P7.13.zh-CN.md#升级和回退)。
 
 ## v0.7.13 正式版
 
@@ -13,18 +57,6 @@
 ## v0.7.11
 
 [逐条验收、补交再授权与双宿主离线评测](./docs/P7.11.zh-CN.md)支持分别约定必须提供的记录、必须回应的缺口和仅提示的来源。可导入[逐条记录示例](./examples/records.json)试用。新约定须明确采用，旧编号检查保持原义。补交需要单独授权，保存交接后可以接着核对原选项。
-
-## 快速试用
-
-需要 Node.js 24 或更新版本。Windows 用户可以从 [GitHub 发布页](https://github.com/DrizzleGig/agent-rolecast/releases/tag/v0.7.13) 下载 `agent-rolecast-0.7.13-win.zip`，完整解压后双击 `Rolecast.cmd`。也可以在空目录运行以下命令。
-
-```powershell
-npm install agent-rolecast@0.7.13
-npx agent-rolecast --version
-npx agent-rolecast panel --open
-```
-
-默认面板使用本地模拟。选择真实 Codex 或 DSH 入口后，批准并启动任务可能消耗账户额度。升级前请备份账本，关闭旧面板，先按原运行号核对未决任务。旧工作单 1 至 9 保留原约定。新建或重建的“必须回应”和“要求独立实测通过”任务采用格式 10，v0.7.12 无法接管。详见[升级和回退](./docs/P7.13.zh-CN.md#升级和回退)。
 
 ## 离线练习与验收
 
@@ -115,7 +147,7 @@ Windows 可在构建后双击 [Rolecast.cmd](./Rolecast.cmd)，也可运行 `npm
 3. 选择“收到结果后漏记账”，启动 T1。关闭面板和服务后重新打开，点“仅对账”找回原结果。验收后 T2 才能启动。
 4. 打开“确认历史”和“运行与用量”，查看批准的组合、实际模拟回执和用量。一次派遣可能包含多次请求。详见 [P2 操作与恢复说明](./docs/P2.zh-CN.md)。
 
-**离线人设工作室**　打开 [离线分工页](./dist/studio.html) 即可体验。从源码构建后也可打开 `dist/studio.html`。页面无需服务、账号或 API 密钥。浏览器中的人设副本随本次草稿保存，关闭前请导出。需要长期复用与版本历史时使用 CLI。
+**离线人设工作室**　运行 `npm run build` 构建源码后，打开 `dist/studio.html`。页面无需服务、账号或 API 密钥。浏览器中的人设副本随本次草稿保存，关闭前请导出。需要长期复用与版本历史时使用 CLI。
 
 ## 两分钟看懂推荐
 
