@@ -53,6 +53,7 @@ export function library({ home, project } = {}) {
       origin: data.origin,
       archived: data.archived,
       savedAt: data.savedAt,
+      ...(data.studio ? { studio: data.studio } : {}),
     };
   }
   function load(raw, includeArchived = false) {
@@ -80,13 +81,15 @@ export function library({ home, project } = {}) {
     }
     return records;
   }
-  function save(raw, card, origin, previous = 0, archived = false) {
+  function save(raw, card, origin, previous = 0, archived = false, studio) {
     const { id, revision } = parseRef(raw);
     const folder = path(id);
     const last = revisions(id).at(-1) ?? 0;
     if (last !== previous || (revision && revision !== previous))
       throw Error('角色已存在或版本已改变，请重新查看 ' + id);
+    const workflow = studio ?? (last ? version(id, last).studio : undefined);
     const next = {
+      ...(workflow ? { studio: workflow } : {}),
       id,
       revision: last + 1,
       card: persona(card),

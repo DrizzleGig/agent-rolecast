@@ -23,7 +23,7 @@ const icon = (kind) =>
   `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="${kind === 'skill' ? 'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14' : 'M8 3v5m8-5v5M5 8h14v3a7 7 0 0 1-14 0zM12 18v4'}"/></svg>`;
 const pin = (x, required) => ({ host: x.host, id: x.id, hash: x.hash, required });
 
-export function capabilityPicker({ catalog, api, h, initial }) {
+export function capabilityPicker({ catalog, api, h, initial, studio = false }) {
   const choices = new Map(),
     lists = new Map();
   let el,
@@ -32,7 +32,7 @@ export function capabilityPicker({ catalog, api, h, initial }) {
     key,
     expanded = false,
     loading = false;
-  const defaults = () => catalog.extensionDefaults?.[host]?.[role.id] ?? [];
+  const defaults = () => (studio ? [] : (catalog.extensionDefaults?.[host]?.[role.id] ?? []));
   const refs = () => choices.get(key);
   const count = () =>
     refs().length
@@ -64,7 +64,7 @@ export function capabilityPicker({ catalog, api, h, initial }) {
       <div class="cap-stale"></div><div class="cap-list" aria-label="可用能力"></div>
       ${data.notices.length || data.unavailable.length ? `<details class="cap-other"><summary>不可用或未接入 · ${data.notices.length + data.unavailable.length}</summary>${[...data.notices, ...data.unavailable.map((x) => x.name + ' · ' + x.reason)].map((t) => `<p>${h(t)}</p>`).join('')}</details>` : ''}
       <div class="row spread cap-save"><button type="button" data-cap-action="clear" class="ghost">清空本次</button>
-      ${role.id ? `<div class="row"><small>限当前项目和 ${host === 'codex' ? 'Codex' : 'DSH'}</small><button type="button" data-cap-action="save">保存为${h(role.name)}默认</button></div>` : ''}</div>`,
+      ${role.id && !studio ? `<div class="row"><small>限当前项目和 ${host === 'codex' ? 'Codex' : 'DSH'}</small><button type="button" data-cap-action="save">保存为${h(role.name)}默认</button></div>` : ''}</div>`,
     );
     const search = get('input[type=search]'),
       filter = get('.cap-filters select');

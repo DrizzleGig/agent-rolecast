@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import { resolveAssignment } from '../review/studio.mjs';
 import { library } from './library.mjs';
 import {
   controlLabels,
@@ -16,7 +17,6 @@ import {
   plan,
   previewCard,
   refOf,
-  roleDraft,
   snapshot,
 } from '../dist/planner/index.js';
 
@@ -37,7 +37,7 @@ const help = `agent-rolecast  ·  本地人设与分工
   demo [--host codex|dsh|both]              对比插件开发示例
   example [event]                          导出可编辑的任务 JSON
   plan 文件.json [--host both] [--json]     生成分工，文件为 - 时读取标准输入
-  assign "任务" [--role writer]            导出按身份锁定的草稿，支持 writer/editor/engineer/reviewer/outreach/release
+  assign "任务" [--role writer]            导出按身份锁定的草稿，支持 writer/editor/engineer/reviewer/outreach/release 或项目身份引用
   recommend "任务" [--role editor] [--kind document] [--judgment fixed]
   capabilities [--host dsh --entry fork]   查看 P0 实测边界
   role list [--all]                        列出内置、个人和当前项目的人设
@@ -325,7 +325,7 @@ export function run(argv) {
   if (cmd === 'assign') {
     checkFlags(o, ['role']);
     if (args.length !== 1) throw Error('请提供一个任务描述');
-    return json(roleDraft({ title: args[0], role: o.role }));
+    return json(resolveAssignment(library(o), { title: args[0], role: o.role }));
   }
   if (cmd === 'studio') {
     checkFlags(o, []);

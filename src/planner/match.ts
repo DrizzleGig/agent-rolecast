@@ -1,3 +1,17 @@
+export function matchCustom(title: string, roles: { id: string; name: string; keywords: string[] }[]) {
+  const words = title.trim().toLowerCase();
+  const scores = roles
+    .map((r) => ({
+      id: r.id,
+      n: Math.max(
+        0,
+        ...[r.name, ...r.keywords].map((k) => (words.includes(k.toLowerCase()) ? k.length : 0)),
+      ),
+    }))
+    .filter((r) => r.n > 0)
+    .sort((a, b) => b.n - a.n);
+  return scores.length === 0 ? undefined : scores[0]!.n === scores[1]?.n ? null : scores[0]!.id;
+}
 // Local, deterministic suggestions. The picker can always override a suggestion.
 export function matchRole(title: string) {
   if (/审阅|审查|复核|核对证据|评审|review\b/i.test(title)) return 'reviewer';

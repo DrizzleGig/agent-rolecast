@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { library } from '../bin/library.mjs';
+import { resolveAssignment } from './studio.mjs';
 import { shape } from '../dist/planner/schema.js';
 import { parsePlan, plan, roleDraft } from '../dist/planner/index.js';
 import { identity } from './storage.mjs';
@@ -49,7 +50,7 @@ export function inbox(options) {
     if (draft && Object.hasOwn(draft, 'assignment')) {
       ensure(Object.keys(draft).length === 1, 'INPUT', '按身份分工不能与其他草稿字段混用');
       const assignment = shape(draft.assignment, ['title', 'role'], '身份草稿');
-      draft = roleDraft(assignment);
+      draft = resolveAssignment(lib, assignment);
       const role = Object.keys(draft.roles)[0].slice('draft/'.length);
       const bindings = caps.defaults(host)[role];
       if (bindings) draft = roleDraft({ ...assignment, role, bindings });

@@ -169,6 +169,7 @@ export type RoleRecord = {
   card: Persona;
   archived: boolean;
   origin: string;
+  studio?: unknown;
 };
 export function refOf(role: RoleRecord) {
   return role.id + '@' + role.revision;

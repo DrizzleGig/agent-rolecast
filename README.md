@@ -1,10 +1,14 @@
 # agent-rolecast
 
-简体中文 · [English](./README.en.md) · [Windows 下载](https://github.com/DrizzleGig/agent-rolecast/releases/download/v0.8.0/agent-rolecast-0.8.0-win.zip) · [npm](https://www.npmjs.com/package/agent-rolecast/v/0.8.0) · [视频演示](https://www.bilibili.com/video/BV11ESczXEuJ/)
+简体中文 · [English](./README.en.md) · [Windows 下载](https://github.com/DrizzleGig/agent-rolecast/releases/download/v0.9.0/agent-rolecast-0.9.0-win.zip) · [npm](https://www.npmjs.com/package/agent-rolecast/v/0.9.0) · [视频演示](https://www.bilibili.com/video/BV11ESczXEuJ/)
 
 **给 Codex 和 DSH 用的本地分工面板。** 逐项核对谁来做、用哪个模型、能读写什么、预计消耗多少。确认和启动分开操作，收到结果后可以按原运行号查回执和用量。可独立使用，无需安装 agent-beat。
 
-## v0.8.0 正式版
+## v0.9.0 正式版 · 身份工作室
+
+在源码目录运行 `npm run build` 后，用 `npm run panel` 在本机体验。打开 **身份工作室**，从模板或空白身份开始。为“品牌主笔”保存匹配词、宿主模型和思考档位、插件与 Skill、工作步骤和交稿规则。以后输入“为墨页写一句产品标语”，就能直接选中对应的项目身份，逐步确认和验收。详见[工作室使用说明与双宿主记录](./docs/P9.zh-CN.md)。
+
+## 身份与本机能力
 
 在源码目录运行 `npm run build`，再用 `npm run panel:codex` 或 `npm run panel:dsh` 打开对应宿主。输入“给写作工具写一段首页文案”，面板会推荐 **文案作者** 并锁定模型和思考档位。点 **匹配本机能力** 预览来自宿主、本机和项目的 Skill 及可用插件，按需保存为此身份的默认选择。下次直接描述任务即可带入。真实执行可能消耗额度。仅体验界面可用 `npm run panel`。
 
@@ -23,10 +27,10 @@ Skill 的正文进入受管工作单，检查插件能由模型实际调用。�
 需要 **Node.js 24 或更新版本**。在空目录运行以下命令，首次使用会从 npm 官方源下载软件包。
 
 ```sh
-npx --yes --registry=https://registry.npmjs.org agent-rolecast@0.8.0 panel --open
+npx --yes --registry=https://registry.npmjs.org agent-rolecast@0.9.0 panel --open
 ```
 
-Windows 也可下载 [v0.8.0 压缩包](https://github.com/DrizzleGig/agent-rolecast/releases/download/v0.8.0/agent-rolecast-0.8.0-win.zip)，完整解压后双击 `Rolecast.cmd`。使用期间保留终端，请勿分享本机配对链接。
+Windows 也可下载 [v0.9.0 压缩包](https://github.com/DrizzleGig/agent-rolecast/releases/download/v0.9.0/agent-rolecast-0.9.0-win.zip)，完整解压后双击 `Rolecast.cmd`。使用期间保留终端，请勿分享本机配对链接。
 
 1. 在默认模拟面板选 **Codex → 打开示例分工**。
 2. 点 **全选可确认项 → 核对所选分工 → 仅确认**。此时五项都已确认，尚未启动。
@@ -40,7 +44,7 @@ Windows 也可下载 [v0.8.0 压缩包](https://github.com/DrizzleGig/agent-role
 [Codex 接入指南](./docs/P3.zh-CN.md)介绍了如何通过 Codex App Server 启动受管工作线程。只需从对话提交分工草稿时，可用本机 stdio MCP 服务。将下面的路径换成已有项目的绝对路径，Windows 可用 `D:\MyProject`。
 
 ```sh
-npx --yes --registry=https://registry.npmjs.org agent-rolecast@0.8.0 mcp --project "/absolute/path/to/project"
+npx --yes --registry=https://registry.npmjs.org agent-rolecast@0.9.0 mcp --project "/absolute/path/to/project"
 ```
 
 - `rolecast_prepare` 把草稿放进绑定项目的收件箱，返回草稿编号和分工建议。

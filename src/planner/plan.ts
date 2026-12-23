@@ -93,6 +93,7 @@ function rowFor(p: PlanInput, t: Task, host: Snapshot, get?: Resolve) {
       : t;
   const suggestion = agent ? recommend(host, demandTask, p.preference, limits) : null;
   const errors = agent ? [...limits.errors] : method === 'script' ? limits.boundaryErrors : [];
+  if (role.studio) errors.push('请通过按身份分工展开此身份的完整工作流程');
   const warnings = agent || method === 'script' ? [...limits.warnings] : [];
   if (needs.execute && (agent || method === 'script'))
     errors.push('当前工作单不能执行回归测试，请改为只交测试草稿或安排独立实测');

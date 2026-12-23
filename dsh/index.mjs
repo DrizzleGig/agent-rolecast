@@ -1,6 +1,7 @@
 export * from '../dist/index.js';
 import { realpathSync } from 'node:fs';
 import { isAbsolute } from 'node:path';
+import { studioItems } from '../review/studio.mjs';
 import { inbox } from '../review/inbox.mjs';
 import { library } from '../bin/library.mjs';
 import { refOf, assignments } from '../dist/planner/index.js';
@@ -24,8 +25,10 @@ export function sidebar(ctx, { home } = {}) {
       const box = inbox({ home, project, dsh: true });
       if (method === 'open') {
         const binding = token();
-        const roles = library({ home, project })
+        const lib = library({ home, project });
+        const roles = lib
           .list()
+          .filter((r) => !r.studio)
           .map((r) => ({ ref: refOf(r), name: r.card.name }));
         const last = sessions.get(key);
         if (!last && sessions.size >= 128) sessions.delete(sessions.keys().next().value);
@@ -36,6 +39,13 @@ export function sidebar(ctx, { home } = {}) {
           summary,
           route: card.policy.routes?.dsh,
         }));
+        for (const r of studioItems(lib))
+          identities.push({
+            id: r.id,
+            name: r.name,
+            summary: r.steps.length + ' 步 · ' + r.summary,
+            route: r.routes.dsh,
+          });
         return {
           ok: true,
           value: { binding, project, roles, identities, submitted: last?.submitted ?? [] },

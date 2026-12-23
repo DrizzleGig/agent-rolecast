@@ -17,7 +17,7 @@ if (withBeat && !(await import('node:fs')).existsSync(join(repo, '..', 'agent-be
   process.exit(0);
 }
 const source = process.argv.includes('--installed')
-  ? join(repo, '.p80', 'package-smoke', 'node_modules', 'agent-rolecast')
+  ? join(repo, '.p90', 'package-smoke', 'node_modules', 'agent-rolecast')
   : repo;
 const { startPanel } = await import(pathToFileURL(join(source, 'review', 'server.mjs')));
 const { version } = JSON.parse(await readFile(join(source, 'package.json'), 'utf8'));

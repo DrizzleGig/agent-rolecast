@@ -3,7 +3,8 @@ import { fileURLToPath } from 'node:url';
 import { readFileSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import { parseArgs } from 'node:util';
-import { example, refOf, assignments, roleDraft } from '../dist/planner/index.js';
+import { studioList, studioItems, saveStudio, archiveStudio, resolveAssignment } from './studio.mjs';
+import { example, refOf, assignments } from '../dist/planner/index.js';
 import { integer, shape, str } from '../dist/planner/schema.js';
 import { Engine } from './engine.mjs';
 import { transition } from './transition.mjs';
@@ -17,6 +18,8 @@ import { token, digest, readJSON, ensure, fail } from './contract.mjs';
 
 const assets = new Map([
   ['/', ['index.html', 'text/html']],
+  ['/studio.mjs', ['studio.mjs', 'text/javascript']],
+  ['/studio.css', ['studio.css', 'text/css']],
   ['/panel.css', ['panel.css', 'text/css']],
   ['/capabilities.mjs', ['capabilities.mjs', 'text/javascript']],
   ['/roles.mjs', ['roles.mjs', 'text/javascript']],
@@ -40,6 +43,9 @@ const common = ['id', 'rev'];
 const fields = {
   list: [],
   assignment: ['spec'],
+  studioList: [],
+  saveStudio: ['spec'],
+  archiveStudio: ['spec'],
   extensions: ['host'],
   extensionPreview: ['spec'],
   saveExtensions: ['spec'],
@@ -130,7 +136,13 @@ function dispatch(engine, session, action, b) {
   const { id, rev, run, permit } = b;
   switch (action) {
     case 'assignment':
-      return roleDraft(b.spec);
+      return resolveAssignment(engine.roles, b.spec);
+    case 'studioList':
+      return studioList(engine);
+    case 'saveStudio':
+      return saveStudio(engine, b.spec);
+    case 'archiveStudio':
+      return archiveStudio(engine, b.spec);
     case 'extensions':
       return engine.capabilities.scan(b.host);
     case 'extensionPreview':
@@ -139,6 +151,7 @@ function dispatch(engine, session, action, b) {
       return engine.capabilities.save(b.spec);
     case 'list':
       return {
+        custom: engine.capabilities ? studioItems(engine.roles) : [],
         extensionDefaults: Object.fromEntries(
           (engine.runtime ? [engine.runtime.host] : ['codex', 'dsh']).map((host) => [
             host,
@@ -172,7 +185,10 @@ function dispatch(engine, session, action, b) {
         project: engine.who.logical,
         scope: engine.who.scope,
         demo: example(),
-        roles: engine.roles.list().map((r) => ({ ref: refOf(r), name: r.card.name })),
+        roles: engine.roles
+          .list()
+          .filter((r) => !r.studio)
+          .map((r) => ({ ref: refOf(r), name: r.card.name })),
       };
     case 'parse':
       return readJSON(b.text);

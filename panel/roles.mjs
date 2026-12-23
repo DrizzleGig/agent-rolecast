@@ -1,5 +1,5 @@
 import { capabilityPicker } from './capabilities.mjs';
-import { matchRole } from './match.js';
+import { matchRole, matchCustom } from './match.js';
 
 const icons = {
   writer: 'M4 20l4-1L20 7a2.8 2.8 0 0 0-4-4L4 15z M14 5l4 4 M13 20h7',
@@ -13,9 +13,10 @@ const icon = (id) =>
   '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.7"><path d="' +
   icons[id] +
   '"/></svg>';
-export function rolePicker({ catalog, plan, h, btn, api }) {
-  const host = catalog.host ?? plan?.host.host ?? 'codex';
-  const roles = catalog.assignments;
+export function rolePicker({ catalog, plan, h, btn, api, selection, text = '', preferredHost }) {
+  const host = catalog.host ?? preferredHost ?? plan?.host.host ?? 'codex';
+  const custom = catalog.custom ?? [];
+  const roles = [...custom, ...catalog.assignments];
   const caps = capabilityPicker({ api, h, catalog });
   const html = `<div class="role-picker">
     <div class="row spread"><label for="role-title">想交给谁做？</label>
@@ -34,7 +35,8 @@ export function rolePicker({ catalog, plan, h, btn, api }) {
       .join('')}</select></label></div>
     <textarea id="role-title" maxlength="300" rows="2" placeholder="例如，给写作工具写一段面向新作者的首页文案，80 字以内。"></textarea>
     <div class="row spread"><span id="match" role="status">描述任务后会推荐身份，也可以直接选择</span><button type="button" class="ghost" id="auto-role" hidden>恢复自动推荐</button></div>
-    <div class="roles" role="group" aria-label="选择身份">${roles.map((r) => `<button type="button" data-role="${r.id}" aria-pressed="false"><span class="role-icon">${icon(r.id)}</span><span><strong>${h(r.name)}</strong><small>${h(r.summary)}</small></span></button>`).join('')}</div>
+    <div class="row spread studio-entry"><b>${custom.length ? '项目身份与模板' : '身份模板'}</b>${btn('studio', '身份工作室', 'studio-link')}</div>
+    <div class="roles" role="group" aria-label="选择身份">${roles.map((r) => `<button type="button" data-role="${h(r.id)}" class="${r.custom ? 'project-role' : ''}" aria-pressed="false"><span class="role-icon">${icon(r.template ?? r.id)}</span><span><strong>${h(r.name)}</strong><small>${r.custom ? h(r.steps.length + ' 步 · v' + r.revision + ' · ' + r.summary.slice(0, 22)) : h(r.summary)}</small></span></button>`).join('')}</div>
     <section id="role-detail" aria-live="polite"></section>
     <section class="capabilities" hidden></section>
     <details class="role-files"><summary>文件与原文 · 留空只交文字</summary>
@@ -48,14 +50,15 @@ export function rolePicker({ catalog, plan, h, btn, api }) {
     </details>
     <div class="row spread role-submit"><small>${catalog.live ? '创建后仍需确认，启动受管模型可能消耗额度。' : '仅本机模拟，创建草稿不会调用模型。'}</small><div class="row">${plan ? btn('appendRole', '加到当前方案', '', '', true) : ''}${btn('assignRole', plan ? '另建方案' : '创建分工草稿', 'main', '', true)}</div></div>
   </div>`;
-  let chosen = null,
+  let chosen = selection ?? null,
     active,
     root;
   const get = (s) => root.querySelector(s);
   function paint() {
     const host = get('#host').value;
     const title = get('#role-title').value.trim();
-    const id = chosen || matchRole(title);
+    const match = matchCustom(title, custom);
+    const id = chosen || (match === undefined ? matchRole(title) : match);
     active = roles.find((r) => r.id === id);
     get('#auto-role').hidden = !chosen;
     get('#match').textContent = active
@@ -69,11 +72,14 @@ export function rolePicker({ catalog, plan, h, btn, api }) {
       node.disabled = !active || !title || (node.dataset.do === 'appendRole' && host !== plan?.host.host);
     const detail = get('#role-detail');
     detail.hidden = !active;
-    caps.paint(get('.capabilities'), host, active);
+    caps.paint(get('.capabilities'), host, active?.custom ? null : active);
     if (!active) return;
     const route = active.routes?.[host];
     detail.innerHTML = `<div class="row spread"><b>${h(active.name)} · ${h(active.delivery)}</b><span class="role-route">${route ? h(route.model) + ' · ' + h(route.effort) + ' · 已锁定' : '本地清单 · 无模型请求'}</span></div>
     <p>${h(active.acceptance)}</p>
+    ${active.custom ? '<div class="studio-flow">' + active.steps.map((s, i) => '<span>' + h(i + 1 + ' · ' + s.name) + '</span>').join('') + '</div><div class="row spread"><small>' + h(active.steps.length) + ' 项工作，逐步验收 · 当前宿主绑定 ' + h(active.bound[host]) + ' 项能力</small>' + btn('studio', '编辑身份', 'ghost', active.id) + '</div>' : ''}
+    ${active.custom && active.steps.length > 1 ? '<small>只有第一步读取所选原文，后续步骤按交接设置接收正文。文件草稿、插件与 Skill 用于最后一步。</small>' : ''}
+    ${active.custom && !active.bound[host] && Object.values(active.bound).some(Boolean) ? '<p class="bad">仅另一宿主绑定了能力，请先为当前宿主设置绑定。</p>' : ''}
     ${active.missing ? '<p class="bad">此宿主缺少指定组合，草稿将暂停，系统不会自动换用其他模型。</p>' : ''}
     ${route ? '' : '<div class="role-tools">核对 package.json 与已指定文件，不执行发布。</div>'}`;
   }
@@ -81,6 +87,7 @@ export function rolePicker({ catalog, plan, h, btn, api }) {
     html,
     mount(container) {
       root = container.querySelector('.role-picker');
+      get('#role-title').value = text;
       get('#role-title').addEventListener('input', paint);
       get('#host').addEventListener('change', paint);
       get('#auto-role').onclick = () => {
@@ -109,24 +116,38 @@ export function rolePicker({ catalog, plan, h, btn, api }) {
       const writes = [...requiredFiles, ...optional];
       if (new Set(writes.map((x) => x.toLowerCase())).size !== writes.length)
         throw Error('同一路径只能列一次，请选择必交或可选。');
-      if (writes.length && ['reviewer', 'release'].includes(role))
+      if (writes.length && ['reviewer', 'release'].includes(active.template ?? role))
         throw Error('审阅与核包不提供文件写入权限，请清空交付路径或选择其他身份。');
       const bindings = caps.pins();
       const draft = await api('assignment', {
         spec: { title: get('#role-title').value.trim(), role, ...(bindings.length ? { bindings } : {}) },
       });
       if (reads.length) draft.tasks[0].reads = reads;
-      if (writes.length) Object.assign(draft.tasks[0], { writes, requiredFiles });
+      if (writes.length) Object.assign(draft.tasks.at(-1), { writes, requiredFiles });
       if (!append) return { host, draft };
       if (host !== plan.host.host) throw Error('追加工作须使用当前方案的宿主。');
       const source = structuredClone(plan.source);
       const tasks = source.draft.tasks;
       const cards = (source.draft.roles ??= {});
       let n = tasks.length + 1;
-      while (tasks.some((t) => t.id === 'T' + n) || Object.hasOwn(cards, 'draft/' + role + '-' + n)) n++;
-      const key = 'draft/' + role + '-' + n;
-      cards[key] = Object.values(draft.roles)[0];
-      tasks.push({ ...draft.tasks[0], id: 'T' + n, role: key + '@1' });
+      const map = new Map();
+      for (const row of draft.tasks) {
+        const prefix = active.custom ? 'studio' : role;
+        while (tasks.some((t) => t.id === 'T' + n) || Object.hasOwn(cards, 'draft/' + prefix + '-' + n))
+          n++;
+        const key = 'draft/' + prefix + '-' + n,
+          id = 'T' + n++;
+        cards[key] = draft.roles[row.role.split('@')[0]];
+        map.set(row.id, id);
+        const task = { ...row, id, role: key + '@1' };
+        for (const field of ['dependsOn', 'receiveFrom'])
+          if (row[field]) task[field] = row[field].map((ref) => map.get(ref));
+        tasks.push(task);
+      }
+      if (host === 'dsh' && draft.hostOptions?.dsh?.proPreset) {
+        source.draft.hostOptions ??= {};
+        source.draft.hostOptions.dsh = { ...source.draft.hostOptions.dsh, proPreset: true };
+      }
       return source;
     },
   };

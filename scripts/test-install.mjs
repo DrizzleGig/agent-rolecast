@@ -9,12 +9,17 @@ import pkg from '../package.json' with { type: 'json' };
 
 const cli =
   process.env.npm_execpath ?? join(dirname(process.execPath), 'node_modules/npm/bin/npm-cli.js');
-const out = join(repo, '.p80'),
+const out = join(repo, '.p90'),
   old = join(repo, '.p6', 'agent-rolecast-0.0.1-p6.0.tgz');
 const prev = '0.0.1-p6.0';
 const released = join(repo, 'releases', '0.7.12', 'agent-rolecast-0.7.12.tgz');
 const preview = join(repo, '.p714', 'agent-rolecast-0.7.14.tgz');
 const include714 = existsSync(preview);
+const stable80 = join(repo, 'releases', '0.8.0', 'agent-rolecast-0.8.0.tgz');
+assert.equal(
+  createHash('sha256').update(readFileSync(stable80)).digest('hex'),
+  '0b3020c4cd945dc5e841dc434dbae9c35e74b283fd0c25b6e77fa7688de7dae5',
+);
 if (include714)
   assert.equal(
     createHash('sha256').update(readFileSync(preview)).digest('hex'),
@@ -57,6 +62,10 @@ for (const f of [
   'docs/P7.13.zh-CN.md',
   'docs/P7.14.zh-CN.md',
   'docs/P8.zh-CN.md',
+  'docs/P9.zh-CN.md',
+  'review/studio.mjs',
+  'panel/studio.mjs',
+  'panel/studio.css',
   'review/capabilities.mjs',
   'review/providers.mjs',
   'dsh/bundled.mjs',
@@ -232,8 +241,22 @@ for (const beat of hasBeat ? [false, true] : [false]) {
         "const id=e.create({host:'codex',draft:{goal:'format11',tasks:[{id:'A',title:'核对说明',delivery:{requirePass:true,testTotal:3}}]}});const s='a'.repeat(40),t=e.review(s,id,1,['A']);e.confirm(s,t.key,t.seal);console.log(id)",
       );
     }
+    install(stable80);
+    assert.equal(rc('--version').trim(), '0.8.0');
+    const format12 = probe(
+      "const {roleDraft}=await import('./node_modules/agent-rolecast/dist/planner/index.js');const host='dsh',catalog=await e.capabilities.scan(host),{id,hash}=catalog.items.find(x=>x.origin==='builtin'&&x.kind==='tool');const key=e.create({host,draft:roleDraft({title:'写一句文案',bindings:[{id,hash,host,required:true}]})});const s='a'.repeat(40),t=e.review(s,key,1,['T1']);e.confirm(s,t.key,t.seal,false,false,false,true);console.log(key)",
+    );
     install(artifact);
     checkBeat();
+    assert.equal(
+      probe(
+        "const r=e.view('" +
+          format12 +
+          "').rows[0]; console.log(r.contract.format,r.state,r.contract.extensions.items.length)",
+      ),
+      '12 approved 1',
+    );
+    console.log('PASS 0.8.0 format 12 extension consent survives upgrade to ' + pkg.version);
     if (format11) {
       assert.equal(
         probe(
@@ -304,7 +327,7 @@ for (const beat of hasBeat ? [false, true] : [false]) {
     assert.equal(JSON.parse(rc('ledger', 'backup', '--json', '--out', archive)).verified, true);
     assert.equal(
       JSON.parse(rc('ledger', 'verify', '--from', archive, '--json')).report.counts.validPermits,
-      1,
+      2, // Original preview and v0.8.0 approvals are both still unused.
     );
     assert.equal(JSON.parse(rc('compare', '--template')).format, 'agent-rolecast/trials-v1');
     assert.equal(JSON.parse(rc('compare', '--template-v2')).format, 'agent-rolecast/trials-v2');
@@ -389,12 +412,13 @@ for (const beat of hasBeat ? [false, true] : [false]) {
     for (const f of configs) assert.equal(readFileSync(f, 'utf8'), '# fixture kept unchanged\n');
     install(artifact);
     assert.equal(probe("console.log(e.view('" + id + "').runs.length)"), '1');
+    assert.equal(probe("console.log(e.view('" + format12 + "').rows[0].state)"), 'approved');
     checkBeat();
     npm(cwd, env, 'uninstall', 'agent-rolecast');
     checks.push({
       beat,
       upgrade: prev,
-      via: ['0.7.12', '0.7.13', ...(include714 ? ['0.7.14'] : [])],
+      via: ['0.7.12', '0.7.13', ...(include714 ? ['0.7.14'] : []), '0.8.0'],
       version: pkg.version,
       savedRoles: true,
       configPreserved: true,
