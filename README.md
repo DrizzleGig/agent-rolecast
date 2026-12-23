@@ -1,8 +1,16 @@
 # agent-rolecast
 
-简体中文 · [English](./README.en.md) · [Windows 下载](https://github.com/DrizzleGig/agent-rolecast/releases/download/v0.7.13/agent-rolecast-0.7.13-win.zip) · [npm](https://www.npmjs.com/package/agent-rolecast/v/0.7.13) · [视频演示](https://www.bilibili.com/video/BV11ESczXEuJ/)
+简体中文 · [English](./README.en.md) · [Windows 下载](https://github.com/DrizzleGig/agent-rolecast/releases/download/v0.8.0/agent-rolecast-0.8.0-win.zip) · [npm](https://www.npmjs.com/package/agent-rolecast/v/0.8.0) · [视频演示](https://www.bilibili.com/video/BV11ESczXEuJ/)
 
 **给 Codex 和 DSH 用的本地分工面板。** 逐项核对谁来做、用哪个模型、能读写什么、预计消耗多少。确认和启动分开操作，收到结果后可以按原运行号查回执和用量。可独立使用，无需安装 agent-beat。
+
+## v0.8.0 正式版
+
+在源码目录运行 `npm run build`，再用 `npm run panel:codex` 或 `npm run panel:dsh` 打开对应宿主。输入“给写作工具写一段首页文案”，面板会推荐 **文案作者** 并锁定模型和思考档位。点 **匹配本机能力** 预览来自宿主、本机和项目的 Skill 及可用插件，按需保存为此身份的默认选择。下次直接描述任务即可带入。真实执行可能消耗额度。仅体验界面可用 `npm run panel`。
+
+Skill 的正文进入受管工作单，检查插件能由模型实际调用。确认前可以逐一核对，验收时会比对必需插件检查过的正文与最终稿。支持插件附带的 Skill 和声明式本地检查接口，其他工具及外部操作不随身份开放。
+
+参见 [身份与插件、Skill 联动及双宿主验证](./docs/P8.zh-CN.md) 和 [身份、并发及交付约定](./docs/P7.14.zh-CN.md)。
 
 ## 改了一项，哪几项要重新确认？
 
@@ -15,10 +23,10 @@
 需要 **Node.js 24 或更新版本**。在空目录运行以下命令，首次使用会从 npm 官方源下载软件包。
 
 ```sh
-npx --yes --registry=https://registry.npmjs.org agent-rolecast@0.7.13 panel --open
+npx --yes --registry=https://registry.npmjs.org agent-rolecast@0.8.0 panel --open
 ```
 
-Windows 也可下载 [v0.7.13 压缩包](https://github.com/DrizzleGig/agent-rolecast/releases/download/v0.7.13/agent-rolecast-0.7.13-win.zip)，完整解压后双击 `Rolecast.cmd`。使用期间保留终端，请勿分享本机配对链接。
+Windows 也可下载 [v0.8.0 压缩包](https://github.com/DrizzleGig/agent-rolecast/releases/download/v0.8.0/agent-rolecast-0.8.0-win.zip)，完整解压后双击 `Rolecast.cmd`。使用期间保留终端，请勿分享本机配对链接。
 
 1. 在默认模拟面板选 **Codex → 打开示例分工**。
 2. 点 **全选可确认项 → 核对所选分工 → 仅确认**。此时五项都已确认，尚未启动。
@@ -32,7 +40,7 @@ Windows 也可下载 [v0.7.13 压缩包](https://github.com/DrizzleGig/agent-rol
 [Codex 接入指南](./docs/P3.zh-CN.md)介绍了如何通过 Codex App Server 启动受管工作线程。只需从对话提交分工草稿时，可用本机 stdio MCP 服务。将下面的路径换成已有项目的绝对路径，Windows 可用 `D:\MyProject`。
 
 ```sh
-npx --yes --registry=https://registry.npmjs.org agent-rolecast@0.7.13 mcp --project "/absolute/path/to/project"
+npx --yes --registry=https://registry.npmjs.org agent-rolecast@0.8.0 mcp --project "/absolute/path/to/project"
 ```
 
 - `rolecast_prepare` 把草稿放进绑定项目的收件箱，返回草稿编号和分工建议。
@@ -44,9 +52,9 @@ npx --yes --registry=https://registry.npmjs.org agent-rolecast@0.7.13 mcp --proj
 
 ## 升级前请读
 
-升级前请备份账本，关闭旧面板，先按原运行号核对未决任务。旧工作单 1 至 9 保留原约定。新建或重建的“必须回应”和“要求独立实测通过”任务采用格式 10，v0.7.12 无法接管。详见[升级和回退](./docs/P7.13.zh-CN.md#升级和回退)。
+升级前请备份账本，关闭旧面板，先按原运行号核对未决任务。旧工作单 1 至 11 保留原约定。绑定插件和 Skill 的工作单采用格式 12，回退前请先核对兼容性。
 
-## v0.7.13 正式版
+## v0.7.13
 
 [验收、写入恢复和离线首判](./docs/P7.13.zh-CN.md)说明了哪些条件已经核对、哪些仍待核实，以及写入后如何只读查回。新建的“必须回应”或“要求独立实测通过”任务使用工作单格式 10。v0.7.12 无法接管这些工作单。新原表使用 v7，可读取 v1 至 v6。源码在安装开发依赖后用 `npm run build` 构建。
 

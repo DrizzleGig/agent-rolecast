@@ -271,7 +271,12 @@ export function nextWork(rows) {
     find(['completed']) ??
     rows.find((r) => r.state === 'failed' && r.run?.feedback && !r.waiting?.length) ??
     rows.find(
-      (r) => r.state === 'approved' && !r.waiting?.length && !r.scopeIssue && !r.budgetPauses?.length,
+      (r) =>
+        r.state === 'approved' &&
+        !r.waiting?.length &&
+        !r.dispatchPause &&
+        !r.scopeIssue &&
+        !r.budgetPauses?.length,
     ) ??
     rows.find((r) => r.state !== 'accepted' && !r.waiting?.length) ??
     rows.find((r) => r.state !== 'accepted')
@@ -291,9 +296,10 @@ export function workHint(row) {
       ? '已退回。核对补交范围、失效许可和预留后再确认。'
       : '先核对失败原因及重试预算。',
     approved:
-      row.scopeIssue || row.budgetPauses?.length
+      row.dispatchPause ||
+      (row.scopeIssue || row.budgetPauses?.length
         ? '先核对范围和预算暂停项。'
-        : '前序已就绪，可手动启动。',
+        : '前序已就绪，可手动启动。'),
   }[row.state];
   return (
     row.id +

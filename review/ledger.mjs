@@ -13,7 +13,9 @@ import { compile, digest, ensure, fail, token, compareDocs } from './contract.mj
 import { connect, folder, identity, schema, transact } from './storage.mjs';
 import { MockHost } from './mock.mjs';
 
-export const inFlight = ['claimed', 'sending', 'unknown', 'running', 'stopping'];
+import { CapabilityRegistry } from './capabilities.mjs';
+import { inFlight, occupied, dispatchIssue, dispatchPreview } from './dispatch.mjs';
+export { inFlight };
 export const finished = ['completed', 'accepted'];
 const json = JSON.stringify;
 // Internal capability used only by the isolated offline course. Not a CLI or JSON option.
@@ -49,6 +51,7 @@ export class Ledger {
     profile,
     lease = 12000,
     runtime,
+    capabilityOptions,
     [practiceStore]: practice,
   } = {}) {
     if (practice) {
@@ -74,6 +77,12 @@ export class Ledger {
     this.now = now;
     this.lease = lease;
     this.roles = library({ home, project: this.who.logical });
+    this.capabilities = new CapabilityRegistry(
+      { ...capabilityOptions, home, project: this.who.actual },
+      this.roles.root,
+      runtime ? identity(project, 'rolecast-bindings-v1').scope : this.who.scope,
+      runtime?.host,
+    );
     this.dir = folder(this.roles.root, this.who.scope);
     this.db = connect(join(this.dir, 'review.sqlite'), this.who.scope, schema);
     try {
@@ -305,8 +314,10 @@ export class Ledger {
         }
       }
       const finance = financialView(this, doc, rows);
+      const active = occupied(this);
       for (const r of finance.rows) {
         const c = r.contract;
+        if (r.state === 'approved') r.dispatchPause = dispatchIssue(c, active)?.message ?? null;
         r.workSummary = workSummary(r);
         r.scopeIssue = ![...inFlight, ...finished].includes(r.state) ? scopeIssue(c) : null;
         const parent = rows.find((x) => x.id === c.deps[0]);
@@ -341,6 +352,10 @@ export class Ledger {
         tick,
         bindingStatus: bindingStatus(this, doc, rows, runs),
         rows: finance.rows,
+        launch: dispatchPreview(
+          finance.rows.filter((r) => r.state === 'approved'),
+          active,
+        ),
         budgetSummary: finance.summary,
         timing: timeView(this, id, finance.current),
         baseline: savedBaseline(this, doc),
@@ -391,7 +406,17 @@ export class Ledger {
   create(input) {
     return this.tx(() => {
       const id = randomUUID();
-      const version = compile(this.who.scope, id, 1, input, null, this.roles, this.runtime);
+      const version = compile(
+        this.who.scope,
+        id,
+        1,
+        input,
+        null,
+        this.roles,
+        this.runtime,
+        new Set(),
+        this,
+      );
       if (this.runtime) {
         // Reopening an identical live draft must not create a second set of chargeable permits.
         const match = this.findDraft(version.doc);
@@ -592,6 +617,15 @@ export class Ledger {
       ensure(typeof session === 'string' && session.length >= 32, 'AUTH', '缺少面板会话');
       const issued = this.now(),
         key = token();
+      const launch = dispatchPreview(
+        rows.map((row) => ({
+          ...row,
+          waiting: row.contract.deps.filter(
+            (dep) => this.status(doc, this.item(doc, dep)).state !== 'accepted',
+          ),
+        })),
+        occupied(this),
+      );
       const body = {
         plan: id,
         revision,
@@ -603,6 +637,7 @@ export class Ledger {
         main: doc.main,
         host: doc.host,
         rows,
+        launch,
         budgetSummary: summary,
         expires: issued + 300000,
         permitUntil: issued + 86400000,
@@ -623,7 +658,15 @@ export class Ledger {
       return { key, seal, body };
     });
   }
-  confirm(session, key, seal, ackRetry = false, ackLive = false, ackContext = false) {
+  confirm(
+    session,
+    key,
+    seal,
+    ackRetry = false,
+    ackLive = false,
+    ackContext = false,
+    ackExtensions = false,
+  ) {
     return this.tx(() => {
       const ticket = this.one('SELECT * FROM tickets WHERE key=?', digest(key));
       ensure(
@@ -639,6 +682,11 @@ export class Ledger {
           '请明确同意使用真实宿主及可能的额度消耗',
         );
       ensure(body.scope === this.who.scope && digest(body) === seal, 'AUTH', '批准内容不一致');
+      ensure(
+        !body.rows.some((r) => r.contract.extensions) || ackExtensions === true,
+        'EXTENSION_CONSENT',
+        '请单独确认本次 Skill 正文发送和插件调用范围',
+      );
       if (ticket.receipt) {
         this.editable(ticket.plan);
         return JSON.parse(ticket.receipt);
@@ -695,7 +743,15 @@ export class Ledger {
         ticket.key,
         at,
         receipt.expires,
-        json({ ...receipt, entry: 'local-panel', actor: body.actor, ackRetry, ackLive, ackContext }),
+        json({
+          ...receipt,
+          entry: 'local-panel',
+          actor: body.actor,
+          ackRetry,
+          ackLive,
+          ackContext,
+          ...(ackExtensions ? { ackExtensions: true } : {}),
+        }),
       );
       for (const p of permits) {
         this.sql(

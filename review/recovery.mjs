@@ -140,7 +140,17 @@ export function recoverDraft(engine, id, rev, ids, expected) {
     );
     const { input, upstream } = subset(doc, rows, selected);
     const { key, target } = recoveryIdentity(doc.scope, id, rev, engine.profile.binding, picks);
-    const version = compile(engine.who.scope, target, 1, input, null, engine.roles, engine.runtime);
+    const version = compile(
+      engine.who.scope,
+      target,
+      1,
+      input,
+      null,
+      engine.roles,
+      engine.runtime,
+      new Set(),
+      engine,
+    );
     for (const r of version.doc.rows)
       if (selected.has(r.id)) {
         const old = engine.item(doc, r.id);

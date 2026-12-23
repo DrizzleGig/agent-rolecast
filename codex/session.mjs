@@ -1,6 +1,6 @@
 import { resolve } from 'node:path';
 import { digest, ensure } from '../review/contract.mjs';
-import { versions } from '../dist/planner/index.js';
+import { codexCompatibility } from './versions.mjs';
 import { compare, pin } from '../dist/index.js';
 import { connect } from './rpc.mjs';
 
@@ -79,8 +79,8 @@ export async function openSession(options = {}) {
   const rpc = connect(options);
   try {
     const init = await rpc.initialize();
-    const version = init.userAgent?.match(/\/(\d+\.\d+\.\d+(?:-[\w.]+)?)(?=\s|$)/)?.[1];
-    ensure(version === versions.codex, 'VERSION', '当前 Codex 版本与已验证协议不符，需要重新验证');
+    const { version, supported, message } = codexCompatibility(init.userAgent);
+    ensure(supported, 'VERSION', message + '。已停止真实派遣，请使用本地模拟或完成兼容验证。');
     const identity = await readIdentity(rpc, options.fixture);
     const models = await listModels(rpc);
     const profile = { ...identity, version, models, protocol: 'rolecast-codex-1' };

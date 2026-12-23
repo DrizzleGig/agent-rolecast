@@ -258,9 +258,9 @@ const results = await Promise.allSettled([run(), run(), run()]);
 for (const r of results) if (r.status === 'rejected') console.error(r.reason);
 if (results.some((r) => r.status === 'rejected')) throw Error('DSH lab failed');
 function save() {
-  mkdirSync('.p713/dsh', { recursive: true });
+  mkdirSync('.p80/dsh', { recursive: true });
   writeFileSync(
-    '.p713/dsh/integration.json',
+    '.p80/dsh/integration.json',
     JSON.stringify(
       {
         version: profile.version,

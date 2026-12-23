@@ -100,6 +100,12 @@ function rowFor(p: PlanInput, t: Task, host: Snapshot, get?: Resolve) {
     warnings.push('请澄清 test 是编写测试还是要求实测。工作单只能交草稿，不能运行测试');
   if (agent && needs.evidence) warnings.push('请区分文件数与证据条数，并明确迁后新增修改是否需要保留');
   if (t.verification && !agent && method === 'script') errors.push('内置核包清单不能替代测试任务');
+  if (role.card.bindings) {
+    if (!agent) errors.push('绑定能力的身份只能由受管工作线程执行');
+    if (!role.card.bindings.some((b) => b.host === host.host))
+      errors.push('此身份尚未绑定当前宿主的能力，不能跨宿主替换');
+    warnings.push('需在本机校验已绑定的能力和版本，签发许可前须复核');
+  }
   const sample = suggestion?.route ? sampleFor(host, suggestion.route) : null;
   if (
     agent &&
@@ -138,6 +144,8 @@ function rowFor(p: PlanInput, t: Task, host: Snapshot, get?: Resolve) {
           ? '标注来源，区分证据条数和文件数，保留原件，不推断兼容性'
           : role.card.acceptance);
   const checks = [role.card.delivery, t.delivery].filter((d): d is Delivery => !!d);
+  if (new Set(checks.map((d) => d.testTotal).filter(Boolean)).size > 1)
+    errors.push('人设和任务的必测项数不一致，请核对后再提交');
   for (const spec of checks) {
     if (spec.testProof && !agent) errors.push('独立测试记录须绑定受管智能体的交付回执');
     if (spec.target && (!agent || !t.writes.includes(spec.target)))
@@ -180,16 +188,26 @@ function rowFor(p: PlanInput, t: Task, host: Snapshot, get?: Resolve) {
     )
       errors.push('任务和人设的交付规范冲突，请先核对格式、来源、命令、长度和禁用词');
   }
-  if (t.verification || t.reviewScope) {
+  if (t.requiredFiles && checks.some((rule) => rule.target && !t.requiredFiles!.includes(rule.target)))
+    errors.push('交付规范指向的文件也须列为必交文件');
+  if (
+    t.requiredFiles &&
+    (t.verification || t.reviewScope) &&
+    t.writes.some((f) => !t.requiredFiles!.includes(f))
+  )
+    errors.push('限定验证或审阅范围的文件须全部交付');
+  if (t.verification || t.reviewScope || t.requiredFiles) {
     // A newly scoped file delivery must still have an actual staged artifact.
     if (!agent && t.writes.length) errors.push('文件草稿需在受管回执中逐项核验，不能用人工摘要代交');
     if (agent)
-      for (const target of t.writes)
+      for (const target of t.requiredFiles ?? t.writes)
         if (!checks.some((d) => d.target === target)) checks.push({ format: 'text', target });
   }
   const brief = [
     describe({ ...role.card, deliverable, acceptance }),
     ...checks.map(deliveryBrief),
+    t.requiredFiles &&
+      '必须交付文件为 ' + (t.requiredFiles.join('、') || '无') + '，其余允许路径可按需提交。只暂存草稿。',
     '本次仅处理「' + scope + '」',
     t.materials.length ? '输入材料为 ' + t.materials.join('、') : '',
     t.reads.length ? '读取范围为 ' + t.reads.join('、') : '',

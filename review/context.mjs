@@ -34,6 +34,8 @@ export function requireScope(c) {
   ensure(!issue, 'PLAN_STALE', issue);
 }
 export function formatOf(c) {
+  if (c.persona?.card?.bindings?.length || c.extensions) return 12;
+  if (c.task?.requiredFiles !== undefined || c.checks?.some((d) => d.testTotal !== undefined)) return 11;
   if (c.checks?.some((d) => d.assurance === 2)) return 10;
   if (c.checks?.some((d) => d.requirePass || d.evidenceRecords?.some((r) => r.check))) return 9;
   if (c.checks?.some((d) => d.evidenceRecords)) return 8;
@@ -63,6 +65,7 @@ export function threadGuard(c) {
     c.method === 'agent' &&
     c.speed === 'standard' &&
     !!c.route &&
+    !c.extensions &&
     !c.writes.length &&
     !c.work?.tools.length &&
     c.tools.every((x) => x === 'read') &&

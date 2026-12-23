@@ -348,7 +348,7 @@ async function browserTest() {
           browser = await chromium.launch(
             process.env.BROWSER_BIN
               ? { headless: true, executablePath: process.env.BROWSER_BIN }
-              : { channel: 'chrome', headless: true },
+              : { channel: 'msedge', headless: true },
           );
           const page = await browser.newPage({ viewport: { width: 1360, height: 980 } });
           const external = [],
@@ -385,7 +385,7 @@ async function browserTest() {
               .locator('.proof')
               .evaluate((n) => n.clientHeight >= n.scrollHeight - 2 && n.clientHeight > 130),
           );
-          await page.screenshot({ path: '.p713/codex/worker.png' });
+          await page.screenshot({ path: '.p80/codex/worker.png' });
           await page.setViewportSize({ width: 390, height: 844 });
           assert.ok(await page.locator('#sheet').evaluate((n) => n.scrollWidth <= n.clientWidth + 1));
           await click('doAccept');
@@ -394,7 +394,7 @@ async function browserTest() {
           assert.equal(requests.length, 1);
           assert.deepEqual(external, []);
           assert.deepEqual(errors, []);
-          record('Chrome, inbox, consent, thread evidence, acceptance', { received: 1, external: 0 });
+          record('Browser, inbox, consent, thread evidence, acceptance', { received: 1, external: 0 });
         } finally {
           await browser?.close();
           await panel.close();
@@ -422,7 +422,7 @@ function desktopPath() {
   } catch {}
   return null;
 }
-mkdirSync('.p713/codex', { recursive: true });
+mkdirSync('.p80/codex', { recursive: true });
 const desktop = desktopPath();
 const binaries = [[exe, 'CLI'], ...(desktop ? [[desktop, 'Desktop bundled backend']] : [])];
 const tested = [];
@@ -477,5 +477,5 @@ const report = {
   mode: 'installed binaries, temporary home and loopback HTTP only',
   cases,
 };
-writeFileSync('.p713/codex/integration.json', JSON.stringify(report, null, 2) + '\n');
+writeFileSync('.p80/codex/integration.json', JSON.stringify(report, null, 2) + '\n');
 console.log('PASS', cases.length, 'Codex integration checks. No live account traffic.');

@@ -8,6 +8,7 @@ import { digest, ensure, validateFacts } from '../review/contract.mjs';
 import { connect, transact } from '../review/storage.mjs';
 import { snapshot, parsePlan } from '../dist/planner/index.js';
 import { describeWork, materials, packageReport, workOrder } from './work.mjs';
+import { extensionIssues } from './capabilities.mjs';
 
 class Receipts {
   constructor(dir, scope, host) {
@@ -57,6 +58,11 @@ export class WorkerEngine extends Engine {
       ...options,
       project,
       profile: spec.host + '-v1-' + (profile.scope ?? profile.account),
+      capabilityOptions: {
+        ...options.capabilityOptions,
+        executable: options.executable,
+        fixture: options.fixture,
+      },
       lease: options.lease ?? 45000,
       runtime,
     });
@@ -67,6 +73,7 @@ export class WorkerEngine extends Engine {
   }
   checkHost(doc, c) {
     requireScope(c);
+    if (c.extensions) this.capabilities.materialize(c);
     this.host.check(this.who.scope);
     const cap = this.runtime.snapshot(
       snapshot(this.runtime.host, parsePlan(doc.source.draft).hostOptions[this.runtime.host]),
@@ -101,6 +108,7 @@ export class WorkerEngine extends Engine {
         receipt.terminal === 'completed' &&
         digest(receipt) === r.receiptHash &&
         digest(receipt.artifacts ?? []) === digest(r.artifacts ?? []) &&
+        digest(receipt.extensions ?? null) === digest(r.extensions ?? null) &&
         validateFacts(receipt.result) === hash &&
         hash === r.resultHash,
       'INPUT_CHANGED',
@@ -167,13 +175,19 @@ export class WorkerEngine extends Engine {
       ensure(validateFacts(result) === ref.hash, 'INPUT_CHANGED', '前序验收摘要被替换');
       return { from: ref.from, text: selectedText(contract, ref.from, result.text) };
     });
-    return { r, contract, facts, files: materials(this.who.actual, contract) };
+    return {
+      r,
+      contract,
+      facts,
+      files: materials(this.who.actual, contract),
+      extensions: this.capabilities.materialize(contract),
+    };
   }
   fence(id, key, state, params) {
     return this.tx(() => {
-      const { r, contract, facts, files } = this.validateClaim(id, key);
+      const { r, contract, facts, files, extensions } = this.validateClaim(id, key);
       if (state) {
-        const expected = workOrder(contract, facts, files);
+        const expected = workOrder(contract, facts, files, extensions);
         ensure(
           params.input[0].text === expected.text &&
             contract.persona.instructionsDigest === digest(contract.brief),
@@ -286,7 +300,12 @@ export class WorkerEngine extends Engine {
   async execute(id, key) {
     let session;
     try {
-      const { contract, facts, files, r } = this.tx(() => this.validateClaim(id, key));
+      const first = this.tx(() => this.validateClaim(id, key));
+      if (first.contract.extensions) await this.capabilities.refresh(first.contract.host);
+      const { contract, facts, files, r, extensions } = first.contract.extensions
+        ? this.tx(() => this.validateClaim(id, key))
+        : first;
+      let evidence;
       let terminal,
         reply,
         state,
@@ -298,7 +317,8 @@ export class WorkerEngine extends Engine {
         terminal = 'completed';
         state = null;
       } else {
-        const order = workOrder(contract, facts, files);
+        const order = workOrder(contract, facts, files, extensions);
+        evidence = order.trace;
         const result = await this.runHost({
           order,
           contract,
@@ -320,6 +340,7 @@ export class WorkerEngine extends Engine {
         state,
         terminal,
         artifacts,
+        ...(evidence ? { extensions: evidence } : {}),
         result: { type: 'accepted-facts', text: reply },
         at: this.now(),
       };
@@ -404,8 +425,10 @@ export class WorkerEngine extends Engine {
           r.resultHash = validateFacts(receipt.result);
           r.result = receipt.result;
           r.artifacts = receipt.artifacts;
+          if (receipt.extensions) r.extensions = receipt.extensions;
           const c = this.item(this.doc(r.plan, r.revision), r.task).contract;
-          if (c.checks) r.check = inspectDelivery(c, r.result, r.artifacts);
+          if (c.checks || c.work?.targets.length) r.check = inspectDelivery(c, r.result, r.artifacts);
+          if (c.extensions) r.extensionIssues = extensionIssues(c, r);
         } catch {
           problem ??= '没有可验收的文本，或结果超过 8 KiB';
         }

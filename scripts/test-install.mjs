@@ -9,10 +9,22 @@ import pkg from '../package.json' with { type: 'json' };
 
 const cli =
   process.env.npm_execpath ?? join(dirname(process.execPath), 'node_modules/npm/bin/npm-cli.js');
-const out = join(repo, '.p713'),
+const out = join(repo, '.p80'),
   old = join(repo, '.p6', 'agent-rolecast-0.0.1-p6.0.tgz');
 const prev = '0.0.1-p6.0';
 const released = join(repo, 'releases', '0.7.12', 'agent-rolecast-0.7.12.tgz');
+const preview = join(repo, '.p714', 'agent-rolecast-0.7.14.tgz');
+const include714 = existsSync(preview);
+if (include714)
+  assert.equal(
+    createHash('sha256').update(readFileSync(preview)).digest('hex'),
+    'c12d34cdf9acd129ef6d9ab12b30c7173ffe4acbcd20bf51a032f6c9263aab1f',
+  );
+const previous = join(repo, 'releases', '0.7.13', 'agent-rolecast-0.7.13.tgz');
+assert.equal(
+  createHash('sha256').update(readFileSync(previous)).digest('hex'),
+  '345289670f6fc8dd69bc111eb55e15a7e7b24fc2858406a7209b03f1cdac9df1',
+);
 assert.equal(
   createHash('sha256').update(readFileSync(released)).digest('hex'),
   'f057b31c8263a67133dcf5feec67656ee110a3b5401082433932726330da1257',
@@ -43,6 +55,19 @@ for (const f of [
   'docs/P7.11.zh-CN.md',
   'docs/P7.12.zh-CN.md',
   'docs/P7.13.zh-CN.md',
+  'docs/P7.14.zh-CN.md',
+  'docs/P8.zh-CN.md',
+  'review/capabilities.mjs',
+  'review/providers.mjs',
+  'dsh/bundled.mjs',
+  'panel/capabilities.mjs',
+  'dist/planner/assignments.js',
+  'dist/planner/match.js',
+  'panel/roles.mjs',
+  'review/proof.mjs',
+  'review/dispatch.mjs',
+  'review/extensions.mjs',
+  'codex/versions.mjs',
   'panel/proof.mjs',
   'panel/judgment.mjs',
   'examples/strict-records.json',
@@ -194,8 +219,41 @@ for (const beat of hasBeat ? [false, true] : [false]) {
     const oldId = probe(
       "const id=e.create({host:'dsh',draft:{goal:'old',tasks:[{id:'V',title:'核验',delivery:{evidenceIds:{advisory:['V4']}}}]}});const s='a'.repeat(40),t=e.review(s,id,1,['V']);e.confirm(s,t.key,t.seal);console.log(id)",
     );
+    install(previous);
+    assert.equal(rc('--version').trim(), '0.7.13');
+    const prior = probe(
+      "const id=e.create({host:'codex',draft:{goal:'prior',tasks:[{id:'A',title:'核对说明',delivery:{requirePass:true}}]}});const s='a'.repeat(40),t=e.review(s,id,1,['A']);e.confirm(s,t.key,t.seal);console.log(id)",
+    );
+    let format11;
+    if (include714) {
+      install(preview);
+      assert.equal(rc('--version').trim(), '0.7.14');
+      format11 = probe(
+        "const id=e.create({host:'codex',draft:{goal:'format11',tasks:[{id:'A',title:'核对说明',delivery:{requirePass:true,testTotal:3}}]}});const s='a'.repeat(40),t=e.review(s,id,1,['A']);e.confirm(s,t.key,t.seal);console.log(id)",
+      );
+    }
     install(artifact);
     checkBeat();
+    if (format11) {
+      assert.equal(
+        probe(
+          "const id='" +
+            format11 +
+            "',r=e.view(id).rows[0];console.log(r.contract.format,r.state,e.start(id,1,r.permit.id).state)",
+        ),
+        '11 approved completed',
+      );
+      console.log('PASS 0.7.14 format 11 approved before upgrade, completed on ' + pkg.version);
+    }
+    assert.equal(
+      probe(
+        "const id='" +
+          prior +
+          "',r=e.view(id).rows[0];console.log(r.contract.format,r.state,e.start(id,1,r.permit.id).state)",
+      ),
+      '10 approved completed',
+    );
+    assert.equal(JSON.parse(rc('assign', '写一段文案')).tasks[0].role, 'draft/writer@1');
     assert.equal(rc('--version').trim(), pkg.version);
     assert.equal(
       probe(
@@ -336,14 +394,14 @@ for (const beat of hasBeat ? [false, true] : [false]) {
     checks.push({
       beat,
       upgrade: prev,
-      via: '0.7.12',
+      via: ['0.7.12', '0.7.13', ...(include714 ? ['0.7.14'] : [])],
       version: pkg.version,
       savedRoles: true,
       configPreserved: true,
       restoredRuns: 1,
     });
     console.log(
-      'PASS offline install, P6.0 + v0.7.12 permits, upgrade, bundle, uninstall, restore, agent-beat =',
+      'PASS offline install, P6.0 + v0.7.12 + v0.7.13 permits, upgrade, bundle, uninstall, restore, agent-beat =',
       beat,
     );
   });

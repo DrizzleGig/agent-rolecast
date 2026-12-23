@@ -120,7 +120,7 @@ export function overviewUI({ $, h, btn, kv, note, tag, opts, api, modal, budget 
     );
     $('#export-portfolio').onclick = () => download(sheet, 'rolecast-trials-portfolio.json');
   }
-  async function check(target = 'p7.4') {
+  async function check(target = 'v0.8.0') {
     const { counts: c, canRehearse, canUpgrade, issues, dir, cli } = await api('transition', { target });
     const flags = ' --target ' + target + " --ledger '" + dir.replaceAll("'", "''") + "'";
     const command = "node '" + cli.replaceAll("'", "''") + "' ledger ";
@@ -134,6 +134,8 @@ export function overviewUI({ $, h, btn, kv, note, tag, opts, api, modal, budget 
       '升级与回退 · ' + target,
       `<div class="row"><label>目标版本 <select id="version-target">${opts(
         [
+          'v0.8.0',
+          'v0.7.14',
           'v0.7.13',
           'v0.7.12',
           'v0.7.11',

@@ -77,7 +77,28 @@ export function parsePolicy(raw: unknown): Policy {
     out.readOnly = choose(p.readOnly, ['instruction', 'required'], '只读要求');
   return out;
 }
+export type Binding = { host: Host; id: string; hash: string; required: boolean };
+export function bindings(value: unknown): Binding[] {
+  const list = array(value, '身份能力', (raw) => {
+    const x = shape(raw, ['host', 'id', 'hash', 'required'], '能力绑定');
+    const id = str(x.id, '能力标识', 40),
+      hash = str(x.hash, '能力版本', 64);
+    if (!/^cap-[a-f0-9]{32}$/.test(id) || !/^[a-f0-9]{64}$/.test(hash))
+      throw Error('请从本机能力目录重新绑定');
+    if (typeof x.required !== 'boolean') throw Error('请指定该能力是否必需');
+    return { id, hash, host: choose(x.host, hosts, '能力宿主'), required: x.required };
+  });
+  if (
+    !list.length ||
+    list.length > 16 ||
+    new Set(list.map((x) => x.id)).size !== list.length ||
+    hosts.some((host) => list.filter((x) => x.host === host).length > 8)
+  )
+    throw Error('每个宿主可绑定 1 至 8 项不同能力');
+  return list;
+}
 export interface Persona {
+  bindings?: Binding[];
   delivery?: Delivery;
   name: string;
   duty: string;
@@ -92,13 +113,14 @@ export interface Persona {
 }
 export const basics = ['name', 'duty', 'deliverable', 'acceptance'] as const;
 export const details = ['audience', 'style', 'escalation', 'materials', 'exclusions'] as const;
-export const roleFields = [...basics, ...details, 'policy', 'delivery'];
+export const roleFields = [...basics, ...details, 'policy', 'delivery', 'bindings'];
 export function persona(input: unknown): Persona {
   const r = shape(input, roleFields, '人设卡');
   const result = {} as Persona;
   for (const field of basics) result[field] = str(r[field], field, field === 'name' ? 60 : 2000);
   for (const field of details) if (r[field] !== undefined) result[field] = str(r[field], field, 2000);
   if (r.delivery !== undefined) result.delivery = delivery(r.delivery);
+  if (r.bindings !== undefined) result.bindings = bindings(r.bindings);
   result.policy = r.policy === undefined ? {} : parsePolicy(r.policy);
   return result;
 }

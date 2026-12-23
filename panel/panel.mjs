@@ -7,6 +7,8 @@ import {
   compactCandidate,
   compactTicket,
 } from './quick.mjs';
+import { capabilityPicker, extensionSummary } from './capabilities.mjs';
+import { rolePicker } from './roles.mjs';
 import { passIssue } from './proof.mjs';
 import { decisionUI } from './decisions.mjs';
 import { flowUI } from './flow.mjs';
@@ -124,7 +126,12 @@ const selectable = (r) =>
     'abandoned',
   ].includes(r.state);
 const ready = (r) =>
-  !readOnly() && !r.scopeIssue && r.state === 'approved' && !r.waiting.length && !r.budgetPauses?.length;
+  !readOnly() &&
+  !r.scopeIssue &&
+  !r.dispatchPause &&
+  r.state === 'approved' &&
+  !r.waiting.length &&
+  !r.budgetPauses?.length;
 const locked = (r) => readOnly() || [...active, 'completed', 'accepted'].includes(r.state);
 const isDSH = () => catalog?.host === 'dsh';
 const hostLabel = () => (isDSH() ? 'DSH' : 'Codex');
@@ -210,7 +217,7 @@ function diff(changes) {
   return changes
     .map(
       (c) =>
-        `<section class="card panel"><div class="row"><h3>${h(c.id)}</h3>${tag({ added: '新增', removed: '移除', edited: '直接变更', dependent: '受前序影响' }[c.kind], c.kind === 'dependent' ? '' : 'caution')}</div>${c.fields.map((f) => `<div class="diff"><small>${h(f.label)}</small>${['restrictions', 'brief', 'input', 'capability', 'card', 'budget'].includes(f.key) ? `<details class="full"><summary>展开修改前后内容</summary>${raw({ 修改前: f.before, 修改后: f.after })}</details>` : `<span class="old">${h(fmt(f.before))}</span><span>→</span><span class="next">${h(fmt(f.after))}</span>`}</div>`).join('')}</section>`,
+        `<section class="card panel"><div class="row"><h3>${h(c.id)}</h3>${tag({ added: '新增', removed: '移除', edited: '直接变更', dependent: '受前序影响' }[c.kind], c.kind === 'dependent' ? '' : 'caution')}</div>${c.fields.map((f) => `<div class="diff"><small>${h(f.label)}</small>${['restrictions', 'brief', 'input', 'capability', 'card', 'budget', 'extensions'].includes(f.key) ? `<details class="full"><summary>展开修改前后内容</summary>${raw({ 修改前: f.before, 修改后: f.after })}</details>` : `<span class="old">${h(fmt(f.before))}</span><span>→</span><span class="next">${h(fmt(f.after))}</span>`}</div>`).join('')}</section>`,
     )
     .join('');
 }
@@ -358,6 +365,8 @@ function task(r) {
   if ((!exercise || exercise.allowsCompact()) && compactCandidate(plan))
     acts.push(btn('compactReview', '快速核对 · 试用', '', r.id));
   if (!locked(r)) acts.push(btn('edit', '调整', '', r.id));
+  if (!locked(r) && !exercise && c.method === 'agent')
+    acts.push(btn('capEdit', '插件与 Skill', '', r.id));
   if (
     !locked(r) &&
     !r.attempts &&
@@ -407,6 +416,8 @@ function task(r) {
       ? '前序已验收'
       : '无前序';
   if (ready(r)) why = '已就绪 · 许可至 ' + date(r.permit.expires);
+  if (s === 'approved' && !r.waiting.length && r.dispatchPause)
+    why = '许可保留 · ' + r.dispatchPause + '。空位释放后请刷新并手动启动';
   if (s === 'approved' && r.scopeIssue) why = '原许可不能启动，请先调整并重审';
   if (s === 'approved' && r.budgetPauses?.length) why = '原许可未使用，启动已暂停';
   if (s === 'claimed')
@@ -427,9 +438,19 @@ function task(r) {
  ${meter ? note(meter, 'hint') : ''}
  ${retry ? note(retry, 'caution') + `<details><summary>查看退回原稿与补交要求</summary>${delivery(run)}<p>${h(run.failureNote ?? run.reason)} · ${h(c.acceptance)}</p></details>` : ''}
  ${flow.escalation(r)}
+ ${extensionSummary(c, run?.result ? run : null, h)}
+ ${c.task.requiredFiles ? fileStatus(c, run?.result ? run : null) : ''}
  ${c.context ? tag({ keep: '保留首轮', reuse: '继承首轮上下文', excerpt: '摘录交接' }[c.context.mode], 'caution') : ''}
  ${r.contextOptions.reuse && !c.context ? tag('可申请复用', 'good') : ''}
- ${budget.estimate(r)}
+ ${
+   !exercise && !r.budgetPauses?.length && !r.estimate?.suggestion && !c.budget && r.estimate?.route
+     ? '<details class="task-forecast"><summary>预计 ' +
+       h(budget.size(r.estimate.tokens)) +
+       ' · 查看用量和估算依据</summary>' +
+       budget.estimate(r) +
+       '</details>'
+     : budget.estimate(r)
+ }
  ${c.manual ? '' : c.blocked.map((m) => note(m, 'danger')).join('')}${run?.reason ? note(run.reason) : ''}
  <div class="row actions"><div class="sub">${h(why)}</div>${btn('detail', '详情', 'ghost', r.id)}${acts.join('')}</div></div></article>`;
 }
@@ -503,8 +524,56 @@ function liveEvidence(r, row) {
     })
   );
 }
+function fileStatus(c, r) {
+  if (!c?.writes?.length) return '';
+  const rows = c.writes.map((path) => {
+    const must = c.checks?.some((rule) => rule.target === path);
+    const received = r?.artifacts?.some((a) => a.path === path && a.content.trim());
+    return (
+      '<div class="row">' +
+      tag(must ? '必交' : '可选') +
+      '<span>' +
+      h(path) +
+      '</span>' +
+      (r
+        ? tag(received ? '已收' : must ? '缺件' : '未提交', received ? 'good' : must ? 'danger' : '')
+        : '') +
+      '</div>'
+    );
+  });
+  return '<div class="stack">' + rows.join('') + '</div>';
+}
+function testHistory(r) {
+  if (!r.testHistory?.length) return '';
+  return (
+    '<details><summary>此前实测 · ' +
+    r.testHistory.length +
+    ' 轮</summary>' +
+    r.testHistory
+      .map((x, i) =>
+        kv({
+          轮次: i + 1,
+          记录时间: date(x.at),
+          结论: proofStatus[x.status],
+          范围: x.scope,
+          依据: x.basis,
+          入参: inputStatus[x.inputs],
+          已执行: x.executed,
+          失败: x.failed,
+          跳过: x.skipped,
+          绑定摘要: x.binding,
+        }),
+      )
+      .join('') +
+    '</details>'
+  );
+}
 function delivery(r) {
   return (
+    testHistory(r) +
+    (r.state === 'completed' && r.artifacts?.length
+      ? btn('exportDraft', '导出待核验副本 · JSON', '', r.id)
+      : '') +
     (r.result ? '<h3>交付摘要</h3><pre>' + h(r.result.text) + '</pre>' : '') +
     (r.artifacts ?? [])
       .map(
@@ -541,11 +610,33 @@ const proofStatus = {
   passed: '已执行，通过',
 };
 const inputStatus = { unknown: '未核实', unchanged: '入参未变', changed: '入参有变化' };
-function proofFields() {
+function proofFields(total) {
   return `<fieldset class="stack"><legend>验收人独立实测 · 手工声明</legend>
  <small>不会运行交付代码。声明绑定当前任务和稿件，须实测通过且入参未变才能验收。退回可选未执行、无法判定或失败，范围和依据可留空。</small>
  <label>执行结论<select id="proof-status">${opts([['', '请选择'], ...Object.entries(proofStatus)], '')}</select></label>
  <label>入参检查<select id="proof-inputs">${opts(Object.entries(inputStatus), 'unknown')}</select></label>
+ ${
+   total
+     ? '<p>本轮约定测试 ' +
+       total +
+       ' 项，须全部执行并通过。</p><div class="fields">' +
+       [
+         ['executed', '已执行'],
+         ['failed', '失败'],
+         ['skipped', '跳过'],
+       ]
+         .map(
+           ([key, label]) =>
+             '<label>' +
+             label +
+             '<input id="proof-' +
+             key +
+             '" type="number" min="0" max="1000000" step="1"></label>',
+         )
+         .join('') +
+       '</div>'
+     : ''
+ }
  <label>实测范围<input id="proof-scope" maxlength="256"></label><label>实测依据<textarea id="proof-basis" maxlength="512"></textarea></label></fieldset>`;
 }
 async function proofFeedback(row, pass) {
@@ -555,9 +646,17 @@ async function proofFeedback(row, pass) {
     inputs = $('#proof-inputs').value,
     scope = $('#proof-scope').value.trim(),
     basis = $('#proof-basis').value.trim();
-  if (!status && !pass && !scope && !basis && inputs === 'unknown') return {};
+  const total = row.contract.checks.find((d) => d.testTotal)?.testTotal;
+  const counts = {};
+  if (total)
+    for (const key of ['executed', 'failed', 'skipped']) {
+      const input = $('#proof-' + key);
+      if (input.value !== '') counts[key] = input.valueAsNumber;
+    }
+  if (!status && !pass && !Object.keys(counts).length && !scope && !basis && inputs === 'unknown')
+    return {};
   if (pass) {
-    const issue = passIssue({ status, inputs, scope, basis });
+    const issue = passIssue({ status, inputs, scope, basis, ...counts }, total);
     if (issue) {
       if (issue.includes('实测范围')) $('#proof-scope').focus();
       else if (issue.includes('实测依据')) $('#proof-basis').focus();
@@ -574,7 +673,7 @@ async function proofFeedback(row, pass) {
     r.resultHash,
     (r.artifacts ?? []).map((a) => [a.path, a.sha256]),
   ]);
-  return { proof: { status, inputs, scope, basis, binding } };
+  return { proof: { status, inputs, scope, basis, binding, ...counts } };
 }
 async function recordConsent(row, text, run) {
   if (!row.contract.checks?.some((d) => d.recordReview)) return {};
@@ -759,6 +858,13 @@ function runInfo(r, contract, assessRow) {
                 入参: inputStatus[r.testRecord.inputs],
                 范围: r.testRecord.scope,
                 依据: r.testRecord.basis,
+                ...(r.testRecord.executed != null
+                  ? {
+                      执行项数: r.testRecord.executed,
+                      失败: r.testRecord.failed,
+                      跳过: r.testRecord.skipped,
+                    }
+                  : {}),
                 绑定摘要: r.testRecord.binding,
               }
             : { 实测说明: r.testRecord.note, 执行结论: '仅留备注，未核实', 绑定摘要: r.testRecord.hash },
@@ -881,16 +987,22 @@ function liveTotals(t, host) {
  ${t.unknown ? note(t.unknown + ' 次仍待核对，系统不会重发。') : ''}<p class="sub">缓存和推理已包含在总量内。实际请求数与费用未知。</p></section>
  <section class="card panel stack"><h3>真实 Codex · ${h(catalog.version)}</h3>${tag(host.controlLabel, 'good')}<p class="sub">独立临时线程，沿用本机 ChatGPT 登录。只交付文本和文件草稿，不直接写入项目，不自动发布。</p><p class="sub">${h(host.limit)}</p></section>`;
 }
+let picker, editCaps;
 function render() {
   if (!plan) {
-    main.innerHTML = `<section class="empty"><div class="caption">Rolecast · ${catalog.live ? hostLabel() : 'P2'}</div><h1>先核对分工，再决定谁开始</h1><p class="sub">从五项插件开发示例开始，或导入人设工作室保存的任务草稿。记录只保存在本机，重开面板后可以继续。</p>
-  <div class="row"><label for="host">宿主</label><select id="host">${isDSH() ? '' : '<option value="codex">Codex</option>'}${catalog.live && !isDSH() ? '' : '<option value="dsh">DSH</option>'}</select>${btn('demo', '打开示例分工', 'main')}${btn('import', '导入草稿')}${catalog.live ? btn('inbox', '待审草稿') : ''}</div><hr>
-  <p class="sub">${catalog.live ? (isDSH() ? '已连接独立 DSH 配置。' : '连接当前 ChatGPT 账号。') + '审批并启动后可能消耗额度。仅发送经确认的分工、文件材料与前序摘要，文件草稿待人工整合。' : '仅模拟派遣与回执，不连接模型、不读写项目文件、不执行发布。'}请勿粘贴密钥或原始日志。</p></section>`;
+    picker = rolePicker({ catalog, plan, h, btn, api });
+    main.innerHTML = `<section class="role-home"><div class="caption">ROLECAST　/　新分工</div>
+    <h1>这次要完成什么？</h1>
+    <p class="sub">选好身份，模型和思考档位会随身份确定。开始前仍可核对任务和权限。</p>
+    ${picker.html}
+    <div class="row spread role-extra"><span>已有方案或想先体验完整流程？</span><div class="row">${btn('demo', '打开示例分工', 'ghost')}${btn('import', '导入草稿', 'ghost')}${catalog.live ? btn('inbox', '待审草稿') : ''}</div></div>
+    <small>${catalog.live ? '只发送经确认的任务和材料。' : '模拟不读取项目文件。'}请勿粘贴密钥或原始日志。</small></section>`;
+    picker.mount(main);
     return;
   }
   const t = plan.totals,
     available = plan.rows.filter(selectable),
-    next = plan.rows.filter(ready),
+    next = plan.rows.filter((r) => ready(r) && plan.launch.ids.includes(r.id)),
     waiting = plan.rows.filter((r) => active.includes(r.state));
   const host = plan.host;
   main.innerHTML = `<div class="toolbar row spread"><div class="row"><select id="plans" aria-label="切换分工">${opts(
@@ -899,7 +1011,7 @@ function render() {
       p.host.toUpperCase() + ' · ' + p.goal + ' · ' + brief(p.id).slice(0, 5),
     ]),
     plan.id,
-  )}</select>${btn('new', '新建分工')}${catalog.live ? btn('inbox', '待审草稿') : ''}</div><div class="row">${readOnly() ? '' : btn('advanced', '编辑方案与宿主', 'ghost')}${btn('refresh', '刷新记录')}</div></div>
+  )}</select>${exercise ? '' : btn('roles', '按身份分工', 'main')}${btn('new', '新建分工')}${catalog.live ? btn('inbox', '待审草稿') : ''}</div><div class="row">${readOnly() ? '' : btn('advanced', '编辑方案与宿主', 'ghost')}${btn('refresh', '刷新记录')}</div></div>
  <div class="intro"><div class="row"><h1>${h(plan.goal)}</h1>${tag('版本 ' + plan.revision, 'good')}</div>
  <p class="sub">主会话　${h(plan.main ?? '未声明')}　·　${h(host.host.toUpperCase())} / ${h(host.name)}　·　最多并发 ${plan.parallel} 项</p></div>
  ${decisions.banner(plan)}
@@ -925,7 +1037,7 @@ function render() {
    readOnly()
      ? liveTotals(t, host)
      : `<section class="card dark panel"><div class="row spread"><h2>本次确认</h2><small>${picked.size} / ${plan.rows.length} 项</small></div><p class="sub">${picked.size ? '已选 ' + h([...picked].join('、')) : '请勾选需要批准的工作项'}</p>
- ${btn('review', '核对所选分工', 'main big', '', !picked.size)}<p class="sub">可立即${catalog.live ? '启动' : '模拟'} ${plan.rows.filter((r) => picked.has(r.id) && !r.waiting.length).length} 项　·　等待前序 ${plan.rows.filter((r) => picked.has(r.id) && r.waiting.length).length} 项</p><p class="sub">每项许可仅限一次派遣。${isDSH() ? '默认每项最多放行 ' + plan.source.requestLimit + ' 次请求，其中自动重试最多 ' + plan.source.retryLimit + ' 次。单项设置优先，仍受方案总上限约束。' : '不会自动批准上游，也不会改变主会话设置。'}</p></section>
+ ${btn('review', '核对所选分工', 'main big', '', !picked.size)}<p class="sub">前序已满足 ${plan.rows.filter((r) => picked.has(r.id) && !r.waiting.length).length} 项　·　等待前序 ${plan.rows.filter((r) => picked.has(r.id) && r.waiting.length).length} 项</p><p class="sub">每项许可仅限一次派遣。${isDSH() ? '默认每项最多放行 ' + plan.source.requestLimit + ' 次请求，其中自动重试最多 ' + plan.source.retryLimit + ' 次。单项设置优先，仍受方案总上限约束。' : '不会自动批准上游，也不会改变主会话设置。'}</p></section>
  <section class="card panel"><h3>${plan.baseline ? '我的方案' : '当前方案'}与插件推荐</h3><p class="sub">${plan.baseline ? '已保存 · ' + h(plan.baseline.name) : '自选人设和组合，比较费用、等待与首次通过。'}</p>${btn('compare', '对比分工方案', 'big', '', !plan.rows.some((x) => x.method === 'agent' && !locked(x)))}</section>
  ${flow.badge(plan)}
  ${budget.summary(plan.budgetSummary)}
@@ -990,7 +1102,7 @@ function edit(r) {
  )}</select></label>
  ${
    c.method === 'agent'
-     ? `<label>指定模型<select id="model">${opts(
+     ? `<div hidden id="fixed-route" class="full"></div><label>指定模型<select id="model">${opts(
          values(
            host.models.map((m) => m.model),
            lock.model,
@@ -1046,6 +1158,27 @@ function edit(r) {
     };
     update(lock.effort);
     resetStatus();
+    const reflectRole = () => {
+      const ref = $('#person').value;
+      const card = ref === c.persona.ref ? c.persona.card : plan.source.draft.roles?.[ref.split('@')[0]];
+      const fixed = card?.policy?.routes?.[host.host];
+      const locked = !!(fixed?.model && fixed?.effort);
+      const hide = locked && !lock.model && !lock.effort;
+      $('#fixed-route').hidden = !locked;
+      $('#fixed-route').textContent = locked
+        ? card.name +
+          ' 已锁定 ' +
+          fixed.model +
+          ' · ' +
+          fixed.effort +
+          '。' +
+          (hide ? '切换身份后可预览变化。' : '请核对原任务的手动指定是否冲突。')
+        : '';
+      for (const field of ['#model', '#effort']) $(field).closest('label').hidden = hide;
+      $('.restore-box').hidden = hide;
+    };
+    $('#person').onchange = reflectRole;
+    reflectRole();
     $('#effort').onchange = resetStatus;
     $('#restore-route').onclick = () => {
       undo = { model: $('#model').value, effort: $('#effort').value };
@@ -1112,7 +1245,8 @@ function changed(r) {
     if ($('#' + k).value !== r.contract[k]) t[k] = $('#' + k).value;
   if ($('#model')) {
     if ($('#effort').value === 'choose') throw Error('原思考档位不可用，请明确选择新档位或恢复推荐。');
-    setTaskRoute(t, host, $('#model').value, $('#effort').value);
+    if (!$('#model').closest('label').hidden)
+      setTaskRoute(t, host, $('#model').value, $('#effort').value);
     if ($('#speed').value !== r.contract.speed) {
       src.speeds ??= {};
       src.speeds[r.id] = $('#speed').value;
@@ -1299,7 +1433,7 @@ function reviewCards(ordered) {
     ordered
       .map(({ row: r, flags, previous }) => {
         const c = r.contract,
-          compact = !flags.length;
+          compact = !flags.length && !c.extensions;
         const retry = r.retry
           ? note(
               '曾经发起过，历史尝试 ' +
@@ -1345,6 +1479,8 @@ function reviewCards(ordered) {
             : ''
         }
         ${(c.receiveFrom ?? c.deps).length && !c.context ? note('仅接收以上来源已验收的事实摘要，每份最多 8 KiB，无日志字段。', 'hint') : ''}
+        ${extensionSummary(c, null, h, review.body.rows.indexOf(r))}
+        ${fileStatus(c, null)}
         ${budget.estimate(r, false, compact)}${decisions.capabilities(c, compact)}
         ${details}</section>`;
       })
@@ -1382,7 +1518,7 @@ async function inspect(compact = false, only = null) {
     ordered = reviewOrder(b.rows, plan.rows, b.budgetSummary, plan.approvals),
     fast = compact && compactTicket(plan, b, ordered),
     retry = b.rows.filter((r) => r.retry),
-    canRun = b.rows.filter((r) => !plan.rows.find((v) => v.id === r.id).waiting.length).length,
+    canRun = b.launch.ids.length,
     autoStart =
       canRun &&
       !b.budgetSummary.paused.length &&
@@ -1396,13 +1532,14 @@ async function inspect(compact = false, only = null) {
         ? note('条件已变化，已切换到完整核对。')
         : '') +
       `<div class="review-head"><div class="row spread"><strong>${catalog.live ? '真实额度 · ' + hostLabel() : '本机模拟 · ' + h(b.host.host.toUpperCase())} / ${h(b.host.name)}</strong>${tag(catalog.version ?? b.host.testedVersion, catalog.live ? 'caution' : 'good')}</div>
-    <h3>${h(b.goal)}</h3><div class="review-counts"><div>已选<strong>${b.rows.length} 项</strong></div><div>前序就绪<strong>${canRun} 项</strong></div><div>等待验收<strong>${b.rows.length - canRun} 项</strong></div><div>已用 / 可用名额<strong>${b.budgetSummary.used.starts} / ${b.budgetSummary.remaining.starts ?? '未设限'}</strong></div></div></div>
+    <h3>${h(b.goal)}</h3><div class="review-counts"><div>已选<strong>${b.rows.length} 项</strong></div><div>本批可启动<strong>${canRun} 项</strong></div><div>暂不启动<strong>${b.rows.length - canRun} 项</strong></div><div>已用 / 可用名额<strong>${b.budgetSummary.used.starts} / ${b.budgetSummary.remaining.starts ?? '未设限'}</strong></div></div></div>
+    ${b.launch.deferred.length ? '<div class="dispatch-preview"><b>本次启动候选　' + h(b.launch.ids.join('、') || '无') + '</b><small>仅确认不会启动。其余许可保留，后续手动启动。</small>' + b.launch.deferred.map((x) => '<div><b>' + h(x.id) + '</b>　' + h(x.reason) + '</div>').join('') + '</div>' : ''}
     ${reviewIndex(ordered, b.budgetSummary)}
     <details><summary>项目、入口证据与授权时限</summary>` +
       kv({
         当前项目: catalog.project,
         主会话: (b.main ?? '未声明') + ' · 保持原配置，仅另计手填用量',
-        '就绪 / 等待': canRun + ' 项 / ' + (b.rows.length - canRun) + ' 项',
+        '本批可启动 / 暂缓': canRun + ' 项 / ' + (b.rows.length - canRun) + ' 项',
         目标入口: b.host.host.toUpperCase() + ' / ' + b.host.name + ' · ' + b.host.controlLabel,
         并发上限: plan.parallel,
         许可截止: date(b.permitUntil),
@@ -1438,6 +1575,9 @@ async function inspect(compact = false, only = null) {
       budget.summary(b.budgetSummary, true, true) +
       reviewCards(ordered) +
       (fast ? '</div></details>' : '') +
+      (b.rows.some((r) => r.contract.extensions)
+        ? '<label class="row note caution"><input id="ack-extensions" type="checkbox">我已核对所选 Skill 正文与插件检查范围，同意本批按上述清单使用</label>'
+        : '') +
       (b.rows.some((r) => r.contract.context)
         ? '<label class="row note caution"><input id="ack-context" type="checkbox">我已核对所选原文、保留时间和继承范围，同意按上述方式交接</label>'
         : '') +
@@ -1453,7 +1593,14 @@ async function inspect(compact = false, only = null) {
           : '') +
           btn('confirm', '仅确认', autoStart ? '' : 'main') +
           (autoStart
-            ? btn('confirmRun', (catalog.live ? '确认并启动 ' : '确认并模拟 ') + canRun + ' 项', 'main')
+            ? btn(
+                'confirmRun',
+                (catalog.live ? '确认并启动 ' : '确认并模拟 ') +
+                  canRun +
+                  ' 项' +
+                  (canRun < b.rows.length ? ' · ' + b.launch.ids.join('、') : ''),
+                'main',
+              )
             : ''),
   );
   if (fast) {
@@ -1470,36 +1617,57 @@ async function inspect(compact = false, only = null) {
     };
 }
 async function startReady(rows) {
-  let count = 0,
-    pending;
-  try {
-    for (const r of rows) {
-      pending = r.permit.id;
-      await api('start', { ...scope(), permit: pending, scenario });
+  const started = [];
+  let pending, failed;
+  for (const r of rows) {
+    pending = r;
+    try {
+      const run = await api('start', { ...scope(), permit: r.permit.id, scenario });
+      started.push(r.id + ' · ' + brief(run.id));
       pending = null;
-      count++;
       scenario = 'normal';
+    } catch (error) {
+      failed = error;
+      break;
     }
-  } catch (error) {
-    if (error.code !== 'IO_UNKNOWN') throw error;
-  } finally {
+  }
+  const prior = started.length ? '已领取 ' + started.join('、') + '。' : '';
+  try {
     await load(plan.id);
+  } catch {
+    return modal(
+      '请核对启动结果',
+      note(prior + '重新读取失败。按原许可刷新，未自动重发。'),
+      btn('refresh', '读取最新分工', 'main'),
+    );
   }
   if (pending) {
-    const found = plan?.runs.find((r) => r.permit === pending);
+    const found = plan?.runs.find((r) => r.permit === pending.permit.id);
     if (found) {
       scenario = 'normal';
       return tip(
-        '启动回包丢失，已按原许可查到运行记录。请核对 ' + found.task + ' 的状态，未重发，后续项已暂停。',
+        prior +
+          '启动回包丢失，已按原许可查到运行记录。请核对 ' +
+          found.task +
+          ' 的状态，未重发，后续项已暂停。',
       );
     }
+    if (failed?.code !== 'IO_UNKNOWN' && !started.length) throw failed;
+    const remaining = rows.slice(started.length + 1).map((r) => r.id);
     return modal(
-      '启动结果未确认',
-      note('请刷新后按原记录核对。未重发，后续项已暂停。'),
-      btn('refresh', '读取最新分工'),
+      failed?.code === 'IO_UNKNOWN' ? '启动结果未确认' : '部分任务已启动',
+      note(
+        prior +
+          pending.id +
+          ' · ' +
+          (failed?.code === 'IO_UNKNOWN' ? '尚未查到，按原许可核对。' : failed.message) +
+          (remaining.length ? ' 未尝试 ' + remaining.join('、') + '。' : '') +
+          ' 未重发，后续项已暂停。',
+      ),
+      btn('refresh', '读取最新分工', 'main'),
     );
   }
-  tip('已处理 ' + count + ' 项启动请求，请查看状态与回执。');
+  tip('已处理 ' + started.length + ' 项启动请求，请查看状态与回执。');
 }
 let pendingWrite;
 function afterSave(back, proposal) {
@@ -1732,6 +1900,24 @@ async function act(action, id) {
       target.policy.routes[next.host] = { ...target.policy.routes[next.host], model, effort };
       return preview(next);
     }
+    case 'exportDraft': {
+      const run = plan.runs.find((x) => x.id === id && x.state === 'completed');
+      if (!run?.artifacts?.length) throw Error('没有待核验文件，请刷新后重试');
+      const body = {
+        status: '待核验',
+        run: run.id,
+        resultHash: run.resultHash,
+        files: run.artifacts.map(({ path, content, sha256 }) => ({ path, content, sha256 })),
+      };
+      const link = document.createElement('a');
+      link.download = '待核验-' + brief(run.id) + '.json';
+      link.href = URL.createObjectURL(
+        new Blob([JSON.stringify(body, null, 2)], { type: 'application/json' }),
+      );
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 2000);
+      return;
+    }
     case 'download': {
       const [run, index] = id.split('|');
       const a = plan.runs.find((x) => x.id === run && x.state === 'accepted').artifacts[Number(index)];
@@ -1778,6 +1964,81 @@ async function act(action, id) {
     case 'switch':
       tab = 'tasks';
       return load(id);
+    case 'roles':
+      picker = rolePicker({ catalog, plan, h, btn, api });
+      modal('按身份分工', picker.html);
+      picker.mount(sheet);
+      $('#role-title').focus();
+      return;
+    case 'capPreview': {
+      const [index, hash] = id.split('/');
+      const ref = review.body.rows[Number(index)]?.contract.extensions?.items.find(
+        (x) => x.hash === hash,
+      );
+      if (!ref || ref.skipped) throw Error('找不到核对项。');
+      const target = sheet
+        .querySelector('button[data-do="capPreview"][data-id="' + id + '"]')
+        .closest('.cap-evidence');
+      const pre = target.querySelector('pre');
+      if (pre) {
+        pre.hidden = !pre.hidden;
+        return;
+      }
+      const { host, id: uid } = ref;
+      const details = await api('extensionPreview', { spec: { host, id: uid, hash } });
+      const body = document.createElement('pre');
+      body.textContent = details.body ?? JSON.stringify(details.rules, null, 2);
+      target.append(body);
+      return;
+    }
+    case 'capEdit': {
+      const card = r.contract.persona.card;
+      const host = plan.host.host;
+      const role = catalog.assignments.find((x) => x.name === card.name && x.id !== 'release') ?? {
+        id: '',
+        name: card.name,
+        related: [],
+      };
+      editCaps = capabilityPicker({
+        catalog,
+        api,
+        h,
+        initial: (card.bindings ?? []).filter((p) => p.host === host),
+      });
+      modal(
+        '为' + card.name + '绑定插件与 Skill',
+        note('只修改 ' + id + ' 这项分工，保存前会列出受影响的许可。', 'hint') +
+          '<section class="capabilities"></section>',
+        btn('applyCaps', '预览变更', 'main', id),
+      );
+      editCaps.paint(sheet.querySelector('.capabilities'), host, role);
+      return editCaps.scan();
+    }
+    case 'applyCaps': {
+      const src = structuredClone(plan.source);
+      const t = src.draft.tasks.find((x) => x.id === id);
+      const card = structuredClone(r.contract.persona.card);
+      const pins = editCaps.pins();
+      if (!pins.length && !card.bindings?.length) throw Error('尚未选择能力。');
+      // The new snapshot is used by this task only. Other tasks may share the old card.
+      if (pins.length)
+        card.bindings = [...(card.bindings ?? []).filter((x) => x.host !== src.host), ...pins];
+      else delete card.bindings;
+      const roles = (src.draft.roles ??= {});
+      let n = plan.revision + 1;
+      while (Object.hasOwn(roles, 'draft/linked-' + n)) n++;
+      const name = 'draft/linked-' + n;
+      roles[name] = card;
+      t.role = name + '@1';
+      return preview(src);
+    }
+    case 'appendRole':
+      return preview(await picker.create(true));
+    case 'assignRole': {
+      const input = await picker.create(false);
+      tab = 'tasks';
+      return load(await api('create', { input }));
+    }
     case 'import':
     case 'new':
       return configure(false);
@@ -1897,6 +2158,7 @@ async function act(action, id) {
       for (const [key, code, message] of [
         ['ack', 'RETRY_CONSENT', '新尝试可能重复执行或再次计费，需另行确认。'],
         ['ack-live', 'CONSENT', '请同意使用真实宿主及额度。'],
+        ['ack-extensions', 'EXTENSION_CONSENT', '请确认 Skill 正文发送和插件调用范围。'],
         ['ack-context', 'CONTEXT_CONSENT', '请核对并同意交接范围。'],
       ]) {
         const field = $('#' + key);
@@ -1917,6 +2179,7 @@ async function act(action, id) {
           key: review.key,
           seal: review.seal,
           ackRetry: !!$('#ack')?.checked,
+          ...($('#ack-extensions') ? { ackExtensions: $('#ack-extensions').checked } : {}),
           ...($('#ack-context') ? { ackContext: $('#ack-context').checked } : {}),
           ...(catalog.live ? { ackLive: !!$('#ack-live')?.checked } : {}),
         });
@@ -1941,15 +2204,16 @@ async function act(action, id) {
       }
       tab = 'tasks';
       // Even if another tab replaced the plan, dispatch only permit IDs in the receipt just approved.
-      const selected = receipt.permits
-        .filter((p) => !plan.rows.find((x) => x.id === p.task).waiting.length)
-        .map((p) => ({ permit: p }));
+      const selected = review.body.launch.ids.map((task) => ({
+        id: task,
+        permit: receipt.permits.find((p) => p.task === task),
+      }));
       if (action === 'confirmRun') return startReady(selected);
       await load(plan.id);
       return tip('已确认 ' + receipt.permits.length + ' 项，尚未启动。');
     }
     case 'batch':
-      return startReady(plan.rows.filter(ready));
+      return startReady(plan.rows.filter((r) => ready(r) && plan.launch.ids.includes(r.id)));
     case 'start':
       return startReady([r]);
     case 'runInfo':
@@ -1977,10 +2241,19 @@ async function act(action, id) {
         ...(await recordConsent(r, $('#manual-text').value)),
       });
       break;
+    case 'recordTest': {
+      const { proof } = await proofFeedback(r, false);
+      if (!proof) throw Error('请填写本轮执行结论和依据。');
+      await api('recordTest', { ...scope(), run: r.run.id, resultHash: r.run.resultHash, spec: proof });
+      await load(plan.id);
+      return tip('已保存本轮记录，仍待验收。可在同一份原稿上复测，不会重新派遣。');
+    }
     case 'accept':
       return modal(
         '验收 ' + id + (catalog.live ? ' 的交付' : ' 的模拟结果'),
-        runInfo(r.run, r.contract, r) +
+        extensionSummary(r.contract, r.run, h) +
+          fileStatus(r.contract, r.run) +
+          runInfo(r.run, r.contract, r) +
           (r.contract.checks ?? [])
             .map((d, i) => {
               if (d.format === 'powershell')
@@ -1996,7 +2269,8 @@ async function act(action, id) {
           kv({ 摘要指纹: r.run.resultHash }) +
           note('通过后仅按已核准的交接范围提供内容。' + returnPreview(plan.rows, id), 'hint') +
           (r.contract.checks?.some((x) => x.requirePass)
-            ? proofFields()
+            ? proofFields(r.contract.checks.find((d) => d.testTotal)?.testTotal) +
+              (exercise ? '' : btn('recordTest', '记录本轮未通过，保留原稿待复测', '', id))
             : r.contract.checks?.some((x) => x.testProof)
               ? '<label>独立实测记录 · 必填，注明入参不变性、验证范围与结论<textarea id="test-record" maxlength="512"></textarea></label>'
               : '') +
@@ -2006,7 +2280,15 @@ async function act(action, id) {
           btn('cancelMaterials', '取消补证', 'ghost', id) +
           '</span>' +
           btn('returnWork', '退回并暂停', 'warn', id) +
-          btn('doAccept', '验收这份结果', 'main', id, r.run.check?.ok === false),
+          btn(
+            'doAccept',
+            '验收这份结果',
+            'main',
+            id,
+            r.run.check?.ok === false ||
+              !!r.run.extensionIssues?.length ||
+              (!catalog.live && !!r.contract.extensions),
+          ),
       );
     case 'retryVectors': {
       const button = $('[data-do="retryVectors"][data-id="' + id + '"]'),
@@ -2219,12 +2501,15 @@ setInterval(() => {
     catalog?.live &&
     plan &&
     tab === 'tasks' &&
-    plan.rows.some((r) => ['claimed', 'sending', 'running', 'stopping'].includes(r.state))
+    plan.rows.some(
+      (r) => r.dispatchPause || ['claimed', 'sending', 'running', 'stopping'].includes(r.state),
+    )
   ) {
     guarded(async () => {
       const latest = await api('view', { id: plan.id });
       if (
         (latest.tick !== plan.tick ||
+          JSON.stringify(latest.launch) !== JSON.stringify(plan.launch) ||
           latest.rows.some((r) => r.state === 'claimed' && r.run.leaseUntil <= latest.time)) &&
         !sheet.open
       ) {

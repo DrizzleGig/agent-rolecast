@@ -1,6 +1,7 @@
 import { canonical, ensure, fail } from './json.mjs';
 export { canonical, ensure, fail, readJSON } from './json.mjs';
 import { bindContext, formatOf, sources } from './context.mjs';
+import { withTargets } from './delivery.mjs';
 import { validateBudget, taskBudget } from './pricing.mjs';
 import { createHash, randomBytes } from 'node:crypto';
 import { parsePlan, plan, refOf, parseRef } from '../dist/planner/index.js';
@@ -16,6 +17,7 @@ const diffFields = {
   ref: '人设版本',
   card: '人设内容',
   work: '文件材料和交付权限',
+  extensions: '授权的 Skill 和插件',
   brief: '指令',
   deliverable: '交付物',
   acceptance: '验收条件',
@@ -249,6 +251,22 @@ export function compile(
       handoff: HANDOFF,
       blocked,
     };
+    if (task.role.card.bindings?.length) {
+      ensure(engine?.capabilities, 'EXTENSION', '请从项目面板核对扩展');
+      const keep =
+        prev?.contract.extensions &&
+        prev.contract.persona.ref === task.ref &&
+        canonical(prev.contract.persona.card.bindings) === canonical(task.role.card.bindings) &&
+        prev.contract.host === host &&
+        !prev.contract.blocked.length;
+      binding.extensions = keep
+        ? prev.contract.extensions
+        : engine.capabilities.describe(task.role.card, host, blocked);
+      const tools = binding.extensions.items.filter((x) => x.kind === 'tool');
+      if (tools.length && binding.work) binding.work.tools.push('rolecast_check');
+      if (dsh && tools.some((t) => t.required) && requestLimit < 2)
+        blocked.push('必需插件至少要有一次工具调用和一次续步，请提高请求上限。');
+    }
     // Preserve safe legacy stamps, including accepted manual results. Older workers reject format 5.
     const legacy = prev && prev.contract.format < 5;
     if (
@@ -276,6 +294,17 @@ export function compile(
     }
     if (!legacyDelivery && binding.checks?.some(guarded)) {
       binding.checks = binding.checks.map((d) => (guarded(d) ? { ...d, assurance: 2 } : d));
+    }
+    // New managed file work must deliver each target. Older clients already know
+    // how to enforce text/target rules. Do not rewrite an accepted or in-flight receipt.
+    if (runtime && agent && binding.work.targets.length && !raw.requiredFiles) {
+      const targets = binding.work.targets.filter(
+        (target) =>
+          !prev?.contract.work?.targets.includes(target) ||
+          prev.contract.task.requiredFiles !== undefined ||
+          prev.contract.checks?.some((d) => d.target === target),
+      );
+      if (targets.length) binding.checks = withTargets(binding.checks, targets);
     }
     binding.format = formatOf(binding);
     if (binding.format >= 6) binding.receiveFrom = task.receiveFrom;

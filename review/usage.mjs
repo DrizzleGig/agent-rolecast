@@ -9,7 +9,7 @@ function band(bytes) {
   return bytes ? Math.max(9, Math.ceil(Math.log2(bytes))) : 0;
 }
 function workSize(c, transferred) {
-  const files = (c.work?.files ?? []).reduce((n, f) => n + f.size, 0);
+  const files = (c.work?.files ?? []).reduce((n, f) => n + f.size, 0) + (c.extensions?.bytes ?? 0);
   const size = Math.max(c.task.contextTokens ?? 0, Math.ceil(files / 3));
   const count = sources(c).length;
   if (count && !Number.isFinite(transferred)) return null;
@@ -245,7 +245,7 @@ function historyFor(records, route, rate) {
 export function materialSize(row) {
   const c = row.contract,
     reuse = c.context?.reuse;
-  const files = (c.work?.files ?? []).reduce((n, f) => n + f.size, 0);
+  const files = (c.work?.files ?? []).reduce((n, f) => n + f.size, 0) + (c.extensions?.bytes ?? 0);
   const bytes = reuse
     ? Buffer.byteLength([c.brief, c.scopeText].join('\n'))
     : Buffer.byteLength([c.goal, c.brief, c.scopeText, c.work?.instructions].join('\n')) + files;

@@ -27,6 +27,9 @@ window.__ModuleLoader__.load({
         [notice, say] = useState(''),
         [busy, wait] = useState(false);
       const [page, choose] = useState('分工'),
+        [byRole, setByRole] = useState(true),
+        [identity, setIdentity] = useState(''),
+        [title, setTitle] = useState(''),
         [preference, prefer] = useState('balanced'),
         [goal, rename] = useState(''),
         [tasks, change] = useState([{ title: '', kind: 'document' }]),
@@ -81,17 +84,22 @@ window.__ModuleLoader__.load({
         call(
           'prepare',
           {
-            text: JSON.stringify({
-              goal,
-              preference,
-              tasks: tasks.map((t, i) => ({ ...t, id: 'T' + (i + 1) })),
-            }),
+            text: JSON.stringify(
+              byRole
+                ? { assignment: { title, ...(identity ? { role: identity } : {}) } }
+                : {
+                    goal,
+                    preference,
+                    tasks: tasks.map((t, i) => ({ ...t, id: 'T' + (i + 1) })),
+                  },
+            ),
           },
           (value) => {
             show(value);
             setState({ ...state, submitted: value.submitted });
           },
         );
+      const selected = state?.identities?.find((r) => r.id === identity);
       return h(
         'div',
         { className: 'rc-pane' },
@@ -109,58 +117,116 @@ window.__ModuleLoader__.load({
         state &&
           page === '分工' &&
           h(
-            'div',
+            'nav',
             null,
-            field('工作目标', goal, (v) => {
-              rename(v);
-              show(null);
-            }),
-            select(
-              '推荐倾向',
-              Object.entries({
-                balanced: '平衡',
-                speed: '优先速度',
-                economy: '优先节费',
-                quality: '优先质量',
-              }),
-              preference,
-              (v) => {
-                prefer(v);
-                show(null);
-              },
-            ),
-            ...tasks.map((t, i) =>
-              h(
-                'section',
-                { key: i },
-                h('h3', null, '任务 ' + (i + 1)),
-                field('要做什么', t.title, (v) => edit(i, 'title', v)),
-                select('工作类型', Object.entries(kinds), t.kind, (v) => edit(i, 'kind', v)),
-                select(
-                  '人设',
-                  [['', '按任务推荐'], ...state.roles.map((r) => [r.ref, r.name + ' · ' + r.ref])],
-                  t.role ?? '',
-                  (v) => edit(i, 'role', v),
-                ),
-                tasks.length > 1 &&
-                  button('移除任务', () => {
-                    change(tasks.filter((_, j) => i !== j));
-                    show(null);
-                  }),
+            ...['按身份分工', '自定义多项'].map((name, i) =>
+              button(
+                name,
+                () => {
+                  setByRole(!i);
+                  show(null);
+                  say('');
+                },
+                { key: name, 'aria-pressed': byRole === !i },
               ),
             ),
-            button('添加任务', () => {
-              change([...tasks, { title: '', kind: 'general' }]);
-              show(null);
-            }),
-            h(
-              'p',
-              { className: 'hint' },
-              '只提交草稿。在当前项目目录启动本机确认面板，点“待审草稿”核对模型、请求上限和费用风险。',
-            ),
+          ),
+        state &&
+          page === '分工' &&
+          h(
+            'div',
+            null,
+            byRole
+              ? h(
+                  'section',
+                  null,
+                  field('描述任务', title, (v) => {
+                    setTitle(v);
+                    show(null);
+                  }),
+                  select(
+                    '负责身份',
+                    [['', '按任务推荐'], ...state.identities.map((r) => [r.id, r.name])],
+                    identity,
+                    (v) => {
+                      setIdentity(v);
+                      show(null);
+                    },
+                  ),
+                  h(
+                    'p',
+                    null,
+                    selected ? selected.summary : '写文案、整理文档、审阅证据等，提交时自动匹配。',
+                  ),
+                  selected &&
+                    h(
+                      'small',
+                      null,
+                      selected.route
+                        ? selected.route.model + ' · ' + selected.route.effort + ' · 已锁定'
+                        : '本地清单 · 无模型请求',
+                    ),
+                  h(
+                    'p',
+                    { className: 'hint' },
+                    '只提交草稿。会带入本项目为此身份保存的 DSH 插件和 Skill。须在面板另行核对并确认。',
+                  ),
+                )
+              : h(
+                  'div',
+                  null,
+                  field('工作目标', goal, (v) => {
+                    rename(v);
+                    show(null);
+                  }),
+                  select(
+                    '推荐倾向',
+                    Object.entries({
+                      balanced: '平衡',
+                      speed: '优先速度',
+                      economy: '优先节费',
+                      quality: '优先质量',
+                    }),
+                    preference,
+                    (v) => {
+                      prefer(v);
+                      show(null);
+                    },
+                  ),
+                  ...tasks.map((t, i) =>
+                    h(
+                      'section',
+                      { key: i },
+                      h('h3', null, '任务 ' + (i + 1)),
+                      field('要做什么', t.title, (v) => edit(i, 'title', v)),
+                      select('工作类型', Object.entries(kinds), t.kind, (v) => edit(i, 'kind', v)),
+                      select(
+                        '人设',
+                        [['', '按任务推荐'], ...state.roles.map((r) => [r.ref, r.name + ' · ' + r.ref])],
+                        t.role ?? '',
+                        (v) => edit(i, 'role', v),
+                      ),
+                      tasks.length > 1 &&
+                        button('移除任务', () => {
+                          change(tasks.filter((_, j) => i !== j));
+                          show(null);
+                        }),
+                    ),
+                  ),
+                  button('添加任务', () => {
+                    change([...tasks, { title: '', kind: 'general' }]);
+                    show(null);
+                  }),
+                  h(
+                    'p',
+                    { className: 'hint' },
+                    '只提交草稿。在当前项目目录启动本机确认面板，点“待审草稿”核对模型、请求上限和费用风险。',
+                  ),
+                ),
             button('提交到待审草稿', submit, {
               className: 'primary',
-              disabled: busy || !goal.trim() || tasks.some((t) => !t.title.trim()),
+              disabled:
+                busy || (byRole ? !title.trim() : !goal.trim() || tasks.some((t) => !t.title.trim())),
             }),
             preview &&
               h(
@@ -172,7 +238,16 @@ window.__ModuleLoader__.load({
                   h(
                     'p',
                     { key: r.id },
-                    [r.id, r.role, r.model, r.effort, ...r.blocked].filter(Boolean).join(' · '),
+                    [
+                      r.id,
+                      r.role,
+                      r.model,
+                      r.effort,
+                      r.boundCount ? '已绑定 ' + r.boundCount + ' 项能力，待核对' : '',
+                      ...r.blocked,
+                    ]
+                      .filter(Boolean)
+                      .join(' · '),
                   ),
                 ),
               ),
@@ -210,6 +285,14 @@ window.__ModuleLoader__.load({
                         r.expected?.model,
                         r.expected?.effort,
                         '放行 ' + r.allowed + ' 次',
+                        r.extensions
+                          ? 'Skill 发送 ' +
+                            r.extensions.skillsSent +
+                            ' 项 · 插件调用 ' +
+                            r.extensions.pluginCalls +
+                            ' 次'
+                          : '',
+                        r.extensions?.issues ? '待核对 ' + r.extensions.issues + ' 项' : '',
                         r.blocked ? '有偏差' : '',
                       ]
                         .filter(Boolean)

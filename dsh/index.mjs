@@ -3,7 +3,7 @@ import { realpathSync } from 'node:fs';
 import { isAbsolute } from 'node:path';
 import { inbox } from '../review/inbox.mjs';
 import { library } from '../bin/library.mjs';
-import { refOf } from '../dist/planner/index.js';
+import { refOf, assignments } from '../dist/planner/index.js';
 import { digest, ensure, token, readJSON } from '../review/contract.mjs';
 
 export const inject = ['agents'];
@@ -30,7 +30,16 @@ export function sidebar(ctx, { home } = {}) {
         const last = sessions.get(key);
         if (!last && sessions.size >= 128) sessions.delete(sessions.keys().next().value);
         sessions.set(key, { binding, submitted: last?.submitted ?? [] });
-        return { ok: true, value: { binding, project, roles, submitted: last?.submitted ?? [] } };
+        const identities = assignments.map(({ id, summary, card }) => ({
+          id,
+          name: card.name,
+          summary,
+          route: card.policy.routes?.dsh,
+        }));
+        return {
+          ok: true,
+          value: { binding, project, roles, identities, submitted: last?.submitted ?? [] },
+        };
       }
       const bound = sessions.get(key);
       ensure(bound && bound.binding === payload.binding, 'AUTH', '会话或项目已经变化');

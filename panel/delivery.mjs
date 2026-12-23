@@ -74,6 +74,7 @@ export function ruleEditor(d, h, cls = 'full', suggested = []) {
  <p class="${cls}">工程检查需选择代码与测试向量格式。共用 before、after、replay。计数可加 zero、negative。版本可加 older、gap、crossId、position。</p>
  <label class="${cls}"><span><input type="checkbox" name="dc-testProof" ${d?.testProof ? 'checked' : ''}> 留存独立实测说明（只检查是否填写，仅受管任务）</span></label>
  <label class="${cls}"><span><input type="checkbox" name="dc-requirePass" ${d?.requirePass ? 'checked' : ''}> 要求独立实测通过，并确认入参未变（含实测说明，仅受管任务）</span></label>
+ <label class="${cls}">本轮必须全部通过的项数 · 选填，填写后要求独立实测<input type="number" name="dc-testTotal" min="1" max="1000000" step="1" value="${h(d?.testTotal ?? '')}"></label>
  <section class="${cls} code-rules">
  <strong>编号检查 · 只核对编号是否出现</strong>
  <p>用空格或顿号分隔，保留前导零和大小写，范围请逐个列出。分栏检查依据段，审阅需按三段标题分行并只检查已验证段，三行公告检查依据行，其他检查全文。编号不证明内容正确。</p>
@@ -130,7 +131,7 @@ export function readRule(root) {
       .map((id) => ({ id, mode })),
   );
   applyConditions(records, val('conditions'));
-  const requirePass = root.querySelector('[name=dc-requirePass]').checked;
+  const requirePass = root.querySelector('[name=dc-requirePass]').checked || !!val('testTotal');
   const review = root.querySelector('[name=dc-recordReview]').checked;
   const format =
     val('format') ||
@@ -147,6 +148,7 @@ export function readRule(root) {
   if (records.length) d.evidenceRecords = records;
   if (review) d.recordReview = true;
   if (requirePass) d.requirePass = true;
+  if (val('testTotal')) d.testTotal = Number(val('testTotal'));
   if (must || suggest) {
     const ids = (text) => text.split(/[\s,，、]+/).filter(Boolean);
     d.evidenceIds = {

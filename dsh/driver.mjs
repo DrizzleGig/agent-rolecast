@@ -29,6 +29,10 @@ function driverChannel(ctx) {
       pending.set(id, { resolve, reject });
       send({ id, event });
     });
+    if (event.kind === 'tool' && event.name === 'rolecast_check') {
+      requireMatch(typeof ok?.text === 'string');
+      return ok.text;
+    }
     requireMatch(ok === true);
   };
   function cancel() {
@@ -179,8 +183,35 @@ async function main(ctx, channel) {
     denied = true;
     await event('bypass');
   });
-  const tools = job.targets?.length ? ['stage_file'] : [];
-  if (tools.length) {
+  const tools = [];
+  if (job.check) {
+    const { defineTool } = requireDSH('@deepseek-ai/dsh-tools');
+    tools.push('rolecast_check');
+    ctx.get('tools').register(
+      defineTool({
+        name: 'rolecast_check',
+        host: 'independent',
+        description: job.check.description,
+        parameters: {
+          plugin: { type: 'string', required: true, enum: job.check.inputSchema.properties.plugin.enum },
+          text: { type: 'string', required: true },
+        },
+        output: { schema: { type: 'string' }, render: (_args, value) => [{ type: 'text', text: value }] },
+        isConcurrencySafe: () => false,
+        async execute(args, exec) {
+          requireMatch(exec.agent?.session.id === childId && !denied);
+          try {
+            return await event('tool', { name: 'rolecast_check', args, callId: exec.callId });
+          } catch (e) {
+            denied = true;
+            throw e;
+          }
+        },
+      }),
+    );
+  }
+  if (job.targets?.length) {
+    tools.push('stage_file');
     const { defineTool } = requireDSH('@deepseek-ai/dsh-tools');
     ctx.get('tools').register(
       defineTool({

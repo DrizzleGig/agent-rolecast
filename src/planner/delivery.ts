@@ -50,6 +50,7 @@ export type Delivery = {
   coverage?: (keyof typeof features)[];
   testProof?: boolean;
   requirePass?: true;
+  testTotal?: number;
   assurance?: 2;
 };
 export function delivery(v: unknown): Delivery {
@@ -77,6 +78,7 @@ export function delivery(v: unknown): Delivery {
       'coverage',
       'testProof',
       'requirePass',
+      'testTotal',
       'assurance',
     ],
     '交付规范',
@@ -98,6 +100,10 @@ export function delivery(v: unknown): Delivery {
     d.testProof = true;
   }
   if (c.target !== undefined) d.target = pathKey(c.target);
+  if (c.testTotal !== undefined) {
+    if (!d.requirePass) throw Error('指定实测项数时必须要求独立实测通过');
+    d.testTotal = integer(c.testTotal, '本轮必测项数', 1, 1000000);
+  }
   for (const k of ['minChars', 'maxChars', 'maxBytes', 'minCases'] as const)
     if (c[k] !== undefined) d[k] = integer(c[k], k, 1, k === 'minCases' ? 200 : 524288);
   if ((d.minChars ?? 0) > (d.maxChars ?? Infinity)) throw Error('交付最短长度超过上限');
@@ -194,6 +200,7 @@ export function deliveryBrief(d: Delivery) {
         (d.suite === 'counter' ? 'state' : 'records') +
         '。输入不可修改。纯函数结果不证明存储安全或迁移兼容',
     d.coverage && '必须覆盖 ' + d.coverage.map((x) => features[x]).join('、'),
+    d.testTotal && '验收人独立实测共 ' + d.testTotal + ' 项，本轮全部通过，不允许失败或跳过',
     d.requirePass
       ? '验收人须独立实测通过并确认入参不变，交付方不得代签'
       : d.testProof && '由验收人另附独立测试记录，无需声称已执行',

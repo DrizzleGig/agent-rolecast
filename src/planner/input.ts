@@ -76,6 +76,7 @@ export function task(raw: unknown) {
       'receiveFrom',
       'reads',
       'writes',
+      'requiredFiles',
       'tools',
       'contextTokens',
       'missing',
@@ -146,6 +147,15 @@ export function task(raw: unknown) {
       : choose(r.handoff, ['normal', 'tiny', 'ongoing', 'large'], '交接成本');
   const reads = r.reads === undefined ? [] : array(r.reads, '读取路径', pathKey);
   const writes = r.writes === undefined ? [] : array(r.writes, '写入路径', pathKey);
+  const requiredFiles =
+    r.requiredFiles === undefined ? undefined : array(r.requiredFiles, '必交文件', pathKey);
+  if (
+    requiredFiles &&
+    (!writes.length ||
+      requiredFiles.some((path) => !writes.includes(path)) ||
+      new Set(requiredFiles).size !== requiredFiles.length)
+  )
+    throw Error('必交文件应从允许提交的路径中选择，不能重复');
   const required = new Set(toolList(r.tools === undefined ? ['read'] : r.tools));
   if (reads.length) required.add('read');
   if (writes.length && !required.has('patch')) required.add('write');
@@ -201,6 +211,7 @@ export function task(raw: unknown) {
     external,
     reads,
     writes,
+    ...(requiredFiles ? { requiredFiles } : {}),
     tools: [...required],
     materials: r.materials === undefined ? [] : strings(r.materials, '输入材料'),
     checklist: optional(r.checklist, '已审核清单名称', 120),

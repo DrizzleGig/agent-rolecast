@@ -1,14 +1,22 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { library } from '../bin/library.mjs';
-import { parsePlan, plan } from '../dist/planner/index.js';
+import { shape } from '../dist/planner/schema.js';
+import { parsePlan, plan, roleDraft } from '../dist/planner/index.js';
 import { identity } from './storage.mjs';
+import { CapabilityRegistry } from './capabilities.mjs';
 import { readJSON, digest, ensure } from './contract.mjs';
 
 export function inbox(options) {
   const host = options.dsh ? 'dsh' : 'codex';
   const who = identity(options.project, host + '-proposals');
   const lib = library({ home: options.home, project: who.logical });
+  const caps = new CapabilityRegistry(
+    options,
+    lib.root,
+    identity(options.project, 'rolecast-bindings-v1').scope,
+    host,
+  );
   const dir = join(lib.root, 'proposals-v1', who.scope);
   const file = (id) => {
     ensure(/^[0-9a-f]{64}$/.test(id), 'INPUT', '无效的草稿编号');
@@ -38,6 +46,14 @@ export function inbox(options) {
       });
   }
   function prepare(draft) {
+    if (draft && Object.hasOwn(draft, 'assignment')) {
+      ensure(Object.keys(draft).length === 1, 'INPUT', '按身份分工不能与其他草稿字段混用');
+      const assignment = shape(draft.assignment, ['title', 'role'], '身份草稿');
+      draft = roleDraft(assignment);
+      const role = Object.keys(draft.roles)[0].slice('draft/'.length);
+      const bindings = caps.defaults(host)[role];
+      if (bindings) draft = roleDraft({ ...assignment, role, bindings });
+    }
     const preview = plan(draft, host, (ref) => lib.load(ref));
     const json = JSON.stringify(draft);
     ensure(Buffer.byteLength(json) <= 1024 * 1024, 'INPUT', '草稿过大');
@@ -53,6 +69,7 @@ export function inbox(options) {
       rows: preview.rows.map((r) => ({
         id: r.id,
         role: r.ref,
+        ...(r.role.card.bindings?.length ? { boundCount: r.role.card.bindings.length } : {}),
         model: r.route?.model,
         effort: r.route?.effort,
         blocked: r.errors,
@@ -73,6 +90,16 @@ export function inbox(options) {
         rerouted: !!r.run?.codex?.reroutes?.length,
         ...(host === 'dsh'
           ? { allowed: r.run?.dsh?.allowed ?? 0, blocked: !!r.run?.dsh?.deviation }
+          : {}),
+        ...(r.contract?.extensions
+          ? {
+              extensions: {
+                bound: r.contract.extensions.items.length,
+                skillsSent: r.run?.extensions?.skills?.length ?? 0,
+                pluginCalls: r.run?.extensions?.calls?.length ?? 0,
+                issues: r.run?.extensionIssues?.length ?? 0,
+              },
+            }
           : {}),
         actualEffort: null,
       })),

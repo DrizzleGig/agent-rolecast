@@ -1,4 +1,5 @@
 import { workNeeds } from '../dist/planner/index.js';
+import { extensionOrder } from './capabilities.mjs';
 import { createHash } from 'node:crypto';
 import { lstatSync, readFileSync, realpathSync } from 'node:fs';
 import { resolve, relative, sep, isAbsolute } from 'node:path';
@@ -134,10 +135,10 @@ export function packageReport(files, inputs) {
   ].join('\n');
 }
 
-export function workOrder(contract, inputs, files) {
+export function workOrder(contract, inputs, files, loaded) {
   if (contract.format >= 5 || Object.hasOwn(contract, 'receiveFrom')) {
     ensure(
-      [5, 6, 7, 8, 9, 10].includes(contract.format) &&
+      [5, 6, 7, 8, 9, 10, 11, 12].includes(contract.format) &&
         Array.isArray(contract.receiveFrom) &&
         digest(inputs.map((x) => x.from)) === digest(contract.receiveFrom ?? []),
       'INPUT_CHANGED',
@@ -160,10 +161,26 @@ export function workOrder(contract, inputs, files) {
         },
       ]
     : [];
+  const ext = extensionOrder(contract, loaded);
+  if (ext?.tool) tools.push(ext.tool);
   const artifacts = new Map(),
     calls = new Map();
   function onTool(p) {
     const a = p.arguments;
+    if (p.tool === 'rolecast_check') {
+      ensure(
+        ext?.tool &&
+          typeof p.callId === 'string' &&
+          p.callId.length > 0 &&
+          p.callId.length <= 256 &&
+          !calls.has(p.callId),
+        'SCOPE',
+        '未授权的检查或重复调用',
+      );
+      const result = ext.call(p);
+      calls.set(p.callId, digest([p.tool, a]));
+      return result;
+    }
     ensure(
       p.tool === 'stage_file' &&
         p.callId &&
@@ -208,12 +225,21 @@ export function workOrder(contract, inputs, files) {
   }
   const text = JSON.stringify({
     ...(shared ? { brief: contract.brief } : {}),
+    ...(ext ? ext.text : {}),
     task: contract.scopeText,
     goal: contract.goal,
     acceptedFacts: inputs,
     files: files.map((f) => ({ path: f.info.path, text: f.text })),
   });
-  return { base, brief, text, tools, onTool, artifacts };
+  return {
+    base,
+    brief: ext ? brief + '\n' + ext.brief : brief,
+    text,
+    tools,
+    onTool,
+    artifacts,
+    ...(ext ? { trace: ext.trace } : {}),
+  };
 }
 
 export function workSummary(row) {

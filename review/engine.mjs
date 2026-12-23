@@ -1,10 +1,12 @@
-import { passIssue } from '../panel/proof.mjs';
+import { passIssue } from './proof.mjs';
+import { extensionIssues } from './capabilities.mjs';
 import { requireScope, sources, verifyTransfer } from './context.mjs';
 import { inspectDelivery, requireDelivery } from './delivery.mjs';
 import { refusal, reservationFor, checkReservation } from './budget.mjs';
 import { randomUUID } from 'node:crypto';
 import { shape, choose, integer, str } from '../dist/planner/schema.js';
 import { Ledger, inFlight } from './ledger.mjs';
+import { occupied, dispatchIssue } from './dispatch.mjs';
 import { scenarios } from './mock.mjs';
 import { digest, ensure, fail, token, validateFacts } from './contract.mjs';
 import { compare, summarize } from '../dist/index.js';
@@ -36,7 +38,12 @@ export function proofBinding(row, rev, r) {
   ]);
 }
 function declaration(value, row, rev, r, pass) {
-  const p = shape(value, ['binding', 'status', 'scope', 'basis', 'inputs'], '实测声明');
+  const total = row.contract.checks.find((d) => d.testTotal)?.testTotal;
+  const fields = total ? ['executed', 'failed', 'skipped'] : [];
+  const p = shape(value, ['binding', 'status', 'scope', 'basis', 'inputs', ...fields], '实测声明');
+  const counts = {};
+  for (const key of fields)
+    if (p[key] !== undefined) counts[key] = integer(p[key], '实测项数', 0, 1000000);
   const binding = proofBinding(row, rev, r);
   ensure(p.binding === binding, 'TEST_PROOF', '实测声明与当前修订或交付不符，请重新核实');
   const status = choose(p.status, ['notRun', 'unknown', 'failed', 'passed'], '执行结论');
@@ -46,10 +53,10 @@ function declaration(value, row, rev, r, pass) {
   const scope = read(p.scope, '实测范围', 256),
     basis = read(p.basis, '实测依据', 512);
   if (pass) {
-    const issue = passIssue({ scope, basis, inputs, status });
+    const issue = passIssue({ scope, basis, inputs, status, ...counts }, total);
     ensure(!issue, 'TEST_PROOF', issue);
   }
-  return { binding, status, inputs, scope, basis, source: 'manual' };
+  return { binding, status, inputs, scope, basis, ...counts, source: 'manual' };
 }
 export class Engine extends Ledger {
   // Dispatch accepts only a permit handle. All route and instruction fields come from the approved version.
@@ -212,31 +219,8 @@ export class Engine extends Ledger {
       checkReservation(this, doc, row, estimate, reservation);
       const over = refusal(this, doc, contract, reservation);
       ensure(!over, 'BUDGET', over);
-      const busy = this.one(
-        `SELECT count(*) n FROM attempts WHERE state IN ('claimed','sending','running','unknown','stopping')`,
-      ).n;
-      ensure(busy < doc.parallel, 'CAPACITY', '并发名额已满，待核对或取消中的任务仍占用名额');
-      for (const a of this.all(
-        `SELECT id FROM attempts WHERE state IN ('claimed','sending','running','unknown','stopping')`,
-      )) {
-        const active = this.run(a.id);
-        const other = this.item(this.doc(active.plan, active.revision), active.task).contract;
-        const conflict = (a, b) =>
-          a.some((x) =>
-            b.some((y) => {
-              const l = x.toLowerCase() + '/',
-                r = y.toLowerCase() + '/';
-              return l.startsWith(r) || r.startsWith(l);
-            }),
-          );
-        ensure(busy < other.parallel, 'CAPACITY', '其他在途方案的并发限制已满');
-        ensure(
-          !conflict(contract.writes, [...other.reads, ...other.writes]) &&
-            !conflict(other.writes, contract.reads),
-          'OVERLAP',
-          '其他在途任务占用了相同文件范围',
-        );
-      }
+      const busy = dispatchIssue(contract, occupied(this));
+      if (busy) fail(busy.code, busy.message);
       const consumed = this.sql(
         "UPDATE permits SET state='used' WHERE id=? AND state='approved' AND expires>?",
         grant.id,
@@ -548,6 +532,37 @@ export class Engine extends Ledger {
     }, false);
     return this.ingest(runId, this.host.reconcile(runId, r.state === 'stopping'));
   }
+  recordTest(id, rev, runId, resultHash, proof) {
+    return this.tx(() => {
+      const { doc } = this.editable(id, rev);
+      const r = this.run(runId);
+      const row = this.item(doc, r.task);
+      ensure(
+        r.plan === id && r.stamp === row.stamp && r.state === 'completed' && resultHash === r.resultHash,
+        'NOT_READY',
+        '只能记录当前待验收稿件的实测',
+      );
+      ensure(
+        row.contract.checks?.some((rule) => rule.requirePass),
+        'TEST_PROOF',
+        '此任务未要求独立实测通过',
+      );
+      this.verifyResult(r, resultHash);
+      const note = declaration(proof, row, rev, r, false);
+      ensure(
+        note.status !== 'passed' && note.basis,
+        'TEST_PROOF',
+        '请如实选择未执行、无法判定或失败，并记录依据。通过时请直接验收。',
+      );
+      const history = (r.testHistory ??= []);
+      const key = digest(note);
+      if (history.at(-1)?.key === key) return history.length;
+      ensure(history.length < 100, 'TEST_PROOF', '本次运行已记录 100 轮，须先处理已有结果');
+      history.push({ ...note, key, at: this.now(), actor: this.who.principal });
+      this.persist(r, 'test-recorded');
+      return history.length;
+    });
+  }
   accept(id, rev, runId, resultHash, feedback, recordAck) {
     return this.tx(() => {
       const { doc } = this.editable(id, rev);
@@ -621,6 +636,8 @@ export class Engine extends Ledger {
         }
       }
       requireDelivery(this.item(doc, r.task).contract, r.result, r.artifacts);
+      const issues = extensionIssues(row.contract, r);
+      ensure(!issues.length, 'EXTENSION_PROOF', issues.join('。'));
       if (strict)
         ensure(
           r.testRecord?.binding === proofBinding(row, rev, r) &&

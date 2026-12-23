@@ -4,6 +4,8 @@ import { parseArgs } from 'node:util';
 import { resolve, join, dirname, delimiter } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { bin, executable, install, desktop } from '../dsh/install.mjs';
+import { spawnSync } from 'node:child_process';
+import { codexCompatibility } from '../codex/versions.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const read = (path) => JSON.parse(readFileSync(path, 'utf8'));
@@ -68,6 +70,17 @@ export async function doctor(args) {
     'dist/planner/index.js',
     'dist/studio.html',
     'review/server.mjs',
+    'review/dispatch.mjs',
+    'review/extensions.mjs',
+    'review/capabilities.mjs',
+    'review/providers.mjs',
+    'dsh/bundled.mjs',
+    'panel/capabilities.mjs',
+    'dist/planner/assignments.js',
+    'dist/planner/match.js',
+    'panel/roles.mjs',
+    'review/proof.mjs',
+    'codex/versions.mjs',
     'review/budget.mjs',
     'review/work.mjs',
     'review/inbox.mjs',
@@ -119,15 +132,28 @@ export async function doctor(args) {
   );
   check('project', '项目可读取', dir(project) && canRead(project), '请核对 --project 目录和权限');
   check('home', '账本目录或上级目录可写', writable(home), '请指定可写的 --home 目录');
-  check(
-    'codex',
-    'Codex 程序可见',
-    (process.env.PATH ?? '')
-      .split(delimiter)
-      .some((p) => p && existsSync(join(p.replace(/^"|"$/g, ''), codex))),
-    '如需真实 Codex，请检查 PATH 并运行 codex-doctor',
-    true,
-  );
+  const cli = (process.env.PATH ?? '')
+    .split(delimiter)
+    .filter(Boolean)
+    .map((p) => join(p.replace(/^"|"$/g, ''), codex))
+    .find((p) => existsSync(p));
+  check('codex', 'Codex 程序可见', !!cli, '如需真实 Codex，请检查 PATH 并运行 codex-doctor', true);
+  if (cli) {
+    const result = spawnSync(resolve(cli), ['--version'], {
+      encoding: 'utf8',
+      windowsHide: true,
+      timeout: 4500,
+      maxBuffer: 4096,
+    });
+    const info = codexCompatibility(result.status === 0 ? result.stdout : null);
+    check(
+      'codex-version',
+      info.message,
+      info.supported,
+      '请先使用本地模拟。受管入口还需验证协议、账户与模型。',
+      true,
+    );
+  }
   check(
     'dsh',
     'DSH 程序可见',
@@ -172,7 +198,8 @@ export async function doctor(args) {
     ok: !results.some((x) => x.status === 'error'),
     agentBeat: beat,
     checks: results,
-    scope: '仅离线检查文件及目录权限，不验证登录、宿主版本、模型可用性或实际写入。',
+    scope:
+      '离线检查文件、目录权限与 Codex CLI 版本。未验证登录、模型可用性或实际写入。真实入口还会独立核对握手。',
   };
   if (values.json) console.log(JSON.stringify(report, null, 2));
   else

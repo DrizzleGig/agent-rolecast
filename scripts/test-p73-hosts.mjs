@@ -9,7 +9,8 @@ import { configure, exe, approved } from '../p0/codex.mjs';
 import { manual, permit } from '../test/p71-helpers.mjs';
 
 import { proofBinding } from '../review/engine.mjs';
-const strict = process.argv.includes('--strict');
+const counted = process.argv.includes('--counted');
+const strict = counted || process.argv.includes('--strict');
 const records = strict || process.argv.includes('--records');
 // Make the other adapter physically unavailable in each disposable plugin tree.
 async function standalone(ctx, host) {
@@ -29,7 +30,10 @@ async function standalone(ctx, host) {
 }
 await isolated('p73-offline', (ctx) => standalone(ctx));
 
-for (const host of ['codex', 'dsh']) {
+const filter = process.argv.find((a) => a.startsWith('--host='))?.slice(7);
+assert(!filter || ['codex', 'dsh'].includes(filter));
+const failures = [];
+for (const host of filter ? [filter] : ['codex', 'dsh']) {
   const codex = host === 'codex',
     model = codex ? approved.model : 'deepseek-flash';
   const payloads = [];
@@ -75,6 +79,7 @@ for (const host of ['codex', 'dsh']) {
                           delivery: {
                             format: 'text',
                             ...(strict ? { requirePass: true } : {}),
+                            ...(counted ? { testTotal: 1 } : {}),
                             evidenceRecords: [
                               {
                                 id: 'V4',
@@ -126,14 +131,9 @@ for (const host of ['codex', 'dsh']) {
           if (records) {
             assert.match(payloads[0], /必须提供记录 V4/);
             assert.equal(done.check.items[0].records[0].state, 'provided');
-            assert.equal(e.view(target).rows[1].contract.format, strict ? 10 : 8);
-            console.log(
-              'PASS',
-              host,
-              '工作单格式',
-              strict ? 10 : 8,
-              '进入隔离宿主，逐条记录和实测证明同时生效',
-            );
+            const format = counted ? 11 : strict ? 10 : 8;
+            assert.equal(e.view(target).rows[1].contract.format, format);
+            console.log('PASS', host, '工作单格式', format, '进入隔离宿主，逐条记录和实测证明同时生效');
           }
           assert.throws(() => e.accept(target, 1, r.id, done.resultHash), { code: 'TEST_PROOF' });
           assert.equal(
@@ -148,6 +148,7 @@ for (const host of ['codex', 'dsh']) {
                       inputs: 'unchanged',
                       scope: '隔离演练',
                       basis: '合成独立记录',
+                      ...(counted ? { executed: 1, failed: 0, skipped: 0 } : {}),
                     },
                   }
                 : { testRecord: '隔离演练，合成独立记录' }),
@@ -167,5 +168,10 @@ for (const host of ['codex', 'dsh']) {
         }
       },
     ),
-  );
+  ).catch((error) => {
+    if (!process.argv.includes('--both')) throw error;
+    console.error('FAIL', host, error.message);
+    failures.push(error);
+  });
 }
+if (failures.length) throw new AggregateError(failures, '宿主回环未通过');

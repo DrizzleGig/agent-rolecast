@@ -10,7 +10,8 @@ import { identity } from '../review/storage.mjs';
 const tools = [
   {
     name: 'rolecast_prepare',
-    description: '为当前项目提交 Codex 分工草稿。仅离线推荐，必须到真实面板核对。',
+    description:
+      '为当前项目提交 Codex 分工草稿。用 draft.assignment 按身份固定模型和档位，并带入当前项目的身份默认能力，或用 goal、tasks 自定义。须到面板核对插件与 Skill。',
     inputSchema: {
       type: 'object',
       additionalProperties: false,
@@ -18,8 +19,20 @@ const tools = [
       properties: {
         draft: {
           type: 'object',
-          required: ['goal', 'tasks'],
+          oneOf: [{ required: ['assignment'] }, { required: ['goal', 'tasks'] }],
           properties: {
+            assignment: {
+              type: 'object',
+              required: ['title'],
+              additionalProperties: false,
+              properties: {
+                title: { type: 'string', maxLength: 300 },
+                role: {
+                  type: 'string',
+                  enum: ['writer', 'editor', 'engineer', 'reviewer', 'outreach', 'release'],
+                },
+              },
+            },
             goal: { type: 'string' },
             tasks: { type: 'array', items: { type: 'object', required: ['id', 'title'] } },
           },

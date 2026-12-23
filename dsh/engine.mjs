@@ -93,6 +93,7 @@ export class DSHEngine extends WorkerEngine {
       route: contract.route,
       text: [order.base, order.brief, order.text].join('\n\n'),
       targets: contract.work.targets,
+      check: order.tools.find((t) => t.name === 'rolecast_check') ?? null,
       requestLimit: contract.requestLimit,
       retryLimit: contract.retryLimit,
     };

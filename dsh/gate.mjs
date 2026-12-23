@@ -39,6 +39,7 @@ export function gate(job, profile, { commit = () => {}, stopped = () => false, o
     return false;
   }
   function observe(e) {
+    let output;
     if (halted || stopped()) {
       state.interruptRequested = true;
       return false;
@@ -144,14 +145,15 @@ export function gate(job, profile, { commit = () => {}, stopped = () => false, o
       if (
         !current.status ||
         current.status >= 400 ||
-        !job.targets?.length ||
+        (e.name === 'rolecast_check' ? !job.check : e.name !== undefined || !job.targets?.length) ||
         !onTool ||
         !e.callId ||
         used.has(e.callId)
       )
         return deny('未授权或重复的工具调用');
       try {
-        onTool({ tool: 'stage_file', callId: e.callId, arguments: e.args });
+        const result = onTool({ tool: e.name ?? 'stage_file', callId: e.callId, arguments: e.args });
+        if (e.name === 'rolecast_check') output = { text: result.contentItems[0].text };
       } catch {
         return deny('工具调用超出许可范围');
       }
@@ -160,7 +162,7 @@ export function gate(job, profile, { commit = () => {}, stopped = () => false, o
       state.tools++;
     } else return deny('无法验证调用阶段');
     commit(state, e.kind);
-    return true;
+    return output ?? true;
   }
   function settle(result) {
     ensure(

@@ -1,8 +1,14 @@
 # agent-rolecast
 
-[简体中文](./README.md) · English · [Windows download](https://github.com/DrizzleGig/agent-rolecast/releases/download/v0.7.13/agent-rolecast-0.7.13-win.zip) · [npm](https://www.npmjs.com/package/agent-rolecast/v/0.7.13)
+[简体中文](./README.md) · English · [Windows download](https://github.com/DrizzleGig/agent-rolecast/releases/download/v0.8.0/agent-rolecast-0.8.0-win.zip) · [npm](https://www.npmjs.com/package/agent-rolecast/v/0.8.0)
 
 **Review individual assignments for Codex and DSH in a local browser panel.** Check the role, model, reasoning effort, file permissions, handoffs and estimated usage for each task. Approval and execution are separate actions. You can inspect receipts and recorded usage by run ID.
+
+## v0.8.0
+
+Run `npm run build`, then `npm run panel:codex` or `npm run panel:dsh`. Live work may consume account quota. Use `npm run panel` to try the interface locally. A role selects a fixed host model and reasoning effort. Review available Skills and read-only checks and save defaults per project, host and role. Execution still requires explicit consent.
+
+The worker sends the selected Skill instructions and exposes a local checker for approved rules. Acceptance requires evidence that every mandatory checker passed the final text. Plugins can contribute Skills or a `rolecast/check-v1` manifest. No general plugin commands or external actions are delegated. See the [integration and test notes in Chinese](./docs/P8.zh-CN.md).
 
 ## Which approvals survive an edit?
 
@@ -15,10 +21,10 @@ Suppose you've approved five tasks. You raise the reasoning effort for T3, which
 Use **Node.js 24 or newer**. From an empty directory, run the following command. The first run downloads the package from npm.
 
 ```sh
-npx --yes --registry=https://registry.npmjs.org agent-rolecast@0.7.13 panel --open
+npx --yes --registry=https://registry.npmjs.org agent-rolecast@0.8.0 panel --open
 ```
 
-On Windows you can also extract the [release zip](https://github.com/DrizzleGig/agent-rolecast/releases/download/v0.7.13/agent-rolecast-0.7.13-win.zip) and run `Rolecast.cmd`. Keep the terminal open and the pairing URL private. The interface is in Chinese.
+On Windows you can also extract the [release zip](https://github.com/DrizzleGig/agent-rolecast/releases/download/v0.8.0/agent-rolecast-0.8.0-win.zip) and run `Rolecast.cmd`. Keep the terminal open and the pairing URL private. The interface is in Chinese.
 
 1. Choose **Codex → 打开示例分工** to open the built-in example.
 2. Select **全选可确认项 → 核对所选分工 → 仅确认** to review and approve all five tasks without starting them.
@@ -32,7 +38,7 @@ The default simulation makes no model calls. Starting approved work with a live 
 The [Codex guide](./docs/P3.zh-CN.md) covers the optional plugin and the Codex App Server integration. To submit a draft from an MCP client, configure a local stdio server with an existing absolute project path.
 
 ```sh
-npx --yes --registry=https://registry.npmjs.org agent-rolecast@0.7.13 mcp --project "/absolute/path/to/project"
+npx --yes --registry=https://registry.npmjs.org agent-rolecast@0.8.0 mcp --project "/absolute/path/to/project"
 ```
 
 - `rolecast_prepare` places a draft in the project's inbox and returns an ID and proposed assignments.
@@ -42,6 +48,6 @@ Neither tool can approve, start or retry work. Use the local panel to review ass
 
 ## Upgrading
 
-Back up your local ledger and resolve pending runs by their original IDs before upgrading. Version 0.7.12 cannot take over new format 10 work orders. See the [v0.7.13 notes](./docs/P7.13.zh-CN.md) for details.
+Back up your local ledger and resolve pending runs by their original IDs before upgrading. Work orders with extensions use format 12 and require v0.8.0. See the [release notes](./docs/P8.zh-CN.md) for details.
 
 If you find an unexpected approval change, [report the steps](https://github.com/DrizzleGig/agent-rolecast/issues) using a synthetic example. Keep personal files, pairing URLs and ledgers private.

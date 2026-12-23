@@ -42,6 +42,7 @@ export function reviewOrder(rows, current, summary, approvals = []) {
       )
         flags.push('核对预算上沿');
       if (locks?.model || locks?.effort) flags.push('本项手动指定');
+      if (c.extensions) flags.push('插件与 Skill');
       if (c.checks?.length) flags.push('交付规范');
       if (c.task.impact === 'high') flags.push('高影响');
       if (row.warnings.length && !flags.length) flags.push('核对提示');
@@ -59,6 +60,7 @@ export function compactCandidate(plan) {
   return !!(
     plan.rows.length === 1 &&
     plan.revision === 1 &&
+    !c?.extensions &&
     !plan.bindingStatus?.changed &&
     r.state === 'pending' &&
     !r.attempts &&

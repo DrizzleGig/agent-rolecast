@@ -17,7 +17,7 @@ if (withBeat && !(await import('node:fs')).existsSync(join(repo, '..', 'agent-be
   process.exit(0);
 }
 const source = process.argv.includes('--installed')
-  ? join(repo, '.p713', 'package-smoke', 'node_modules', 'agent-rolecast')
+  ? join(repo, '.p80', 'package-smoke', 'node_modules', 'agent-rolecast')
   : repo;
 const { startPanel } = await import(pathToFileURL(join(source, 'review', 'server.mjs')));
 const { version } = JSON.parse(await readFile(join(source, 'package.json'), 'utf8'));
@@ -34,6 +34,18 @@ await isolated('p4web', async (ctx) =>
       env(ctx, url);
       const home = (ctx.env.ROLECAST_HOME = join(ctx.home, 'rolecast'));
       const testHome = ctx.env.DSH_HOME;
+      const { CapabilityRegistry } = await import(
+        pathToFileURL(join(source, 'review', 'capabilities.mjs'))
+      );
+      const { identity } = await import(pathToFileURL(join(source, 'review', 'storage.mjs')));
+      const directory = new CapabilityRegistry(
+        { home, project: ctx.cwd, dshHome: testHome, agentsHome: join(ctx.home, 'agents') },
+        home,
+        identity(ctx.cwd, 'rolecast-bindings-v1').scope,
+        'dsh',
+      );
+      const { id, hash } = (await directory.scan('dsh')).items.find((x) => x.name === '短文案检查');
+      directory.save({ host: 'dsh', role: 'writer', refs: [{ id, hash, host: 'dsh', required: true }] });
       const profile = 'rolecast-web';
       const init = await command(
         runtime,
@@ -123,7 +135,7 @@ await isolated('p4web', async (ctx) =>
         browser = await chromium.launch(
           process.env.BROWSER_BIN
             ? { executablePath: process.env.BROWSER_BIN, headless: true }
-            : { channel: 'chrome', headless: true },
+            : { channel: 'msedge', headless: true },
         );
         web = await browser.newPage({ viewport: { width: 1460, height: 912 }, locale: 'zh-CN' });
         web.on('pageerror', (e) => errors.push(e.message));
@@ -169,6 +181,15 @@ await isolated('p4web', async (ctx) =>
         }
         await open('Agent Rolecast');
         const side = web.locator('.rc-pane');
+        await side.getByLabel('描述任务').fill('写一段文案');
+        await side.getByLabel('负责身份').selectOption('writer');
+        await side.getByText(/deepseek-flash · low · 已锁定/).waitFor();
+        await side.getByText('提交到待审草稿').click();
+        await side.getByText(/draft\/writer@1/).waitFor();
+        assert.equal(requests.length, 1);
+        await side.getByText(/已绑定 1 项能力，待核对/).waitFor();
+        console.log('PASS DSH locked writer and bound checker submitted without dispatch');
+        await side.getByText('自定义多项', { exact: true }).click();
         await side.getByLabel('工作目标').fill('验证 DSH 草稿');
         await side.getByLabel('推荐倾向').selectOption('speed');
         await side.getByLabel('要做什么').fill('编写说明');
@@ -188,6 +209,7 @@ await isolated('p4web', async (ctx) =>
           provider: 'deepseek-official',
           models: ['deepseek-flash'],
           fixture: { url },
+          capabilityOptions: { dshHome: testHome, agentsHome: join(ctx.home, 'agents') },
         });
         p = await browser.newPage({ viewport: { width: 1330, height: 900 } });
         p.setDefaultTimeout(10000);

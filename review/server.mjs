@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { readFileSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import { parseArgs } from 'node:util';
-import { example, refOf } from '../dist/planner/index.js';
+import { example, refOf, assignments, roleDraft } from '../dist/planner/index.js';
 import { integer, shape, str } from '../dist/planner/schema.js';
 import { Engine } from './engine.mjs';
 import { transition } from './transition.mjs';
@@ -18,7 +18,10 @@ import { token, digest, readJSON, ensure, fail } from './contract.mjs';
 const assets = new Map([
   ['/', ['index.html', 'text/html']],
   ['/panel.css', ['panel.css', 'text/css']],
-  ['/proof.mjs', ['proof.mjs', 'text/javascript']],
+  ['/capabilities.mjs', ['capabilities.mjs', 'text/javascript']],
+  ['/roles.mjs', ['roles.mjs', 'text/javascript']],
+  ['/match.js', ['../dist/planner/match.js', 'text/javascript']],
+  ['/proof.mjs', ['../review/proof.mjs', 'text/javascript']],
   ['/delivery.mjs', ['delivery.mjs', 'text/javascript']],
   ['/engineering.js', ['../dist/planner/engineering.js', 'text/javascript']],
   ['/records.js', ['../dist/planner/records.js', 'text/javascript']],
@@ -36,6 +39,10 @@ const assets = new Map([
 const common = ['id', 'rev'];
 const fields = {
   list: [],
+  assignment: ['spec'],
+  extensions: ['host'],
+  extensionPreview: ['spec'],
+  saveExtensions: ['spec'],
   proposal: ['id'],
   view: ['id'],
   lookup: ['id'],
@@ -59,19 +66,55 @@ const fields = {
   start: [...common, 'permit', 'scenario'],
   accept: [...common, 'run', 'resultHash'],
   assess: [...common, 'run', 'resultHash', 'feedback'],
+  recordTest: [...common, 'run', 'resultHash', 'spec'],
   resume: [...common, 'run'],
   reconcile: [...common, 'run'],
   manual: [...common, 'task', 'stamp', 'result', 'ack'],
   revoke: [...common, 'permit'],
   abandon: [...common, 'run', 'ack'],
 };
+async function inProject(engine, session, action, b) {
+  const caps = engine.capabilities;
+  let host;
+  if (
+    ['create', 'preview', 'revise'].includes(action) &&
+    Object.values(b?.input?.draft?.roles ?? {}).some((card) => card?.bindings?.length)
+  )
+    host = b.input.host;
+  if (
+    engine.runtime &&
+    ['review', 'start', 'resume', 'previewRecovery', 'recoverDraft'].includes(action) &&
+    typeof b?.id === 'string' &&
+    Number.isInteger(b.rev)
+  ) {
+    const { doc } = engine.current(b.id, b.rev);
+    if (doc.rows.some((r) => r.contract.extensions)) host = engine.runtime.host;
+  }
+  if (action === 'extensionPreview') host = b?.spec?.host;
+  if (['create', 'preview', 'revise'].includes(action) && Array.isArray(b?.input?.draft?.tasks)) {
+    for (const t of b.input.draft.tasks)
+      if (typeof t?.role === 'string' && /^(personal|project)\//.test(t.role)) {
+        try {
+          if (engine.roles.load(t.role).card.bindings?.length) {
+            host = b.input.host;
+            break;
+          }
+        } catch {
+          /* Let the planner report an invalid or missing card. */
+        }
+      }
+  }
+  if (host && !caps.catalogs.has(host)) await caps.refresh(host);
+  return dispatch(engine, session, action, b);
+}
 function dispatch(engine, session, action, b) {
   ensure(Object.hasOwn(fields, action), 'INPUT', '未知动作');
   const required =
     action === 'confirm' && engine.runtime ? [...fields.confirm, 'ackLive'] : fields[action];
-  if (action === 'confirm' && Object.hasOwn(b, 'ackContext')) {
-    ensure(typeof b.ackContext === 'boolean', 'INPUT', '请明确确认交接');
-    shape(b, [...required, 'ackContext'], '操作');
+  if (action === 'confirm') {
+    for (const key of ['ackContext', 'ackExtensions'])
+      if (Object.hasOwn(b, key)) ensure(typeof b[key] === 'boolean', 'INPUT', '请明确确认发送范围');
+    shape(b, [...required, 'ackContext', 'ackExtensions'], '操作');
   } else if (['accept', 'assess', 'manual'].includes(action) && Object.hasOwn(b, 'recordAck')) {
     shape(b, [...required, 'recordAck'], '操作');
     str(b.recordAck, '原稿复核摘要', 64);
@@ -86,8 +129,40 @@ function dispatch(engine, session, action, b) {
   }
   const { id, rev, run, permit } = b;
   switch (action) {
+    case 'assignment':
+      return roleDraft(b.spec);
+    case 'extensions':
+      return engine.capabilities.scan(b.host);
+    case 'extensionPreview':
+      return engine.capabilities.preview(b.spec);
+    case 'saveExtensions':
+      return engine.capabilities.save(b.spec);
     case 'list':
       return {
+        extensionDefaults: Object.fromEntries(
+          (engine.runtime ? [engine.runtime.host] : ['codex', 'dsh']).map((host) => [
+            host,
+            engine.capabilities?.defaults(host) ?? {},
+          ]),
+        ),
+        assignments: assignments.map(({ id, summary, card, related }) => {
+          const route = engine.runtime && card.policy.routes?.[engine.runtime.host];
+          const missing =
+            !!route &&
+            !engine.profile.models.some(
+              (m) => m.model === route.model && m.efforts.includes(route.effort),
+            );
+          return {
+            id,
+            summary,
+            name: card.name,
+            delivery: card.deliverable,
+            acceptance: card.acceptance,
+            routes: card.policy.routes,
+            related,
+            missing,
+          };
+        }),
         live: !!engine.runtime,
         host: engine.runtime?.host,
         provider: engine.profile?.provider,
@@ -155,13 +230,15 @@ function dispatch(engine, session, action, b) {
     case 'review':
       return engine.review(session, id, rev, b.ids);
     case 'confirm':
-      return engine.confirm(session, b.key, b.seal, b.ackRetry, b.ackLive, b.ackContext);
+      return engine.confirm(session, b.key, b.seal, b.ackRetry, b.ackLive, b.ackContext, b.ackExtensions);
     case 'start':
       return engine.start(id, rev, permit, b.scenario);
     case 'revoke':
       return engine.revoke(id, rev, permit);
     case 'resume':
       return engine.resume(id, rev, run);
+    case 'recordTest':
+      return engine.recordTest(id, rev, run, b.resultHash, b.spec);
     case 'assess':
       return engine.accept(id, rev, run, b.resultHash, b.feedback, b.recordAck);
     case 'accept':
@@ -289,7 +366,7 @@ export async function startPanel({ port = 0, ...options } = {}) {
         200,
         course
           ? course.handle(dispatch, sessionHash, action, b)
-          : dispatch(engine, sessionHash, action, b),
+          : await inProject(engine, sessionHash, action, b),
       );
     } catch (err) {
       const code = err.code ?? 'INPUT';
