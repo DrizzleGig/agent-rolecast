@@ -97,18 +97,7 @@ export function library({ home, project } = {}) {
       origin,
       savedAt: new Date().toISOString(),
     };
-    mkdirSync(folder, { recursive: true, mode: 0o700 });
-    const temp = join(folder, '.' + randomUUID() + '.tmp');
-    // Write the complete immutable record first. The hard link cannot replace a concurrently published revision.
-    writeFileSync(temp, JSON.stringify(next, null, 2) + '\n', { flag: 'wx', mode: 0o600 });
-    try {
-      linkSync(temp, join(folder, next.revision + '.json'));
-    } catch (e) {
-      if (e.code === 'EEXIST') throw Error('检测到并发修改，请重新查看 ' + id);
-      throw e;
-    } finally {
-      unlinkSync(temp);
-    }
+    commitRevision(folder, next);
     return next;
   }
   function history(id) {
@@ -129,5 +118,30 @@ export function library({ home, project } = {}) {
       active,
     );
   }
-  return { root, project: real, list, load, history, save, archive };
+  return {
+    root,
+    teamDir: join(root, 'teams', identity),
+    project: real,
+    list,
+    load,
+    history,
+    save,
+    archive,
+  };
+}
+
+export function commitRevision(folder, next) {
+  const { id } = next;
+  mkdirSync(folder, { recursive: true, mode: 0o700 });
+  const temp = join(folder, '.' + randomUUID() + '.tmp');
+  // Write the complete immutable record first. The hard link cannot replace a concurrently published revision.
+  writeFileSync(temp, JSON.stringify(next, null, 2) + '\n', { flag: 'wx', mode: 0o600 });
+  try {
+    linkSync(temp, join(folder, next.revision + '.json'));
+  } catch (e) {
+    if (e.code === 'EEXIST') throw Error('检测到并发修改，请重新查看 ' + id);
+    throw e;
+  } finally {
+    unlinkSync(temp);
+  }
 }

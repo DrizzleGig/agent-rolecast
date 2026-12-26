@@ -8,6 +8,7 @@ import {
   compactTicket,
 } from './quick.mjs';
 import { capabilityPicker, extensionSummary } from './capabilities.mjs';
+import { openTeams } from './teams.mjs';
 import { openStudio } from './studio.mjs';
 import { rolePicker } from './roles.mjs';
 import { passIssue } from './proof.mjs';
@@ -208,7 +209,7 @@ function tip(s) {
 }
 function modal(title, body, actions = '') {
   if (sheet.open) sheet.close();
-  sheet.classList.remove('studio-dialog');
+  sheet.classList.remove('studio-dialog', 'teams-dialog');
   sheet.innerHTML = `<div class="row spread dialog-head"><h2 id="sheet-title">${h(title)}</h2>${btn('close', '关闭', 'ghost')}</div><div class="content stack">${body}<div id="error" hidden></div></div>${actions ? '<footer class="row">' + actions + '</footer>' : ''}`;
   if ($('#decision-error')) $('#decision-error').append($('#error'));
   exercise?.modal();
@@ -1013,7 +1014,7 @@ function render() {
       p.host.toUpperCase() + ' · ' + p.goal + ' · ' + brief(p.id).slice(0, 5),
     ]),
     plan.id,
-  )}</select>${exercise ? '' : btn('roles', '按身份分工', 'main') + btn('studio', '身份工作室', 'studio-link')}${btn('new', '新建分工')}${catalog.live ? btn('inbox', '待审草稿') : ''}</div><div class="row">${readOnly() ? '' : btn('advanced', '编辑方案与宿主', 'ghost')}${btn('refresh', '刷新记录')}</div></div>
+  )}</select>${exercise ? '' : btn('roles', '按身份分工', 'main') + btn('studio', '身份工作室', 'studio-link') + btn('teams', '团队工作流', 'team-link')}${btn('new', '新建分工')}${catalog.live ? btn('inbox', '待审草稿') : ''}</div><div class="row">${readOnly() ? '' : btn('advanced', '编辑方案与宿主', 'ghost')}${btn('refresh', '刷新记录')}</div></div>
  <div class="intro"><div class="row"><h1>${h(plan.goal)}</h1>${tag('版本 ' + plan.revision, 'good')}</div>
  <p class="sub">主会话　${h(plan.main ?? '未声明')}　·　${h(host.host.toUpperCase())} / ${h(host.name)}　·　最多并发 ${plan.parallel} 项</p></div>
  ${decisions.banner(plan)}
@@ -1966,6 +1967,7 @@ async function act(action, id) {
     case 'switch':
       tab = 'tasks';
       return load(id);
+    case 'teams':
     case 'studio': {
       const container = sheet.open ? sheet : main;
       const text = container.querySelector('#role-title')?.value ?? '';
@@ -1976,7 +1978,7 @@ async function act(action, id) {
           container.querySelector('#' + k)?.value ?? '',
         ]),
       );
-      return openStudio({
+      return (action === 'teams' ? openTeams : openStudio)({
         api,
         modal,
         sheet,

@@ -9,12 +9,17 @@ import pkg from '../package.json' with { type: 'json' };
 
 const cli =
   process.env.npm_execpath ?? join(dirname(process.execPath), 'node_modules/npm/bin/npm-cli.js');
-const out = join(repo, '.p100'),
+const out = join(repo, '.p110'),
   old = join(repo, '.p6', 'agent-rolecast-0.0.1-p6.0.tgz');
 const prev = '0.0.1-p6.0';
 const released = join(repo, 'releases', '0.7.12', 'agent-rolecast-0.7.12.tgz');
 const preview = join(repo, '.p714', 'agent-rolecast-0.7.14.tgz');
 const include714 = existsSync(preview);
+const stable100 = join(repo, 'releases', '0.10.0', 'agent-rolecast-0.10.0.tgz');
+assert.equal(
+  createHash('sha256').update(readFileSync(stable100)).digest('hex'),
+  '17c687e9dd0b117a3fbbd80d758e93e890c2a3ef7816da7a036933eccf5574ad',
+);
 const stable90 = join(repo, 'releases', '0.9.0', 'agent-rolecast-0.9.0.tgz');
 assert.equal(
   createHash('sha256').update(readFileSync(stable90)).digest('hex'),
@@ -69,6 +74,11 @@ for (const f of [
   'docs/P8.zh-CN.md',
   'docs/P9.zh-CN.md',
   'docs/P10.zh-CN.md',
+  'docs/P11.zh-CN.md',
+  'review/teams.mjs',
+  'review/workflow.mjs',
+  'panel/teams.mjs',
+  'panel/teams.css',
   'review/studio.mjs',
   'panel/studio.mjs',
   'panel/studio.css',
@@ -264,8 +274,21 @@ for (const beat of hasBeat ? [false, true] : [false]) {
       console.log(await saveStudio(e,{ref:null,card,studio}));
     `);
     const previousDraft = JSON.parse(rc('assign', 'legacy copy', '--role', legacyRef));
+    install(stable100);
+    assert.equal(rc('--version').trim(), '0.10.0');
+    const multiRef = probe(`
+      const {assignments}=await import('./node_modules/agent-rolecast/dist/planner/index.js');
+      const {saveStudio}=await import('./node_modules/agent-rolecast/review/studio.mjs');
+      const card=structuredClone(assignments.find(r=>r.id==='editor').card);
+      card.name='Paired delivery';
+      const studio={template:'editor',keywords:[],steps:[{name:'Research',actor:'self',instruction:'Read',carry:false},{name:'Review',actor:'reviewer',carry:true,instruction:'Report'}]};
+      console.log(await saveStudio(e,{ref:null,card,studio}));
+    `);
+    const multi = JSON.parse(rc('assign', 'team handoff', '--role', multiRef));
     install(artifact);
     checkBeat();
+    assert.deepEqual(JSON.parse(rc('assign', 'team handoff', '--role', multiRef)), multi);
+    console.log('PASS v0.10.0 multi-role assignments unchanged on ' + pkg.version);
     const restoredDraft = JSON.parse(rc('assign', 'legacy copy', '--role', legacyRef));
     assert.deepEqual(restoredDraft, previousDraft);
     const [preparation, delivery] = Object.values(restoredDraft.roles);
@@ -446,7 +469,7 @@ for (const beat of hasBeat ? [false, true] : [false]) {
     checks.push({
       beat,
       upgrade: prev,
-      via: ['0.7.12', '0.7.13', ...(include714 ? ['0.7.14'] : []), '0.8.0', '0.9.0'],
+      via: ['0.7.12', '0.7.13', ...(include714 ? ['0.7.14'] : []), '0.8.0', '0.9.0', '0.10.0'],
       version: pkg.version,
       savedRoles: true,
       configPreserved: true,

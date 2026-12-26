@@ -30,8 +30,9 @@ const tools = [
                 role: {
                   type: 'string',
                   pattern:
-                    '^(writer|editor|engineer|reviewer|outreach|release|project/studio-[a-z0-9-]+@[1-9][0-9]*)$',
-                  description: '内置身份或工作室项目身份的完整版本引用。可省略以匹配名称和关键词。',
+                    '^(writer|editor|engineer|reviewer|outreach|release|team/(product|copy|review|docs|[a-f0-9]{32}@[1-9][0-9]*)|project/studio-[a-z0-9-]+@[1-9][0-9]*)$',
+                  description:
+                    '内置身份、项目身份、team/product、team/copy、team/review、team/docs 或项目团队版本引用。可省略以匹配名称和关键词。',
                 },
               },
             },

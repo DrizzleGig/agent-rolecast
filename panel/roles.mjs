@@ -16,6 +16,7 @@ const icon = (id) =>
 export function rolePicker({ catalog, plan, h, btn, api, selection, text = '', preferredHost }) {
   const host = catalog.host ?? preferredHost ?? plan?.host.host ?? 'codex';
   const custom = catalog.custom ?? [];
+  const teams = catalog.teams ?? [];
   const roles = [...custom, ...catalog.assignments];
   const caps = capabilityPicker({ api, h, catalog });
   const html = `<div class="role-picker">
@@ -35,7 +36,7 @@ export function rolePicker({ catalog, plan, h, btn, api, selection, text = '', p
       .join('')}</select></label></div>
     <textarea id="role-title" maxlength="300" rows="2" placeholder="例如，给写作工具写一段面向新作者的首页文案，80 字以内。"></textarea>
     <div class="row spread"><span id="match" role="status">描述任务后会推荐身份，也可以直接选择</span><button type="button" class="ghost" id="auto-role" hidden>恢复自动推荐</button></div>
-    <div class="row spread studio-entry"><b>${custom.length ? '项目身份与模板' : '身份模板'}</b>${btn('studio', '身份工作室', 'studio-link')}</div>
+    <div class="row spread studio-entry"><b>${custom.length ? '项目身份与模板' : '身份模板'}</b><div class="row">${btn('studio', '身份工作室', 'studio-link')}${btn('teams', '团队工作流', 'team-link')}</div></div>
     <div class="roles" role="group" aria-label="选择身份">${roles.map((r) => `<button type="button" data-role="${h(r.id)}" class="${r.custom ? 'project-role' : ''}" aria-pressed="false"><span class="role-icon">${icon(r.template ?? r.id)}</span><span><strong>${h(r.name)}</strong><small>${r.custom ? h(r.steps.length + ' 步 · v' + r.revision + ' · ' + r.summary.slice(0, 22)) : h(r.summary)}</small></span></button>`).join('')}</div>
     <section id="role-detail" aria-live="polite"></section>
     <section class="capabilities" hidden></section>
@@ -57,14 +58,16 @@ export function rolePicker({ catalog, plan, h, btn, api, selection, text = '', p
   function paint() {
     const host = get('#host').value;
     const title = get('#role-title').value.trim();
-    const match = matchCustom(title, custom);
+    const match = matchCustom(title, [...custom, ...teams]);
     const id = chosen || (match === undefined ? matchRole(title) : match);
-    active = roles.find((r) => r.id === id);
+    active = roles.find((r) => r.id === id) ?? teams.find((t) => t.id === id);
     get('#auto-role').hidden = !chosen;
     get('#match').textContent = active
       ? (chosen ? '已指定 · ' : '根据任务推荐 · ') + active.name
       : title
-        ? '请为这项工作选一个身份'
+        ? match === null
+          ? '多个身份或团队匹配，请手动选择'
+          : '请为这项工作选一个身份或团队'
         : '描述任务后会推荐身份，也可以直接选择';
     for (const node of root.querySelectorAll('[data-role]'))
       node.setAttribute('aria-pressed', String(node.dataset.role === id));
@@ -82,7 +85,7 @@ export function rolePicker({ catalog, plan, h, btn, api, selection, text = '', p
       );
       if (unavailable || foreignOnly)
         for (const button of root.querySelectorAll('.role-submit button')) button.disabled = true;
-      detail.innerHTML = `<div class="row spread"><b>${h(active.name)} · ${flow.length} 步</b>${btn('studio', '编辑身份', 'ghost', active.id)}</div>
+      detail.innerHTML = `<div class="row spread"><b>${h(active.name)} · ${flow.length} 步</b>${active.team ? btn('teams', active.preset ? '自定义团队' : '编辑团队', 'ghost', active.id) : '<div class="row">' + btn('studio', '编辑身份', 'ghost', active.id) + (active.flow.every((s) => !s.prepare && !s.unavailable) ? btn('teams', '另存为团队', 'ghost', active.id) : '') + '</div>'}</div>
        <div class="rc-flow">${flow.map((s, i) => `<div><strong>${h(i + 1 + ' · ' + active.steps[i].name)}</strong><b>${h(s.name)}</b>${s.unavailable ? '<small class="bad">身份已归档或变更</small>' : `<small>${h(s.routes[host].model)} · ${h(s.routes[host].effort)} · ${s.bound[host]} 项能力</small><small>${i ? (active.steps[i].carry ? '接收上一步正文' : '只等待验收') : '开始'} · ${h(s.delivery)}</small>`}</div>`).join('')}</div>
        ${unavailable ? '<p class="bad">请编辑流程并重新选择标记的身份，已建草稿不受影响。</p>' : ''}
        ${foreignOnly ? '<p class="bad">有步骤只在另一宿主绑定了能力，请先为当前宿主配置相应身份。</p>' : ''}
@@ -136,7 +139,12 @@ export function rolePicker({ catalog, plan, h, btn, api, selection, text = '', p
         throw Error('审阅与核包不提供文件写入权限，请清空交付路径或选择其他身份。');
       const bindings = caps.pins();
       const draft = await api('assignment', {
-        spec: { title: get('#role-title').value.trim(), role, ...(bindings.length ? { bindings } : {}) },
+        spec: {
+          title: get('#role-title').value.trim(),
+          role,
+          ...(active.team ? { stamp: active.stamp } : {}),
+          ...(bindings.length ? { bindings } : {}),
+        },
       });
       if (reads.length) draft.tasks[0].reads = reads;
       if (writes.length) Object.assign(draft.tasks.at(-1), { writes, requiredFiles });

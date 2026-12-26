@@ -39,10 +39,10 @@ export function sidebar(ctx, { home } = {}) {
           summary,
           route: card.policy.routes?.dsh,
         }));
-        for (const r of studioItems(lib))
+        for (const r of [...studioItems(lib), ...box.teams()])
           identities.push({
             id: r.id,
-            name: r.name,
+            name: r.team ? '团队 · ' + r.name : r.name,
             summary: r.steps.length + ' 步 · ' + r.summary,
             flow: r.flow.map((s, i) => ({
               step: r.steps[i].name,

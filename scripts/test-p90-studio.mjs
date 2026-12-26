@@ -6,16 +6,17 @@ import { isolated } from '../p0/process.mjs';
 import { lab } from '../p0/wire.mjs';
 import { configure, exe } from '../p0/codex.mjs';
 const base = process.argv.includes('--installed')
-  ? '../.p100/package-smoke/node_modules/agent-rolecast/'
+  ? '../.p110/package-smoke/node_modules/agent-rolecast/'
   : '../';
 const { startPanel } = await import(base + 'review/server.mjs');
 const { inbox } = await import(base + 'review/inbox.mjs');
 
-mkdirSync('.p100', { recursive: true });
+mkdirSync('.p110', { recursive: true });
 const browser = await chromium.launch({ channel: 'msedge', headless: true });
 const line = '墨页，草稿的新家。';
 const errors = [];
-const team = process.argv.includes('--team');
+const libraryMode = process.argv.includes('--library');
+const team = libraryMode || process.argv.includes('--team');
 try {
   for (const host of ['codex', 'dsh']) {
     if (process.argv[2] && ['codex', 'dsh'].includes(process.argv[2]) && host !== process.argv[2])
@@ -114,7 +115,8 @@ try {
               assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
             const capture = async (name) =>
               page.screenshot({
-                path: '.p100/' + host + (team ? '-team-' : '-') + name + '.png',
+                path:
+                  '.p110/' + host + (libraryMode ? '-library-' : team ? '-team-' : '-') + name + '.png',
                 fullPage: !(await page.locator('#sheet[open]').count()),
               });
             try {
@@ -126,7 +128,13 @@ try {
                   .click();
               const tab = (n) => page.click('[data-ws-tab="' + n + '"]');
               const fill = (k, v) => page.fill('#ws-' + k, v);
-              const title = '为墨页写一条产品标语';
+              const title = libraryMode ? '为墨页写一条新品口号' : '为墨页写一条产品标语';
+              const teamClick = (action, id) =>
+                page
+                  .locator('[data-team="' + action + '"]' + (id ? '[data-ref="' + id + '"]' : ''))
+                  .first()
+                  .click();
+              const openTeams = () => waitFor('teamList', () => act('teams'));
               await page.fill('#role-title', title);
               await act('studio');
               let member;
@@ -163,7 +171,7 @@ try {
               await tab(1);
               const effort = host === 'codex' ? 'low' : 'high';
               await page.selectOption('#ws-' + host + '-effort', effort);
-              await waitFor('extensions', () => local('toggle'));
+              const writerExtensions = await waitFor('extensions', () => local('toggle'));
               await page.selectOption('#sheet [aria-label="绑定 brand-guide"]', 'required');
               await page.selectOption('#sheet [aria-label="绑定 短文案检查"]', 'required');
               await capture('skills');
@@ -217,6 +225,111 @@ try {
               const ref = await waitFor('saveStudio', () => studio('save'));
               await close();
               assert.equal(await page.inputValue('#role-title'), title);
+              let teamRef;
+              if (libraryMode) {
+                await openTeams();
+                await page.locator('.tl-card').first().waitFor();
+                assert.equal(await page.locator('.tl-card').count(), 4);
+                await capture('gallery');
+                await fit();
+                await page.fill('#team-search', '代码审查');
+                assert.equal(await page.locator('.tl-card').count(), 1);
+                await teamClick('use', 'team/review');
+                await close();
+                assert.match(await page.innerText('#role-detail'), /代码审查团队/);
+                assert.equal(await page.inputValue('#role-title'), title);
+                await page.click('[data-role="' + ref + '"]');
+                await waitFor('teamList', () => page.click('#role-detail [data-do=teams]'));
+                assert.equal(await page.inputValue('#team-actor'), member);
+                await teamClick('step', '1');
+                assert.equal(await page.inputValue('#team-actor'), ref);
+                const savedFromIdentity = await waitFor('saveTeam', () => teamClick('save'));
+                await page.locator('[data-template-id="' + savedFromIdentity + '"]').waitFor();
+                await teamClick('filter', 'preset');
+                await teamClick('edit', 'team/copy');
+                await page.fill('#team-name', '新品四步定稿');
+                const custom = await waitFor('saveTeam', () => teamClick('save'));
+                await page.locator('[data-template-id="' + custom + '"]').waitFor();
+                await teamClick('filter', 'preset');
+                assert.equal(
+                  await page.locator('[data-template-id="team/copy"] .tl-seq span').count(),
+                  4,
+                );
+                await teamClick('filter', 'mine');
+                await teamClick('clone', custom);
+                const dup = await waitFor('saveTeam', () => teamClick('save'));
+                await page.locator('[data-template-id="' + dup + '"]').waitFor();
+                page.once('dialog', (d) => d.accept());
+                const archived = await waitFor('archiveTeam', () => teamClick('archive', dup));
+                await page.locator('[data-template-id="' + archived + '"]').waitFor();
+                page.once('dialog', (d) => d.accept());
+                const restored = await waitFor('archiveTeam', () => teamClick('restore', archived));
+                await page.locator('[data-template-id="' + restored + '"]').waitFor();
+                await act('close');
+                await close();
+                const skill = writerExtensions.items.find((x) => x.name === 'brand-guide');
+                const setWriterDefaults = (refs) =>
+                  page.evaluate(
+                    async (spec) => {
+                      const r = await fetch('/api/saveExtensions', {
+                        method: 'POST',
+                        headers: {
+                          'Content-Type': 'application/json',
+                          Authorization: 'Bearer ' + sessionStorage.getItem('rolecast'),
+                        },
+                        body: JSON.stringify({ spec }),
+                      });
+                      if (!r.ok) throw Error('Cannot update defaults in isolated panel');
+                    },
+                    { host, role: 'writer', refs },
+                  );
+                await setWriterDefaults([{ host, id: skill.id, hash: skill.hash, required: true }]);
+                await openTeams();
+                await teamClick('filter', 'mine');
+                await teamClick('edit', custom);
+                await teamClick('step', '1');
+                assert.match(await page.innerText('.tl-profile'), /默认能力已更新/);
+                let warning;
+                page.once('dialog', (d) => {
+                  warning = d.message();
+                  return d.dismiss();
+                });
+                await teamClick('save');
+                assert.match(warning, /确认采用/);
+                assert.equal(await page.inputValue('#team-name'), '新品四步定稿');
+                page.once('dialog', (d) => d.accept());
+                const updated = await waitFor('saveTeam', () => teamClick('save'));
+                assert.ok(updated.endsWith('@2'));
+                await page.locator('[data-template-id="' + updated + '"]').waitFor();
+                await setWriterDefaults([]);
+                await teamClick('new');
+                await page.fill('#team-name', '新品文案组');
+                await page.fill('#team-description', '先确认受众，再交付符合品牌规范的一句话。');
+                await page.fill('#team-keys', '新品口号');
+                await page.fill('#team-step', '确认受众');
+                await page.selectOption('#team-actor', member);
+                await page.fill('#team-instruction', '给出目标人群与需求。');
+                await teamClick('add');
+                await page.selectOption('#team-actor', ref);
+                await page.fill('#team-step', '交付文案');
+                await page.fill('#team-instruction', '依据受众代号，写一条产品标语。');
+                await page.fill('#team-acceptance', '品牌名称与原文一致');
+                await teamClick('up');
+                await teamClick('down');
+                await page.check('#team-carry');
+                assert.match(await page.innerText('.tl-profile'), /必|文案/);
+                await page.locator('#sheet .content').evaluate((node) => (node.scrollTop = 0));
+                await capture('editor');
+                await fit();
+                page.once('dialog', (d) => d.dismiss());
+                await page.keyboard.press('Escape');
+                assert.equal(await page.inputValue('#team-name'), '新品文案组');
+                teamRef = await waitFor('saveTeam', () => teamClick('apply'));
+                await close();
+                assert.equal(await page.inputValue('#role-title'), title);
+                assert.match(await page.innerText('#role-detail'), /新品文案组/);
+                assert.equal(requests.length, 0);
+              }
               const box = inbox({ home, project, dsh: host === 'dsh' });
               const b = box.prepare({ assignment: { title } });
               assert.equal(b.rows.length, 2);
@@ -228,10 +341,22 @@ try {
               server = await open();
               await page.goto(server.url);
               await page.fill('#role-title', title);
-              assert.equal(
-                await page.locator('[data-role="' + ref + '"]').getAttribute('aria-pressed'),
-                'true',
-              );
+              if (libraryMode) {
+                assert.equal(
+                  await page.locator('#role-detail [data-do=teams]').getAttribute('data-id'),
+                  teamRef,
+                );
+                await openTeams();
+                await teamClick('filter', 'mine');
+                await capture('saved');
+                await teamClick('use', teamRef);
+                await close();
+                assert.equal(requests.length, 0);
+              } else
+                assert.equal(
+                  await page.locator('[data-role="' + ref + '"]').getAttribute('aria-pressed'),
+                  'true',
+                );
               await capture('picker');
               const v = await waitFor('view', () => act('assignRole'));
               assert.equal(v.rows.length, 2);
@@ -277,7 +402,9 @@ try {
                 console.log(
                   'PASS',
                   host,
-                  '工作室双身份、模型切换、档位、步骤插件、Skill 隔离、验收交接、恢复、收件箱',
+                  libraryMode
+                    ? '预设、复制、归档恢复、自定义团队、重启复用、独立模型与能力、交接和收件箱'
+                    : '工作室双身份、模型切换、档位、步骤插件、Skill 隔离、验收交接、恢复、收件箱',
                 );
                 return;
               }

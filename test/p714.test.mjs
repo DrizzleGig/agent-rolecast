@@ -13,11 +13,12 @@ import { transition } from '../review/transition.mjs';
 import { session, sandbox, authorize, save } from './review-helpers.mjs';
 import { practiceStore } from '../review/ledger.mjs';
 
-test('Codex 两个精确版本可用，无法识别的版本、相似前缀不能通过', () => {
+test('Codex 三个精确版本可用，无法识别的版本、相似前缀不能通过', () => {
   for (const [value, ok] of [
     ['codex-cli 0.180.0-alpha.5', true],
     ['codex/0.179.0-alpha.5.1 (test)', true],
-    ['codex/0.180.0-alpha.5.1', false],
+    ['codex/0.180.0-alpha.5.1', true],
+    ['codex/0.180.0-alpha.5.10', false],
     ['codex-cli 0.180.0-alpha.51', false],
     ['unrecognized', false],
     [null, false],

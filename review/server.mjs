@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { readFileSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import { parseArgs } from 'node:util';
+import { teamItems, saveTeam, archiveTeam } from './teams.mjs';
 import { studioList, studioItems, saveStudio, archiveStudio, resolveAssignment } from './studio.mjs';
 import { example, refOf, assignments } from '../dist/planner/index.js';
 import { integer, shape, str } from '../dist/planner/schema.js';
@@ -18,6 +19,8 @@ import { token, digest, readJSON, ensure, fail } from './contract.mjs';
 
 const assets = new Map([
   ['/', ['index.html', 'text/html']],
+  ['/teams.mjs', ['teams.mjs', 'text/javascript']],
+  ['/teams.css', ['teams.css', 'text/css']],
   ['/studio.mjs', ['studio.mjs', 'text/javascript']],
   ['/studio.css', ['studio.css', 'text/css']],
   ['/panel.css', ['panel.css', 'text/css']],
@@ -43,6 +46,9 @@ const common = ['id', 'rev'];
 const fields = {
   list: [],
   assignment: ['spec'],
+  teamList: [],
+  saveTeam: ['spec'],
+  archiveTeam: ['spec'],
   studioList: [],
   saveStudio: ['spec'],
   archiveStudio: ['spec'],
@@ -136,7 +142,24 @@ function dispatch(engine, session, action, b) {
   const { id, rev, run, permit } = b;
   switch (action) {
     case 'assignment':
-      return resolveAssignment(engine.roles, b.spec);
+      return resolveAssignment(engine.roles, b.spec, engine.capabilities);
+    case 'teamList': {
+      const defaults = Object.fromEntries(
+        (engine.runtime ? [engine.runtime.host] : ['codex', 'dsh']).map((h) => [
+          h,
+          engine.capabilities.defaults(h),
+        ]),
+      );
+      return {
+        teams: teamItems(engine.roles, engine.capabilities, true, defaults),
+        members: studioItems(engine.roles, false, defaults),
+        defaults,
+      };
+    }
+    case 'saveTeam':
+      return saveTeam(engine, b.spec);
+    case 'archiveTeam':
+      return archiveTeam(engine, b.spec);
     case 'studioList':
       return studioList(engine);
     case 'saveStudio':
@@ -151,6 +174,8 @@ function dispatch(engine, session, action, b) {
       return engine.capabilities.save(b.spec);
     case 'list':
       return {
+        teams:
+          engine.capabilities && engine.roles.teamDir ? teamItems(engine.roles, engine.capabilities) : [],
         custom: engine.capabilities ? studioItems(engine.roles) : [],
         extensionDefaults: Object.fromEntries(
           (engine.runtime ? [engine.runtime.host] : ['codex', 'dsh']).map((host) => [
