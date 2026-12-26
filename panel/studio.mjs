@@ -1,4 +1,5 @@
-import { capabilityPicker } from './capabilities.mjs';
+import { capabilityPicker, source } from './capabilities.mjs';
+import { deliveryBrief } from './delivery.js';
 
 const svg = (d) =>
   `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
@@ -18,7 +19,7 @@ const lines = (s) =>
 const hostName = { codex: 'Codex', dsh: 'DSH' };
 const stages = ['身份设定', '模型与能力', '工作流程', '交付验收'];
 const arrow = (up) => svg(up ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6');
-const emptyStep = () => ({ name: '', instruction: '', acceptance: '', carry: true });
+const emptyStep = () => ({ actor: 'self', name: '', instruction: '', acceptance: '', carry: true });
 export async function openStudio({
   api,
   modal,
@@ -86,6 +87,7 @@ export async function openStudio({
     `<label for="ws-${k}">${label}${rows ? `<textarea id="ws-${k}" rows="${rows}" maxlength="${max}" placeholder="${h(hint)}">${h(val)}</textarea>` : `<input id="ws-${k}" maxlength="${max}" placeholder="${h(hint)}" value="${h(val)}">`}</label>`;
   function show(n) {
     tab = n;
+    if (n === 2) drawSteps();
     for (const [i, p] of all('[data-ws-view]').entries()) p.hidden = i !== tab;
     for (const [i, p] of all('[data-ws-tab]').entries())
       p.setAttribute('aria-selected', String(i === tab));
@@ -93,13 +95,128 @@ export async function openStudio({
     $('.content').scrollTop = 0;
     root.scrollTop = 0;
   }
+  let cursor = 0;
+  function actorInfo(s, i) {
+    const prep = !s.actor && i < steps.length - 1;
+    const own = !s.actor || s.actor === 'self';
+    const template = data.templates.find((t) => t.id === s.actor);
+    const other = list.find((r) => refOf(r) === s.actor && r.id !== original?.id);
+    if (!own && !template && !other) return null;
+    const card = template?.card ?? other?.card;
+    const name = own ? value('name') || '本身份' : card.name;
+    const route = own
+      ? { model: value(activeHost + '-model'), effort: value(activeHost + '-effort') }
+      : card.policy.routes[activeHost];
+    const pins = prep
+      ? []
+      : own
+        ? pickers[activeHost].pins()
+        : template
+          ? (catalog.extensionDefaults?.[activeHost]?.[template.id] ?? [])
+          : (card.bindings ?? []).filter((p) => p.host === activeHost);
+    const acceptance = prep
+      ? '按本步要求验收，不执行身份的自动检查'
+      : own
+        ? value('acceptance')
+        : card.acceptance;
+    return {
+      name,
+      route,
+      pins,
+      acceptance,
+      prep,
+      own,
+      checks: card?.delivery,
+      version: other?.revision,
+      template: own ? base.id : (template?.id ?? other.studio.template),
+      foreignOnly: !!other?.card.bindings?.length && !pins.length,
+    };
+  }
+  function actorOptions(s, i) {
+    const current = s.actor ?? '';
+    const option = (id, name) =>
+      `<option value="${h(id)}" ${current === id ? 'selected' : ''}>${h(name)}</option>`;
+    return [
+      !actorInfo(s, i) ? option(current, '身份已变更，请重新选择') : '',
+      option('self', '本身份 · ' + (value('name') || '未命名')),
+      i < steps.length - 1
+        ? option('', '本身份 · 仅准备，不带能力和自动检查')
+        : !current
+          ? option('', '本身份 · 沿用原交付设置')
+          : '',
+      '<optgroup label="项目身份">' +
+        list
+          .filter((r) => r.id !== original?.id)
+          .map((r) => option(refOf(r), r.card.name + ' · v' + r.revision))
+          .join('') +
+        '</optgroup>',
+      '<optgroup label="内置模板">' +
+        data.templates.map((t) => option(t.id, t.card.name)).join('') +
+        '</optgroup>',
+    ].join('');
+  }
+  function drawChain() {
+    $('#ws-chain').innerHTML = steps
+      .map((s, i) => {
+        const actor = actorInfo(s, i);
+        return command(
+          'step',
+          `<span class="ws-order">${String(i + 1).padStart(2, '0')}</span><span><strong>${h(s.name || '未命名步骤')}</strong><small>${h(actor?.name ?? '请选择身份')}${actor?.prep ? ' · 仅准备' : ''}</small></span>`,
+          `data-step="${i}" aria-current="${cursor === i ? 'step' : 'false'}"`,
+        );
+      })
+      .join('');
+  }
+  function drawActor() {
+    const actor = actorInfo(steps[cursor], cursor);
+    const target = $('#ws-actor');
+    if (!actor) {
+      target.innerHTML = '<span class="bad">指定版本已变更或归档。请明确选择一个可用身份。</span>';
+      return;
+    }
+    const { route, pins, acceptance, prep, version, template, foreignOnly } = actor;
+    target.innerHTML = `<div class="ws-route">${svg(signs[template])}<b>${hostName[activeHost]} · ${h(route.model)} · ${h(route.effort)}</b>${version ? '<small>v' + version + '</small>' : ''}</div>
+     <div>${prep ? '本步不带插件和 Skill' : h('插件与 Skill ' + pins.length + ' 项 · 必需 ' + pins.filter((p) => p.required).length + ' 项')}${foreignOnly ? '<span class="bad"> · 仅另一宿主已绑定</span>' : ''}</div>
+     <div class="ws-criteria">验收　${h(acceptance || '请先填写人工验收标准')}</div>
+     ${prep ? '' : command('inspect', '查看能力与自动检查', 'aria-expanded="false" class="ws-inspect"')}<div class="ws-evidence" hidden></div>`;
+  }
+  async function inspect(button) {
+    const evidence = $('.ws-evidence');
+    if (!evidence.hidden) {
+      evidence.hidden = true;
+      button.textContent = '查看能力与自动检查';
+      button.setAttribute('aria-expanded', 'false');
+      return;
+    }
+    const actor = actorInfo(steps[cursor], cursor);
+    if (!actor) return;
+    const checks = actor.own ? rule() : actor.checks;
+    button.setAttribute('aria-expanded', 'true');
+    button.textContent = '收起明细';
+    evidence.hidden = false;
+    evidence.innerHTML = `<span>${h(checks ? deliveryBrief(checks) : '无额外自动检查')}</span><div>${actor.pins.length ? '正在核对本机能力…' : '未绑定插件或 Skill'}</div>`;
+    if (!actor.pins.length) return;
+    try {
+      const { items } = await api('extensions', { host: activeHost });
+      if (!evidence.isConnected) return;
+      evidence.querySelector('div').innerHTML = actor.pins
+        .map((p) => {
+          const match = items.find((x) => x.id === p.id && x.hash === p.hash);
+          return `<p class="${match ? '' : 'bad'}">${p.required ? '必需' : '可选'} · ${match ? h((match.kind === 'skill' ? 'Skill' : '插件') + ' · ' + match.name + ' · ' + source(match)) : '已变更或不可用，请重新绑定'}</p>`;
+        })
+        .join('');
+    } catch (err) {
+      evidence.querySelector('div').textContent = err.message;
+    }
+  }
   function drawSteps() {
-    $('#ws-steps').innerHTML = steps
-      .map(
-        (s, i) => `<article data-stage="${i}">
+    cursor = Math.min(cursor, steps.length - 1);
+    const i = cursor,
+      s = steps[i];
+    drawChain();
+    $('#ws-steps').innerHTML = `<article data-stage="${i}">
    <div class="ws-step-head"><span>${String(i + 1).padStart(2, '0')}</span>
    <input aria-label="第 ${i + 1} 步名称" data-key="name" maxlength="50" value="${h(s.name)}" placeholder="阶段名称">
-   ${i === steps.length - 1 ? '<small>最终交付</small>' : ''}
    ${[
      ['up', '上移', arrow(true), i === 0],
      ['down', '下移', arrow(false), i === steps.length - 1],
@@ -113,18 +230,20 @@ export async function openStudio({
        ),
      )
      .join('')}</div>
-   <textarea data-key="instruction" rows="2" aria-label="第 ${i + 1} 步要求" placeholder="这一步具体做什么？" maxlength="800">${h(s.instruction)}</textarea>
-   <input data-key="acceptance" aria-label="第 ${i + 1} 步验收" maxlength="400" value="${h(s.acceptance)}" placeholder="${i === steps.length - 1 ? '补充要求，默认沿用最终验收标准' : '本步验收要求，留空由负责人判断'}">
-   ${i ? `<label class="ws-check"><input data-key="carry" type="checkbox" ${s.carry ? 'checked' : ''}>接收上一步已验收的正文</label>` : ''}</article>`,
-      )
-      .join('');
+   <label>执行身份<select data-key="actor" aria-label="第 ${i + 1} 步执行身份">${actorOptions(s, i)}</select></label>
+   <div id="ws-actor" aria-live="polite"></div>
+   <label>本步任务<textarea data-key="instruction" rows="2" aria-label="第 ${i + 1} 步要求" placeholder="这一步具体做什么？" maxlength="800">${h(s.instruction)}</textarea></label>
+   <input data-key="acceptance" aria-label="第 ${i + 1} 步验收" maxlength="400" value="${h(s.acceptance)}" placeholder="补充验收要求（可选）">
+   ${i ? `<label class="ws-check"><input data-key="carry" type="checkbox" ${s.carry ? 'checked' : ''}>接收上一步已验收的正文</label>` : '<small>第一步只接收明确选定的原文</small>'}</article>`;
+    drawActor();
+    $('[data-studio=reviewer]').disabled = steps.length >= 6;
     $('[data-studio=add]').disabled = steps.length >= 6;
     sync();
   }
   function sync() {
     $('#ws-caption').textContent = value('name') || '未命名身份';
     $('#ws-meta').textContent = steps.length + ' 步 · 每步独立验收';
-    $('#ws-count').textContent = '共 ' + steps.length + ' 步，全部启动将派遣 ' + steps.length + ' 次';
+    $('#ws-count').textContent = '协作流程 · ' + steps.length + ' 步';
   }
   const selectOptions = (items, chosen) =>
     [...new Set([...items, chosen].filter(Boolean))]
@@ -148,6 +267,7 @@ export async function openStudio({
       b.setAttribute('aria-pressed', String(b.dataset.hostTab === host));
   }
   function render(record, template = 'writer', blank = false, copy = false) {
+    cursor = 0;
     original = copy ? null : record;
     base = data.templates.find((x) => x.id === (record?.studio.template ?? template));
     const c = structuredClone(record?.card ?? base.card);
@@ -155,6 +275,7 @@ export async function openStudio({
     steps = structuredClone(
       record?.studio.steps ?? [
         {
+          actor: 'self',
           name: '提交成稿',
           instruction: '按任务描述和交付标准完成最终稿。',
           acceptance: '',
@@ -195,12 +316,12 @@ export async function openStudio({
       <section class="capabilities"></section></div>`,
         )
         .join('')}
-      <p class="ws-tip">工作流程各步使用所选模型和档位。插件与 Skill 只用于最后一步。${foreign ? '另一宿主沿用已存设置或模板默认值，切换到对应面板可编辑。' : ''}只在一侧绑定能力时，另一宿主需先配置自己的绑定。</p>
+      <p class="ws-tip">选择本身份执行的步骤使用这里的模型和能力。协作身份沿用各自的设置。内置模板在保存时采用当前默认绑定。${foreign ? '另一宿主沿用已存设置或模板默认值，切换到对应面板可编辑。' : ''}只在一侧绑定能力时，另一宿主需先配置自己的绑定。</p>
     </section>
     <section data-ws-view hidden>
-      <div class="row spread"><b id="ws-count"></b>${command('add', svg('M5 12h14M12 5v14') + '添加步骤')}</div>
-      <small>依序执行。上一项验收后手动启动下一项。取消接收只保留先后顺序。</small>
-      <div id="ws-steps"></div>
+      <div class="row spread ws-tools"><b id="ws-count"></b><div class="row">${command('reviewer', svg(signs.reviewer) + '加审阅')}${command('add', svg('M5 12h14M12 5v14') + '添加步骤', 'class="main"')}</div></div>
+      <div class="ws-layout"><div><nav id="ws-chain" aria-label="协作步骤"></nav><p class="ws-note">每步独立验收，依次手动启动。只使用所选身份的配置，不展开它的流程。</p></div>
+      <div id="ws-steps"></div></div>
     </section>
     <section data-ws-view hidden>
       ${field('deliverable', '最终交付物', blank ? '' : c.deliverable, 500)}
@@ -281,8 +402,15 @@ export async function openStudio({
     ];
     if (pins.length) card.bindings = pins;
     else delete card.bindings;
+    const unavailable = steps.findIndex((s, i) => !actorInfo(s, i));
+    if (unavailable >= 0) {
+      cursor = unavailable;
+      show(2);
+      throw Error('第 ' + (cursor + 1) + ' 步的身份已变更，请重新选择。');
+    }
     const incomplete = steps.findIndex((s) => !s.name.trim() || !s.instruction.trim());
     if (incomplete !== -1) {
+      cursor = incomplete;
       show(2);
       throw Error('请补全第 ' + (incomplete + 1) + ' 步的名称与要求。');
     }
@@ -298,7 +426,19 @@ export async function openStudio({
       card,
       studio: {
         template: base.id,
-        steps,
+        steps: steps.map(({ pins, actor, ...step }) =>
+          actor
+            ? {
+                ...step,
+                actor,
+                ...(data.templates.some((t) => t.id === actor)
+                  ? {
+                      expected: hosts.flatMap((host) => catalog.extensionDefaults?.[host]?.[actor] ?? []),
+                    }
+                  : {}),
+              }
+            : step,
+        ),
         keywords: value('keywords')
           .split(/[,，、\n]/)
           .map((x) => x.trim())
@@ -313,6 +453,10 @@ export async function openStudio({
     if (stage && e.target.dataset.key)
       steps[Number(stage.dataset.stage)][e.target.dataset.key] =
         e.target.type === 'checkbox' ? e.target.checked : e.target.value;
+    if (stage && ['actor', 'name'].includes(e.target.dataset.key)) {
+      drawChain();
+      drawActor();
+    }
     if (e.target.id === 'ws-name') sync();
     for (const host of hosts) if (e.target.id === 'ws-' + host + '-model') effort(host);
     if (e.target.closest('[data-ws-view]') && $('#ws-result')) $('#ws-result').textContent = '';
@@ -360,8 +504,25 @@ export async function openStudio({
           return render(original, base.id, false, true);
         case 'preset':
           return render(null, b.dataset.template);
+        case 'inspect':
+          return await inspect(b);
+        case 'step':
+          cursor = Number(b.dataset.step);
+          drawSteps();
+          return;
+        case 'reviewer':
         case 'add':
-          steps.push(emptyStep());
+          steps.push(
+            action === 'add'
+              ? emptyStep()
+              : {
+                  ...emptyStep(),
+                  actor: 'reviewer',
+                  name: '交付前审阅',
+                  instruction: '核对上一步的内容，按影响列出问题、依据和修改建议。',
+                },
+          );
+          cursor = steps.length - 1;
           break;
         case 'remove':
           steps.splice(i, 1);
@@ -370,6 +531,7 @@ export async function openStudio({
         case 'down': {
           const to = i + (action === 'up' ? -1 : 1);
           [steps[to], steps[i]] = [steps[i], steps[to]];
+          cursor = to;
           break;
         }
         case 'test': {
@@ -405,14 +567,10 @@ export async function openStudio({
       }
       dirty = true;
       drawSteps();
-      if (action === 'add') all('[data-key=name]').at(-1).focus();
-      if (action === 'up' || action === 'down') {
-        const at = i + (action === 'up' ? -1 : 1);
-        const target = all('[data-stage]')[at];
-        target.querySelector('[data-key=name]').focus({ preventScroll: true });
-        target.scrollIntoView({ block: 'nearest' });
-      }
+      $('[data-step="' + cursor + '"]').scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      if (action === 'add' || action === 'reviewer') $('[data-key=name]').focus();
     } catch (err) {
+      if (err.code === 'STALE_ROLE') show(2);
       if (['ROUTE', 'EXTENSION_CHANGED'].includes(err.code)) show(1);
       notify(err.message, true);
     } finally {

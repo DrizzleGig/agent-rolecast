@@ -74,12 +74,25 @@ export function rolePicker({ catalog, plan, h, btn, api, selection, text = '', p
     detail.hidden = !active;
     caps.paint(get('.capabilities'), host, active?.custom ? null : active);
     if (!active) return;
+    if (active.custom) {
+      const flow = active.flow;
+      const unavailable = flow.some((s) => s.unavailable);
+      const foreignOnly = flow.some(
+        (s) => !s.unavailable && !s.bound[host] && Object.values(s.bound).some(Boolean),
+      );
+      if (unavailable || foreignOnly)
+        for (const button of root.querySelectorAll('.role-submit button')) button.disabled = true;
+      detail.innerHTML = `<div class="row spread"><b>${h(active.name)} · ${flow.length} 步</b>${btn('studio', '编辑身份', 'ghost', active.id)}</div>
+       <div class="rc-flow">${flow.map((s, i) => `<div><strong>${h(i + 1 + ' · ' + active.steps[i].name)}</strong><b>${h(s.name)}</b>${s.unavailable ? '<small class="bad">身份已归档或变更</small>' : `<small>${h(s.routes[host].model)} · ${h(s.routes[host].effort)} · ${s.bound[host]} 项能力</small><small>${i ? (active.steps[i].carry ? '接收上一步正文' : '只等待验收') : '开始'} · ${h(s.delivery)}</small>`}</div>`).join('')}</div>
+       ${unavailable ? '<p class="bad">请编辑流程并重新选择标记的身份，已建草稿不受影响。</p>' : ''}
+       ${foreignOnly ? '<p class="bad">有步骤只在另一宿主绑定了能力，请先为当前宿主配置相应身份。</p>' : ''}
+       <p>${h(flow.at(-1).acceptance ?? '')}</p>
+       ${flow.length > 1 ? '<small>每步独立验收。只有第一步读取所选原文，最后一步负责文件草稿。</small>' : ''}`;
+      return;
+    }
     const route = active.routes?.[host];
     detail.innerHTML = `<div class="row spread"><b>${h(active.name)} · ${h(active.delivery)}</b><span class="role-route">${route ? h(route.model) + ' · ' + h(route.effort) + ' · 已锁定' : '本地清单 · 无模型请求'}</span></div>
     <p>${h(active.acceptance)}</p>
-    ${active.custom ? '<div class="studio-flow">' + active.steps.map((s, i) => '<span>' + h(i + 1 + ' · ' + s.name) + '</span>').join('') + '</div><div class="row spread"><small>' + h(active.steps.length) + ' 项工作，逐步验收 · 当前宿主绑定 ' + h(active.bound[host]) + ' 项能力</small>' + btn('studio', '编辑身份', 'ghost', active.id) + '</div>' : ''}
-    ${active.custom && active.steps.length > 1 ? '<small>只有第一步读取所选原文，后续步骤按交接设置接收正文。文件草稿、插件与 Skill 用于最后一步。</small>' : ''}
-    ${active.custom && !active.bound[host] && Object.values(active.bound).some(Boolean) ? '<p class="bad">仅另一宿主绑定了能力，请先为当前宿主设置绑定。</p>' : ''}
     ${active.missing ? '<p class="bad">此宿主缺少指定组合，草稿将暂停，系统不会自动换用其他模型。</p>' : ''}
     ${route ? '' : '<div class="role-tools">核对 package.json 与已指定文件，不执行发布。</div>'}`;
   }
@@ -116,7 +129,10 @@ export function rolePicker({ catalog, plan, h, btn, api, selection, text = '', p
       const writes = [...requiredFiles, ...optional];
       if (new Set(writes.map((x) => x.toLowerCase())).size !== writes.length)
         throw Error('同一路径只能列一次，请选择必交或可选。');
-      if (writes.length && ['reviewer', 'release'].includes(active.template ?? role))
+      if (
+        writes.length &&
+        ['reviewer', 'release'].includes(active.flow?.at(-1)?.template ?? active.template ?? role)
+      )
         throw Error('审阅与核包不提供文件写入权限，请清空交付路径或选择其他身份。');
       const bindings = caps.pins();
       const draft = await api('assignment', {

@@ -9,12 +9,17 @@ import pkg from '../package.json' with { type: 'json' };
 
 const cli =
   process.env.npm_execpath ?? join(dirname(process.execPath), 'node_modules/npm/bin/npm-cli.js');
-const out = join(repo, '.p90'),
+const out = join(repo, '.p100'),
   old = join(repo, '.p6', 'agent-rolecast-0.0.1-p6.0.tgz');
 const prev = '0.0.1-p6.0';
 const released = join(repo, 'releases', '0.7.12', 'agent-rolecast-0.7.12.tgz');
 const preview = join(repo, '.p714', 'agent-rolecast-0.7.14.tgz');
 const include714 = existsSync(preview);
+const stable90 = join(repo, 'releases', '0.9.0', 'agent-rolecast-0.9.0.tgz');
+assert.equal(
+  createHash('sha256').update(readFileSync(stable90)).digest('hex'),
+  '878febfc4cc20135c8544a1299d25cd91c10e456f048b251f15d5d4246148bb9',
+);
 const stable80 = join(repo, 'releases', '0.8.0', 'agent-rolecast-0.8.0.tgz');
 assert.equal(
   createHash('sha256').update(readFileSync(stable80)).digest('hex'),
@@ -63,6 +68,7 @@ for (const f of [
   'docs/P7.14.zh-CN.md',
   'docs/P8.zh-CN.md',
   'docs/P9.zh-CN.md',
+  'docs/P10.zh-CN.md',
   'review/studio.mjs',
   'panel/studio.mjs',
   'panel/studio.css',
@@ -246,8 +252,30 @@ for (const beat of hasBeat ? [false, true] : [false]) {
     const format12 = probe(
       "const {roleDraft}=await import('./node_modules/agent-rolecast/dist/planner/index.js');const host='dsh',catalog=await e.capabilities.scan(host),{id,hash}=catalog.items.find(x=>x.origin==='builtin'&&x.kind==='tool');const key=e.create({host,draft:roleDraft({title:'写一句文案',bindings:[{id,hash,host,required:true}]})});const s='a'.repeat(40),t=e.review(s,key,1,['T1']);e.confirm(s,t.key,t.seal,false,false,false,true);console.log(key)",
     );
+    install(stable90);
+    assert.equal(rc('--version').trim(), '0.9.0');
+    const legacyRef = probe(`
+      const {assignments}=await import('./node_modules/agent-rolecast/dist/planner/index.js');
+      const {saveStudio}=await import('./node_modules/agent-rolecast/review/studio.mjs');
+      const card=structuredClone(assignments.find(r=>r.id==='writer').card);
+      const host='dsh',catalog=await e.capabilities.scan(host),{id,hash}=catalog.items.find(x=>x.origin==='builtin'&&x.kind==='tool');
+      card.name='Legacy author';card.bindings=[{host,id,hash,required:true}];card.delivery={format:'text',required:['published']};
+      const studio={template:'writer',keywords:['legacy'],steps:[{name:'Research',instruction:'Notes',carry:false},{name:'Write',instruction:'Story',carry:true}]};
+      console.log(await saveStudio(e,{ref:null,card,studio}));
+    `);
+    const previousDraft = JSON.parse(rc('assign', 'legacy copy', '--role', legacyRef));
     install(artifact);
     checkBeat();
+    const restoredDraft = JSON.parse(rc('assign', 'legacy copy', '--role', legacyRef));
+    assert.deepEqual(restoredDraft, previousDraft);
+    const [preparation, delivery] = Object.values(restoredDraft.roles);
+    assert.ok(
+      !preparation.bindings &&
+        !preparation.delivery &&
+        delivery.bindings.length === 1 &&
+        delivery.delivery.required[0] === 'published',
+    );
+    console.log('PASS v0.9.0 role, bindings and handoff unchanged on ' + pkg.version);
     assert.equal(
       probe(
         "const r=e.view('" +
@@ -418,7 +446,7 @@ for (const beat of hasBeat ? [false, true] : [false]) {
     checks.push({
       beat,
       upgrade: prev,
-      via: ['0.7.12', '0.7.13', ...(include714 ? ['0.7.14'] : []), '0.8.0'],
+      via: ['0.7.12', '0.7.13', ...(include714 ? ['0.7.14'] : []), '0.8.0', '0.9.0'],
       version: pkg.version,
       savedRoles: true,
       configPreserved: true,

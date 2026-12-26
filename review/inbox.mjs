@@ -70,7 +70,9 @@ export function inbox(options) {
       rows: preview.rows.map((r) => ({
         id: r.id,
         role: r.ref,
-        ...(r.role.card.bindings?.length ? { boundCount: r.role.card.bindings.length } : {}),
+        ...(r.role.card.bindings?.length
+          ? { boundCount: r.role.card.bindings.filter((p) => p.host === host).length }
+          : {}),
         model: r.route?.model,
         effort: r.route?.effort,
         blocked: r.errors,

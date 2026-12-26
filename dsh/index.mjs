@@ -44,7 +44,12 @@ export function sidebar(ctx, { home } = {}) {
             id: r.id,
             name: r.name,
             summary: r.steps.length + ' 步 · ' + r.summary,
-            route: r.routes.dsh,
+            flow: r.flow.map((s, i) => ({
+              step: r.steps[i].name,
+              name: s.name,
+              route: s.routes?.dsh,
+              count: s.bound?.dsh ?? 0,
+            })),
           });
         return {
           ok: true,

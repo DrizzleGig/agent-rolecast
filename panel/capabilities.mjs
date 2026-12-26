@@ -5,7 +5,7 @@ const origins = {
   plugin: '已装插件',
   builtin: 'Rolecast 内置',
 };
-const source = (x) =>
+export const source = (x) =>
   [
     origins[x.origin],
     x.plugin && x.origin !== 'builtin' ? x.plugin : '',

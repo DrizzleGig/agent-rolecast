@@ -26,7 +26,7 @@ export const studyFormatV4 = 'agent-rolecast/panel-evaluation-v4';
 export const studyFormatV5 = 'agent-rolecast/panel-evaluation-v5';
 export const studyFormatV6 = formatV6;
 export const studyFormatV7 = currentFormat;
-export const studyBuild = '0.9.0';
+export const studyBuild = '0.10.0';
 const v4Builds = ['0.7.10', '0.0.1-p7.10'];
 export const isStudy = (x) =>
   [
@@ -727,14 +727,24 @@ export function summarizeStudy(data) {
   if (v3)
     check(
       (v7
-        ? ['0.7.13', '0.7.14', '0.8.0', studyBuild]
+        ? ['0.7.13', '0.7.14', '0.8.0', '0.9.0', studyBuild]
         : v6
           ? ['0.7.12']
           : v5
             ? ['0.7.11']
             : v4
               ? v4Builds
-              : [...v4Builds, '0.7.11', '0.7.12', '0.7.13', '0.7.14', '0.8.0', studyBuild, '0.0.1-p7.9']
+              : [
+                  ...v4Builds,
+                  '0.7.11',
+                  '0.7.12',
+                  '0.7.13',
+                  '0.7.14',
+                  '0.8.0',
+                  '0.9.0',
+                  studyBuild,
+                  '0.0.1-p7.9',
+                ]
       ).includes(data.build) &&
         typeof data.session === 'string' &&
         /^[0-9a-f]{8}$/.test(data.session),

@@ -158,14 +158,33 @@ window.__ModuleLoader__.load({
                     null,
                     selected ? selected.summary : '写文案、整理文档、审阅证据等，提交时自动匹配。',
                   ),
-                  selected &&
-                    h(
-                      'small',
-                      null,
-                      selected.route
-                        ? selected.route.model + ' · ' + selected.route.effort + ' · 已锁定'
-                        : '本地清单 · 无模型请求',
-                    ),
+                  selected?.flow
+                    ? h(
+                        'ol',
+                        null,
+                        ...selected.flow.map((r, i) =>
+                          h(
+                            'li',
+                            { key: i },
+                            h('b', null, r.step + ' · ' + r.name),
+                            h(
+                              'div',
+                              null,
+                              r.route
+                                ? r.route.model + ' · ' + r.route.effort + ' · ' + r.count + ' 项能力'
+                                : '请在工作室重新指定身份',
+                            ),
+                          ),
+                        ),
+                      )
+                    : selected &&
+                        h(
+                          'small',
+                          null,
+                          selected.route
+                            ? selected.route.model + ' · ' + selected.route.effort + ' · 已锁定'
+                            : '本地清单 · 无模型请求',
+                        ),
                   h(
                     'p',
                     { className: 'hint' },

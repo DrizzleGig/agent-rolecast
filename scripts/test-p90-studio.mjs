@@ -6,15 +6,16 @@ import { isolated } from '../p0/process.mjs';
 import { lab } from '../p0/wire.mjs';
 import { configure, exe } from '../p0/codex.mjs';
 const base = process.argv.includes('--installed')
-  ? '../.p90/package-smoke/node_modules/agent-rolecast/'
+  ? '../.p100/package-smoke/node_modules/agent-rolecast/'
   : '../';
 const { startPanel } = await import(base + 'review/server.mjs');
 const { inbox } = await import(base + 'review/inbox.mjs');
 
-mkdirSync('.p90', { recursive: true });
+mkdirSync('.p100', { recursive: true });
 const browser = await chromium.launch({ channel: 'msedge', headless: true });
 const line = '墨页，草稿的新家。';
 const errors = [];
+const team = process.argv.includes('--team');
 try {
   for (const host of ['codex', 'dsh']) {
     if (process.argv[2] && ['codex', 'dsh'].includes(process.argv[2]) && host !== process.argv[2])
@@ -26,6 +27,12 @@ try {
           host === 'codex' ? 'responses' : 'messages',
           ({ rec, n, body }) => {
             payloads.push(JSON.stringify(body));
+            if (team) {
+              const text = n <= 2 ? '已确认的受众星河' : line;
+              return n % 2
+                ? { replyModel: rec.model, tool: 'rolecast_check', args: { plugin: 'P1', text } }
+                : { replyModel: rec.model, text };
+            }
             return n === 2
               ? { replyModel: rec.model, tool: 'rolecast_check', args: { plugin: 'P1', text: line } }
               : { replyModel: rec.model, text: n === 1 ? '已确认的受众星河' : line };
@@ -41,6 +48,27 @@ try {
               join(dir, 'SKILL.md'),
               '---\nname: brand-guide\ndescription: 本项目品牌写作规范\n---\n品牌名保留原样，只写一行。',
             );
+            if (team) {
+              const skill = join(dir, '..', 'audience-plan');
+              mkdirSync(skill, { recursive: true });
+              writeFileSync(
+                join(skill, 'SKILL.md'),
+                '---\nname: audience-plan\ndescription: 策划指南\n---\n受众星图只在第一步使用。',
+              );
+              const plug = join(home, 'plugins', 'audience-review');
+              mkdirSync(plug, { recursive: true });
+              writeFileSync(
+                join(plug, 'rolecast.plugin.json'),
+                JSON.stringify({
+                  format: 'rolecast/check-v1',
+                  version: '1',
+                  name: '受众代号检查',
+                  description: '只核对代号',
+                  roles: ['editor'],
+                  rules: { required: ['星河'], maxChars: 16 },
+                }),
+              );
+            }
             const open = () =>
               startPanel({
                 home,
@@ -50,7 +78,7 @@ try {
                   : {
                       dsh: true,
                       provider: 'deepseek-official',
-                      models: ['deepseek-flash'],
+                      models: team ? ['deepseek-flash', 'deepseek-v4-pro'] : ['deepseek-flash'],
                       fixture: { url },
                       capabilityOptions: { dshHome, agentsHome: join(ctx.home, 'agents') },
                     }),
@@ -86,7 +114,7 @@ try {
               assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
             const capture = async (name) =>
               page.screenshot({
-                path: '.p90/' + host + '-' + name + '.png',
+                path: '.p100/' + host + (team ? '-team-' : '-') + name + '.png',
                 fullPage: !(await page.locator('#sheet[open]').count()),
               });
             try {
@@ -101,6 +129,27 @@ try {
               const title = '为墨页写一条产品标语';
               await page.fill('#role-title', title);
               await act('studio');
+              let member;
+              const model = host === 'codex' ? 'gpt-6.3-astra' : 'deepseek-v4-pro';
+              const firstEffort = host === 'codex' ? 'high' : 'low';
+              if (team) {
+                await page.click('[data-template=editor]');
+                await fill('name', '策略编辑');
+                await tab(1);
+                await page.selectOption('#ws-' + host + '-model', model);
+                await page.selectOption('#ws-' + host + '-effort', firstEffort);
+                await waitFor('extensions', () => local('toggle'));
+                await page.selectOption('#sheet [aria-label="绑定 audience-plan"]', 'required');
+                await page.selectOption('#sheet [aria-label="绑定 受众代号检查"]', 'required');
+                await tab(3);
+                await fill('required', '星河');
+                await fill('forbidden', '墨页');
+                await fill('acceptance', '受众定位具体可查');
+                member = await waitFor('saveStudio', () => studio('save'));
+                await close();
+                await act('studio');
+                await page.click('[data-template=writer]');
+              }
               await fill('name', '品牌主笔');
               await fill('keywords', '产品标语，品牌故事');
               page.once('dialog', (dialog) => dialog.dismiss());
@@ -126,6 +175,29 @@ try {
                 '给出目标人群及其最关注的问题。',
               );
               await studio('up');
+              await page.selectOption('[data-key=actor]', team ? member : '');
+              if (team) {
+                assert.match(await page.innerText('#ws-actor'), /受众定位具体可查/);
+                await studio('reviewer');
+                assert.equal(await page.inputValue('[data-key=actor]'), 'reviewer');
+                await capture('reviewer');
+                await studio('remove');
+                await page.click('[data-step="0"]');
+                assert.equal(await page.inputValue('[data-key=actor]'), member);
+                await capture('member');
+                await waitFor('extensions', () => studio('inspect'));
+                await page
+                  .locator('.ws-evidence')
+                  .getByText(/audience-plan/)
+                  .waitFor();
+                const proof = await page.innerText('.ws-evidence');
+                assert.match(proof, /受众代号检查/);
+                assert.match(proof, /星河/);
+                assert.doesNotMatch(proof, /brand-guide/);
+                await capture('inspect');
+                await studio('inspect');
+              }
+              await page.click('[data-step="1"]');
               await page.check('[data-stage="1"] [data-key=carry]');
               await page.locator('.ws-main').evaluate((node) => (node.scrollTop = 0));
               await capture('workflow');
@@ -149,7 +221,7 @@ try {
               const b = box.prepare({ assignment: { title } });
               assert.equal(b.rows.length, 2);
               assert.equal(b.rows[1].boundCount, 2);
-              assert.equal(b.rows[0].effort, effort);
+              assert.equal(b.rows[0].effort, team ? firstEffort : effort);
               assert.equal(b.rows[1].effort, effort);
               assert.ok(!JSON.stringify(b).includes('brand-guide'));
               await server.close();
@@ -165,7 +237,19 @@ try {
               assert.equal(v.rows.length, 2);
               assert.deepEqual(v.rows[1].contract.receiveFrom, ['T1']);
               for (const r of v.rows) assert.deepEqual(r.contract.blocked, []);
-              assert.equal(v.rows[0].contract.extensions, undefined);
+              if (team) {
+                const [one, two] = v.rows.map((r) => r.contract);
+                assert.equal(one.route.model, model);
+                assert.equal(one.route.effort, firstEffort);
+                assert.equal(one.persona.card.name, '策略编辑');
+                assert.equal(two.persona.card.name, '品牌主笔');
+                assert.equal(one.extensions.items.length, 2);
+                assert.ok(
+                  one.extensions.items.every((x) => !two.extensions.items.some((y) => y.id === x.id)),
+                );
+                assert.deepEqual(one.persona.card.delivery.required, ['星河']);
+                assert.deepEqual(two.persona.card.delivery.required, ['墨页']);
+              } else assert.equal(v.rows[0].contract.extensions, undefined);
               assert.equal(v.rows[1].contract.extensions.items.length, 2);
               await act('all');
               await act('review');
@@ -176,12 +260,27 @@ try {
               for (let i = 0; i < 2; i++) {
                 if (i) await act('start');
                 await act('accept');
-                if (!i) assert.equal(requests.length, 1);
+                if (!i && !team) assert.equal(requests.length, 1);
                 else assert.match(await page.innerText('#sheet .cap-summary'), /调用 1 次/);
                 await act('doAccept');
                 await close();
               }
-              assert.equal(requests.length, 3);
+              assert.equal(requests.length, team ? 4 : 3);
+              if (team) {
+                assert.ok(payloads[0].includes('受众星图只在第一步使用'));
+                assert.ok(!payloads[2].includes('受众星图只在第一步使用'));
+                assert.ok(
+                  payloads[2].includes('品牌名保留原样') && payloads[2].includes('已确认的受众星河'),
+                );
+                assert.deepEqual(uncaught, []);
+                await capture('receipt');
+                console.log(
+                  'PASS',
+                  host,
+                  '工作室双身份、模型切换、档位、步骤插件、Skill 隔离、验收交接、恢复、收件箱',
+                );
+                return;
+              }
               assert.ok(!payloads[0].includes('品牌名保留原样'));
               assert.ok(
                 payloads[1].includes('品牌名保留原样') && payloads[1].includes('已确认的受众星河'),
