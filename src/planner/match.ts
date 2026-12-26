@@ -17,9 +17,52 @@ type TeamHint = {
   name: string;
   keywords: string[];
   preset?: boolean;
+  stamp?: string;
   archived?: boolean;
   flow?: { unavailable?: boolean; bound?: Record<string, number> }[];
 };
+// Kept local to the panel and ledger. Never send a goal to a ranking service.
+export function workCategory(goal: string) {
+  const text = goal.toLowerCase();
+  if (/文档|指南|教程|readme|手册|安装步骤|documentation/.test(text)) return '文档';
+  if (/文案|品牌|标语|宣传|推文|营销|广告|copywriting|slogan/.test(text)) return '文案';
+  if (/开发|重构|修复|实现|设计|implement|develop/.test(text)) return '开发';
+  if (/审查|审阅|检查|评审|复核|核查|review|verify/.test(text)) return '审查';
+  return '其他';
+}
+export function historyPicks(
+  title: string,
+  teams: TeamHint[],
+  host: string,
+  signals: { ref: string; stamp: string; category: string; total: number; good: number }[],
+) {
+  const category = workCategory(title);
+  if (category === '其他' || /不用团队|不要团队|单人|只需一人|single role/i.test(title)) return [];
+  return signals
+    .filter(
+      (s) =>
+        s.category === category &&
+        s.total >= 3 &&
+        s.good * 3 >= s.total * 2 &&
+        teams.some(
+          (t) =>
+            t.id === s.ref &&
+            t.stamp === s.stamp &&
+            !t.archived &&
+            t.flow?.every(
+              (f) =>
+                !f.unavailable && (!f.bound || !!f.bound[host] || !Object.values(f.bound).some(Boolean)),
+            ),
+        ),
+    )
+    .sort(
+      (a, b) =>
+        (b.good + 1) / (b.total + 2) - (a.good + 1) / (a.total + 2) ||
+        b.total - a.total ||
+        a.ref.localeCompare(b.ref),
+    )
+    .slice(0, 2);
+}
 // High-confidence multi-stage intents only. Never promote an ordinary single-role request.
 export function recommendTeams(title: string, teams: TeamHint[], host?: string) {
   const text = title.trim().toLowerCase();

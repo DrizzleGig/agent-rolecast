@@ -9,6 +9,7 @@ import {
 } from './quick.mjs';
 import { capabilityPicker, extensionSummary } from './capabilities.mjs';
 import { board, returned, reworkUI } from './console.mjs';
+import { openLearning } from './learning.mjs';
 import { openTeams } from './teams.mjs';
 import { openStudio } from './studio.mjs';
 import { pilotUI } from './pilot.mjs';
@@ -213,7 +214,7 @@ function tip(s) {
 }
 function modal(title, body, actions = '') {
   if (sheet.open) sheet.close();
-  sheet.classList.remove('studio-dialog', 'teams-dialog');
+  sheet.classList.remove('studio-dialog', 'teams-dialog', 'learning-dialog');
   sheet.innerHTML = `<div class="row spread dialog-head"><h2 id="sheet-title">${h(title)}</h2>${btn('close', '关闭', 'ghost')}</div><div class="content stack">${body}<div id="error" hidden></div></div>${actions ? '<footer class="row">' + actions + '</footer>' : ''}`;
   if ($('#decision-error')) $('#decision-error').append($('#error'));
   exercise?.modal();
@@ -1020,7 +1021,7 @@ function render() {
       p.host.toUpperCase() + ' · ' + p.goal + ' · ' + brief(p.id).slice(0, 5),
     ]),
     plan.id,
-  )}</select>${exercise ? '' : btn('roles', '按身份分工', 'main') + btn('studio', '身份工作室', 'studio-link') + btn('teams', '团队工作流', 'team-link')}${btn('new', '新建分工')}${catalog.live ? btn('inbox', '待审草稿') : ''}</div><div class="row">${readOnly() ? '' : btn('advanced', '编辑方案与宿主', 'ghost')}${btn('refresh', '刷新记录')}</div></div>
+  )}</select>${exercise ? '' : btn('roles', '按身份分工', 'main') + btn('studio', '身份工作室', 'studio-link') + btn('teams', '团队工作流', 'team-link')}${!exercise && plan.rows.length === 1 ? btn('learning', '学习中心', 'lc-entry') : ''}${btn('new', '新建分工')}${catalog.live ? btn('inbox', '待审草稿') : ''}</div><div class="row">${readOnly() ? '' : btn('advanced', '编辑方案与宿主', 'ghost')}${btn('refresh', '刷新记录')}</div></div>
  <div class="intro"><div class="row"><h1>${h(plan.goal)}</h1>${tag('版本 ' + plan.revision, 'good')}</div>
  <p class="sub">主会话　${h(plan.main ?? '未声明')}　·　${h(host.host.toUpperCase())} / ${h(host.name)}　·　最多并发 ${plan.parallel} 项</p></div>
  ${!exercise && tab === 'tasks' && (plan.rows.length > 1 || plan.automation) ? pilot.bar(plan, readOnly()) : ''}
@@ -1812,6 +1813,17 @@ async function act(action, id) {
       return pilot.grant(scope());
     case 'stopAuto':
       return pilot.stop();
+    case 'learning':
+      return openLearning({
+        api,
+        h,
+        modal,
+        sheet,
+        plan,
+        catalog,
+        host: catalog.host ?? $('#host')?.value ?? plan?.host.host ?? 'codex',
+        onClone: (ref, stamp) => act('learnClone', { ref, stamp }),
+      });
     case 'outcomes':
       return pilot.stats();
     case 'tune':
@@ -2011,9 +2023,10 @@ async function act(action, id) {
     case 'switch':
       tab = 'tasks';
       return load(id);
+    case 'learnClone':
     case 'teams':
     case 'studio': {
-      const container = sheet.open ? sheet : main;
+      const container = sheet.open && action !== 'learnClone' ? sheet : main;
       const text = container.querySelector('#role-title')?.value ?? '';
       const preferredHost = container.querySelector('#host')?.value ?? plan?.host.host;
       const carry = Object.fromEntries(
@@ -2022,14 +2035,15 @@ async function act(action, id) {
           container.querySelector('#' + k)?.value ?? '',
         ]),
       );
-      return (action === 'teams' ? openTeams : openStudio)({
+      return (action !== 'studio' ? openTeams : openStudio)({
         api,
         modal,
         sheet,
         btn,
         h,
         catalog,
-        id,
+        id: action === 'learnClone' ? id.ref : id,
+        cloneStamp: action === 'learnClone' ? id.stamp : null,
         preferredHost,
         checkDelivery,
         done: async (selection) => {
@@ -2503,6 +2517,9 @@ async function act(action, id) {
   }
   await load(plan.id);
 }
+// Reads can overlap a foreground scheduler tick. Keep one inspection request
+// bound to the same run. Never queue approval, acceptance, rating or dispatch.
+let inspection;
 async function guarded(fn) {
   if (busy) return;
   busy = true;
@@ -2513,6 +2530,24 @@ async function guarded(fn) {
   } finally {
     busy = false;
     exercise?.sync();
+    const queued = inspection;
+    inspection = null;
+    if (
+      queued &&
+      !sheet.open &&
+      !pendingWrite &&
+      plan?.id === queued.plan &&
+      plan.revision === queued.rev &&
+      !document.hidden
+    ) {
+      const row = plan.rows.find((x) => x.id === queued.id);
+      if (
+        !queued.run ||
+        (row?.state === 'completed' && row.run?.id === queued.run && row.run?.resultHash === queued.hash)
+      )
+        void guarded(() => act(queued.action, queued.id));
+      else tip('交付状态已变化，请核对最新记录。');
+    }
   }
 }
 document.addEventListener('input', (e) => {
@@ -2550,6 +2585,22 @@ document.addEventListener('click', (event) => {
   if (button?.dataset.do === 'stopAuto' && busy && pilot.running()) {
     pilot.stop().catch(problem);
     return;
+  }
+  if (button && !button.disabled && busy && plan && !exercise && !sheet.open) {
+    const { do: action, id } = button.dataset;
+    const row = plan.rows.find((x) => x.id === id);
+    const openResult = ['boardAccept', 'accept'].includes(action) && row?.state === 'completed';
+    if (openResult || ['outcomes', 'learning'].includes(action)) {
+      inspection = {
+        action,
+        id,
+        plan: plan.id,
+        rev: plan.revision,
+        run: openResult ? row.run.id : null,
+        hash: row?.run?.resultHash,
+      };
+      return;
+    }
   }
   if (button && !button.disabled) guarded(() => act(button.dataset.do, button.dataset.id));
 });

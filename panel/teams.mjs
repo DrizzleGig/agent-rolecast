@@ -16,7 +16,7 @@ const paths = {
 const icon = (k) =>
   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[k]}"/></svg>`;
 const blank = () => ({ actor: 'writer', name: '', instruction: '', acceptance: '', carry: true });
-export async function openTeams({ api, modal, sheet, h, catalog, id, preferredHost, done }) {
+export async function openTeams({ api, modal, sheet, h, catalog, id, preferredHost, done, cloneStamp }) {
   const { teams, members, defaults } = await api('teamList');
   const host = catalog.host ?? preferredHost ?? 'codex';
   const templates = catalog.assignments.filter((t) => t.id !== 'release');
@@ -476,7 +476,9 @@ export async function openTeams({ api, modal, sheet, h, catalog, id, preferredHo
   );
   const existing = pick(id),
     identity = members.find((x) => x.id === id);
-  if (existing && !existing.archived) begin(existing);
+  if (cloneStamp && (!existing || existing.archived || existing.stamp !== cloneStamp))
+    throw Error('团队版本已变化，请刷新后重新核对');
+  if (existing && !existing.archived) begin(existing, !!cloneStamp);
   else if (identity && identity.flow.every((s) => !s.prepare && !s.unavailable))
     begin(identity, false, true);
   else gallery();

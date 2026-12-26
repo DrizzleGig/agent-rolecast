@@ -5,6 +5,7 @@ import { spawn } from 'node:child_process';
 import { parseArgs } from 'node:util';
 import { exportTeam, importTeam } from './transfer.mjs';
 import { prepareAuto, grantAuto, advanceAuto, stopAuto } from './autopilot.mjs';
+import { learning, rateDelivery } from './learning.mjs';
 import { outcomes } from './outcomes.mjs';
 import { teamItems, saveTeam, archiveTeam } from './teams.mjs';
 import { studioList, studioItems, saveStudio, archiveStudio, resolveAssignment } from './studio.mjs';
@@ -22,6 +23,8 @@ import { token, digest, readJSON, ensure, fail } from './contract.mjs';
 
 const assets = new Map([
   ['/', ['index.html', 'text/html']],
+  ['/learning.mjs', ['learning.mjs', 'text/javascript']],
+  ['/learning.css', ['learning.css', 'text/css']],
   ['/pilot.mjs', ['pilot.mjs', 'text/javascript']],
   ['/pilot.css', ['pilot.css', 'text/css']],
   ['/console.mjs', ['console.mjs', 'text/javascript']],
@@ -68,6 +71,9 @@ const fields = {
   view: ['id'],
   lookup: ['id'],
   outcomes: [],
+  learning: ['host'],
+  learningHints: ['host'],
+  rateDelivery: [...common, 'spec'],
   prepareAuto: common,
   grantAuto: [...common, 'key', 'spec'],
   advanceAuto: [...common, 'key'],
@@ -168,6 +174,14 @@ function dispatch(engine, session, action, b) {
   }
   const { id, rev, run, permit } = b;
   switch (action) {
+    case 'learningHints': {
+      if (!engine.one("SELECT 1 FROM journal WHERE action='delivery-rating' LIMIT 1")) return [];
+      return learning(engine, b.host).signals;
+    }
+    case 'learning':
+      return learning(engine, b.host);
+    case 'rateDelivery':
+      return rateDelivery(engine, id, rev, b.spec);
     case 'outcomes':
       return outcomes(engine);
     case 'prepareAuto':

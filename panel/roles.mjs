@@ -1,5 +1,5 @@
 import { capabilityPicker } from './capabilities.mjs';
-import { matchRole, matchCustom, recommendTeams } from './match.js';
+import { matchRole, matchCustom, recommendTeams, historyPicks } from './match.js';
 
 const icons = {
   writer: 'M4 20l4-1L20 7a2.8 2.8 0 0 0-4-4L4 15z M14 5l4 4 M13 20h7',
@@ -36,7 +36,7 @@ export function rolePicker({ catalog, plan, h, btn, api, selection, text = '', p
       .join('')}</select></label></div>
     <textarea id="role-title" maxlength="300" rows="2" placeholder="例如，给写作工具写一段面向新作者的首页文案，80 字以内。"></textarea>
     <div class="row spread"><span id="match" role="status">描述任务后会推荐身份，也可以直接选择</span><button type="button" class="ghost" id="auto-role" hidden>恢复自动推荐</button></div>
-    <div class="rc-recommend" hidden></div><div class="row spread studio-entry"><b>${custom.length ? '项目身份与模板' : '身份模板'}</b><div class="row">${btn('studio', '身份工作室', 'studio-link')}${btn('teams', '团队工作流', 'team-link')}${catalog.exercise ? '' : btn('outcomes', '团队效果', 'ghost')}</div></div>
+    <div class="rc-recommend" hidden></div><div class="lc-hints" hidden></div><div class="row spread studio-entry"><b>${custom.length ? '项目身份与模板' : '身份模板'}</b><div class="row">${btn('studio', '身份工作室', 'studio-link')}${btn('teams', '团队工作流', 'team-link')}${catalog.exercise ? '' : btn('outcomes', '团队效果', 'ghost') + (plan ? '' : btn('learning', '学习中心', 'lc-entry'))}</div></div>
     <div class="roles" role="group" aria-label="选择身份">${roles.map((r) => `<button type="button" data-role="${h(r.id)}" class="${r.custom ? 'project-role' : ''}" aria-pressed="false"><span class="role-icon">${icon(r.template ?? r.id)}</span><span><strong>${h(r.name)}</strong><small>${r.custom ? h(r.steps.length + ' 步 · v' + r.revision + ' · ' + r.summary.slice(0, 22)) : h(r.summary)}</small></span></button>`).join('')}</div>
     <section id="role-detail" aria-live="polite"></section>
     <section class="capabilities" hidden></section>
@@ -55,7 +55,62 @@ export function rolePicker({ catalog, plan, h, btn, api, selection, text = '', p
     active,
     root;
   const get = (s) => root.querySelector(s);
+  const learned = new Map();
+  function hints() {
+    const node = get('.lc-hints'),
+      host = get('#host').value,
+      title = get('#role-title').value.trim();
+    node.hidden = true;
+    node.replaceChildren();
+    if (catalog.exercise || chosen || !title || matchCustom(title, [...custom, ...teams]) !== undefined)
+      return;
+    if (!learned.has(host)) {
+      learned.set(host, []);
+      api('learningHints', { host })
+        .then((v) => {
+          learned.set(host, v);
+          if (root.isConnected && get('#host').value === host) hints();
+        })
+        .catch(() => learned.delete(host));
+    }
+    const candidates = historyPicks(title, teams, host, learned.get(host));
+    if (!candidates.length) return;
+    node.hidden = false;
+    node.innerHTML =
+      '<small>根据本项目的' +
+      (catalog.live ? '真实' : '模拟') +
+      '评价 · 点击才会选用团队</small>' +
+      candidates
+        .map((x) => {
+          const team = teams.find((t) => t.id === x.ref);
+          return (
+            '<button type="button" data-history="' +
+            h(x.ref) +
+            '"><span><b>' +
+            h(team.name) +
+            '</b> · ' +
+            team.steps.length +
+            ' 步</span><span>' +
+            h(x.category) +
+            ' · ' +
+            x.good +
+            ' / ' +
+            x.total +
+            ' 份成稿可直接用　→</span></button>'
+          );
+        })
+        .join('');
+    node.onclick = (ev) => {
+      const button = ev.target.closest('[data-history]');
+      if (button) {
+        chosen = button.dataset.history;
+        paint();
+        get('#role-title').focus();
+      }
+    };
+  }
   function paint() {
+    hints();
     const host = get('#host').value;
     const title = get('#role-title').value.trim();
     const match = matchCustom(title, [...custom, ...teams]);

@@ -140,6 +140,10 @@ function readLatest(lib, key) {
         .sort((a, b) => b - a)[0]
     : null;
   if (!revision) return null;
+  return readRevision(lib, key, revision);
+}
+function readRevision(lib, key, revision) {
+  const dir = join(lib.teamDir, key);
   const record = readJSON(readFileSync(join(dir, revision + '.json'), 'utf8'));
   ensure(
     record?.id === 'team/' + key && record.revision === revision && typeof record.archived === 'boolean',
@@ -225,6 +229,24 @@ function describe(lib, row, defaults) {
 }
 export function teamItems(lib, caps, all = false, defaults) {
   return [...builtins(lib, caps), ...records(lib, all)].map((row) => describe(lib, row, defaults));
+}
+// Historical versions are only for analysis. Never pass them to teamDraft or grant permissions.
+export function teamHistory(lib, caps) {
+  const all = teamItems(lib, caps, true);
+  const versions = [];
+  for (const t of all) {
+    versions.push({ ...t, current: !t.archived });
+    if (t.preset) continue;
+    const key = t.id.slice(5).split('@')[0];
+    for (const name of readdirSync(join(lib.teamDir, key))) {
+      if (!/^[1-9]\d{0,6}\.json$/.test(name)) continue;
+      const n = Number(name.split('.')[0]);
+      if (n >= t.revision) continue;
+      const stored = readRevision(lib, key, n);
+      versions.push({ ...describe(lib, stored), current: false });
+    }
+  }
+  return versions;
 }
 function persist(lib, previous, body, archived) {
   if (!archived) {

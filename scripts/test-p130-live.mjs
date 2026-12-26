@@ -1,4 +1,5 @@
 // Explicit opt-in only. Uses account quota. Never called by the default, package or offline tests.
+import { exerciseLearning } from './test-p140.mjs';
 import { exercisePilot } from '../scripts/test-p130.mjs';
 import { mkdirSync, writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
@@ -7,7 +8,7 @@ import { startPanel } from '../review/server.mjs';
 
 const answer = '墨页，陪每份草稿长大。';
 function fixture(host) {
-  const root = join(import.meta.dirname, '..', '.p130', 'real-' + host),
+  const root = join(import.meta.dirname, '..', '.p140', 'real-' + host),
     project = join(root, 'project'),
     home = join(root, 'ledger');
   const skillDir = join(project, host === 'codex' ? '.agents' : '.dsh', 'skills', 'rolecast-proof');
@@ -77,7 +78,7 @@ try {
     let server,
       page,
       step = 'discovery';
-    const dir = join(import.meta.dirname, '..', '.p130', 'real-' + host);
+    const dir = join(import.meta.dirname, '..', '.p140', 'real-' + host);
     const project = join(dir, 'project'),
       home = join(dir, 'ledger');
     const report = {
@@ -223,6 +224,7 @@ try {
       const prefixByRev = ['', '云雀', '海燕'];
       const capsByTask = [[key, code], [skill, checker], []];
       await exercisePilot({
+        learning: exerciseLearning,
         host,
         server,
         page,

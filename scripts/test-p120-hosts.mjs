@@ -9,10 +9,10 @@ import { lab } from '../p0/wire.mjs';
 import { configure, exe } from '../p0/codex.mjs';
 const automatic = process.argv.includes('--auto');
 const root = process.argv.includes('--installed')
-  ? '../.p130/package-smoke/node_modules/agent-rolecast/'
+  ? '../.p140/package-smoke/node_modules/agent-rolecast/'
   : '../';
 const { startPanel } = await import(root + 'review/server.mjs');
-mkdirSync('.p130', { recursive: true });
+mkdirSync('.p140', { recursive: true });
 const browser = await chromium.launch({ channel: 'msedge', headless: true });
 try {
   for (const host of ['codex', 'dsh']) {
@@ -125,7 +125,7 @@ try {
                 'waiting for human review must preserve the board',
               );
             }
-            await page.locator('.rc-board').screenshot({ path: '.p130/' + host + '-preset.png' });
+            await page.locator('.rc-board').screenshot({ path: '.p140/' + host + '-preset.png' });
             await accept('T3');
             if (!automatic) await click('runGroup');
             if (automatic) {

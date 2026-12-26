@@ -6,7 +6,7 @@ import { isolated } from '../p0/process.mjs';
 import { lab } from '../p0/wire.mjs';
 import { configure, exe } from '../p0/codex.mjs';
 const base = process.argv.includes('--installed')
-  ? '../.p130/package-smoke/node_modules/agent-rolecast/'
+  ? '../.p140/package-smoke/node_modules/agent-rolecast/'
   : '../';
 const { startPanel } = await import(base + 'review/server.mjs');
 const { inbox } = await import(base + 'review/inbox.mjs');

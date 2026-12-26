@@ -55,7 +55,7 @@ export function pilotUI({ api, $, btn, h, modal, tip, current, refresh }) {
     if (g && driven && needs.length && !g.checks.includes(needs[0].id))
       detail += ' · ' + needs[0].id + ' 待人工验收';
     if (passed.length) detail += ' · 规则验收 ' + passed.map((r) => r.id).join('、');
-    return `<section class="rc-pilot ${driven ? 'is-on' : ''}"><div class="rc-pilot-icon">${icon}</div><div class="rc-pilot-copy" role="status"><b>${h(label)}</b><small>${h(detail)}</small></div><div class="row">${btn('outcomes', '团队效果', 'ghost')}${!g && !readonly ? btn('tune', '调整调度', 'ghost') : ''}${action}</div></section>`;
+    return `<section class="rc-pilot ${driven ? 'is-on' : ''}"><div class="rc-pilot-icon">${icon}</div><div class="rc-pilot-copy" role="status"><b>${h(label)}</b><small>${h(detail)}</small></div><div class="row">${btn('learning', '学习中心', 'lc-entry')}${btn('outcomes', '团队效果', 'ghost')}${!g && !readonly ? btn('tune', '调整调度', 'ghost') : ''}${action}</div></section>`;
   }
   async function prepare(base) {
     ticket = await api('prepareAuto', base);

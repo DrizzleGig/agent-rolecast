@@ -6,12 +6,12 @@ import { isolated } from '../p0/process.mjs';
 import { lab } from '../p0/wire.mjs';
 import { configure, exe } from '../p0/codex.mjs';
 const base = process.argv.includes('--installed')
-  ? '../.p130/package-smoke/node_modules/agent-rolecast/'
+  ? '../.p140/package-smoke/node_modules/agent-rolecast/'
   : '../';
 const { startPanel } = await import(base + 'review/server.mjs');
 const { inbox } = await import(base + 'review/inbox.mjs');
 
-mkdirSync('.p130', { recursive: true });
+mkdirSync('.p140', { recursive: true });
 const browser = await chromium.launch({ channel: 'msedge', headless: true });
 const line = '墨页，草稿的新家。';
 const errors = [];
@@ -116,7 +116,7 @@ try {
             const capture = async (name) =>
               page.screenshot({
                 path:
-                  '.p130/' + host + (libraryMode ? '-library-' : team ? '-team-' : '-') + name + '.png',
+                  '.p140/' + host + (libraryMode ? '-library-' : team ? '-team-' : '-') + name + '.png',
                 fullPage: !(await page.locator('#sheet[open]').count()),
               });
             try {

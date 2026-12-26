@@ -9,12 +9,17 @@ import pkg from '../package.json' with { type: 'json' };
 
 const cli =
   process.env.npm_execpath ?? join(dirname(process.execPath), 'node_modules/npm/bin/npm-cli.js');
-const out = join(repo, '.p130'),
+const out = join(repo, '.p140'),
   old = join(repo, '.p6', 'agent-rolecast-0.0.1-p6.0.tgz');
 const prev = '0.0.1-p6.0';
 const released = join(repo, 'releases', '0.7.12', 'agent-rolecast-0.7.12.tgz');
 const preview = join(repo, '.p714', 'agent-rolecast-0.7.14.tgz');
 const include714 = existsSync(preview);
+const stable130 = join(repo, 'releases', '0.13.0', 'agent-rolecast-0.13.0.tgz');
+assert.equal(
+  createHash('sha256').update(readFileSync(stable130)).digest('hex'),
+  'e15942bf820a31fcb93f47f79d4cc9ab812fee6f3a1d85a709645b5c837b1d62',
+);
 const stable120 = join(repo, 'releases', '0.12.0', 'agent-rolecast-0.12.0.tgz');
 assert.equal(
   createHash('sha256').update(readFileSync(stable120)).digest('hex'),
@@ -87,6 +92,9 @@ for (const f of [
   'docs/P11.zh-CN.md',
   'docs/P12.zh-CN.md',
   'docs/P13.zh-CN.md',
+  'review/learning.mjs',
+  'panel/learning.mjs',
+  'panel/learning.css',
   'review/autopilot.mjs',
   'review/outcomes.mjs',
   'panel/pilot.mjs',
@@ -316,7 +324,23 @@ for (const beat of hasBeat ? [false, true] : [false]) {
     assert.equal(rc('--version').trim(), '0.12.0');
     const parallel = JSON.parse(rc('assign', 'parallel transfer', '--role', 'team/parallel'));
     assert.ok(parallel.tasks.some((t) => t.dependsOn?.length === 2));
+    install(stable130);
+    assert.equal(rc('--version').trim(), '0.13.0');
+    const originPlan = probe(`
+     const {teamDraft}=await import('./node_modules/agent-rolecast/review/teams.mjs');
+     const role='team/parallel',draft=teamDraft(e.roles,{role,title:'parallel handover'},e.capabilities);
+     const id=e.create({host:'codex',draft,teamRef:role});const s='m'.repeat(40),q=e.review(s,id,1,['T1','T2','T3','T4']);const a=e.confirm(s,q.key,q.seal);const r=e.start(id,1,a.permits[0].id);e.accept(id,1,r.id,r.resultHash);console.log(id);
+    `);
     install(artifact);
+    assert.equal(
+      probe(
+        "const p=e.view('" +
+          originPlan +
+          "');console.log(p.rows[0].state,p.launch.ids.join(','),p.automation,p.journal.some(j=>j.action==='team-origin'))",
+      ),
+      'accepted T2,T3 null true',
+    );
+    console.log('PASS v0.13.0 approved team, origin, acceptance and no inherited automation');
     assert.deepEqual(JSON.parse(rc('assign', 'parallel transfer', '--role', 'team/parallel')), parallel);
     console.log('PASS v0.12.0 parallel team and handoff unchanged on ' + pkg.version);
     checkBeat();
@@ -513,6 +537,7 @@ for (const beat of hasBeat ? [false, true] : [false]) {
         '0.10.0',
         '0.11.0',
         '0.12.0',
+        '0.13.0',
       ],
       version: pkg.version,
       savedRoles: true,

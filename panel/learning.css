@@ -1,0 +1,372 @@
+button.lc-entry {
+  background: #e9f2fa;
+  color: #214b70;
+  border: 1px solid #cbdfee;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+button.lc-entry:before {
+  content: '';
+  display: block;
+  width: 4px;
+  height: 8px;
+  margin: 4px 9px 0 1px;
+  background: currentColor;
+  box-shadow:
+    5px -4px currentColor,
+    10px -7px currentColor;
+  border-radius: 2px;
+}
+button.lc-entry:hover {
+  background: #d6e7f8;
+}
+.lc-hints:not([hidden]) {
+  display: grid;
+  gap: 6px;
+}
+.lc-hints button {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 15px;
+  padding: 12px;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  background: #eef5fd;
+  color: #214b70;
+}
+dialog.learning-dialog {
+  width: min(960px, 95vw);
+  height: min(850px, 94dvh);
+  max-height: 94dvh;
+}
+.learning-dialog .content {
+  flex: 1;
+  align-content: start;
+  background: #f5f7f5;
+  padding: 18px 22px 20px;
+}
+.lc-root,
+.lc-section {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.55;
+}
+.lc-root > * {
+  min-width: 0;
+}
+.lc-root small,
+.lc-root p {
+  color: #56675f;
+  font-size: 13px;
+}
+.lc-root h3 {
+  font-size: 16px;
+  color: var(--ink);
+  margin: 0;
+}
+.lc-head {
+  border: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(230px, 42%);
+  align-items: center;
+  gap: 20px;
+  background: #124e40;
+  color: white;
+  border-radius: 16px;
+  padding: 19px 22px;
+}
+.lc-head h3 {
+  color: white;
+  font-size: 23px;
+  margin: 3px 0;
+}
+.lc-head small,
+.lc-head label {
+  color: #d2ede3;
+  font-size: 13px;
+}
+.lc-head small {
+  letter-spacing: 1px;
+}
+.lc-head label,
+.lc-select {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.lc-select {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+}
+.lc-root select {
+  width: 100%;
+  min-width: 0;
+  text-overflow: ellipsis;
+  color: var(--ink);
+  font-weight: 500;
+}
+.lc-root nav {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  background: #e6ece8;
+  border-radius: 11px;
+  gap: 3px;
+  padding: 4px;
+}
+.lc-root nav button {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  padding: 9px 2px;
+  min-width: 0;
+}
+.lc-root nav button[aria-pressed='true'] {
+  background: #fff;
+  color: var(--brand);
+  box-shadow: 0 1px 5px #18352819;
+}
+.lc-stats,
+.lc-mini {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+.lc-stat,
+.lc-box,
+.lc-compare {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  padding: 15px;
+  min-width: 0;
+}
+.lc-stat {
+  display: grid;
+  gap: 3px;
+  align-content: start;
+}
+.lc-stat strong {
+  font-size: 25px;
+  color: #174e40;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+.lc-stat:nth-child(2) strong {
+  color: #255581;
+}
+.lc-box {
+  display: grid;
+  gap: 11px;
+  align-content: start;
+}
+.lc-split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.lc-bar {
+  display: grid;
+  grid-template-columns: 68px 1fr 28px;
+  align-items: center;
+  font-size: 13px;
+  gap: 8px;
+}
+.lc-bar b {
+  text-align: right;
+}
+.lc-bar progress {
+  width: 100%;
+  height: 12px;
+  accent-color: #227a62;
+}
+.lc-bar.tone-1 progress {
+  accent-color: #ac6a23;
+}
+.lc-bar.tone-2 progress {
+  accent-color: #a3453a;
+}
+.lc-evidence > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.lc-evidence b {
+  color: var(--brand);
+}
+.lc-status {
+  text-align: center;
+  display: block;
+}
+.lc-vote,
+.lc-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+}
+.lc-vote {
+  border-top: 1px solid var(--line);
+  padding: 10px 0 0;
+}
+.lc-vote-head {
+  display: grid;
+}
+.lc-buttons {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.lc-vote button {
+  font-size: 13px;
+  padding: 6px 11px;
+}
+.lc-vote button[aria-pressed='true'] {
+  color: var(--brand);
+  border-color: #6da992;
+  background: var(--wash);
+  opacity: 1;
+}
+.lc-confirm {
+  width: 100%;
+  background: #f0f6fd;
+  padding: 10px;
+  border-radius: 8px;
+  justify-content: flex-end;
+}
+.lc-confirm span {
+  margin-right: auto;
+}
+.lc-callout,
+.lc-empty {
+  padding: 13px 16px;
+  background: #ecf4fd;
+  border-radius: 10px;
+  color: #244a6a;
+}
+.lc-empty {
+  padding: 25px;
+  text-align: center;
+}
+.lc-members {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.lc-mini {
+  font-size: 12px;
+  background: var(--paper);
+  padding: 10px;
+  border-radius: 8px;
+}
+.lc-mini span {
+  display: grid;
+  gap: 3px;
+}
+.lc-mini b {
+  font-size: 16px;
+  color: var(--brand);
+}
+.lc-action {
+  grid-template-columns: auto 1fr;
+}
+.lc-action > span {
+  background: #e6f1ed;
+  color: var(--sea);
+  border-radius: 10px;
+  padding: 8px;
+  font-weight: 700;
+  align-self: start;
+}
+.lc-action p {
+  margin: 5px 0;
+}
+.lc-note {
+  background: white;
+  padding: 10px 14px;
+  border-radius: 10px;
+}
+.lc-note p {
+  margin: 8px 0;
+}
+.lc-compare {
+  padding: 0;
+  overflow: hidden;
+}
+.lc-line {
+  padding: 10px 15px;
+  display: grid;
+  grid-template-columns: minmax(100px, 0.55fr) 1fr 1fr;
+  gap: 10px;
+}
+.lc-line:first-child {
+  background: #e5f0eb;
+  color: var(--brand);
+}
+.lc-line + .lc-line {
+  border-top: 1px solid var(--line);
+}
+.lc-line small {
+  display: block;
+}
+@media (max-width: 720px) {
+  .learning-dialog .content {
+    padding: 10px;
+  }
+  .lc-head,
+  .lc-split,
+  .lc-members {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lc-head {
+    padding: 14px;
+    gap: 10px;
+  }
+  .lc-head h3 {
+    font-size: 19px;
+  }
+  .lc-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+  }
+  .lc-root,
+  .lc-section {
+    gap: 9px;
+  }
+  .lc-stat,
+  .lc-box {
+    padding: 11px;
+  }
+  .lc-stat strong {
+    font-size: 21px;
+  }
+  .lc-root nav button {
+    font-size: 12px;
+    padding: 9px 0;
+  }
+  .lc-mini {
+    gap: 5px;
+  }
+  .lc-mini b {
+    font-size: 14px;
+  }
+  .lc-line {
+    grid-template-columns: 0.65fr 1fr 1fr;
+    gap: 7px;
+    font-size: 13px;
+    padding: 10px;
+  }
+  .lc-vote button {
+    padding: 6px 8px;
+  }
+  .lc-vote-head {
+    width: 100%;
+  }
+}
