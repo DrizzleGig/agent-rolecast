@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { readFileSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import { parseArgs } from 'node:util';
+import { exportTeam, importTeam } from './transfer.mjs';
 import { teamItems, saveTeam, archiveTeam } from './teams.mjs';
 import { studioList, studioItems, saveStudio, archiveStudio, resolveAssignment } from './studio.mjs';
 import { example, refOf, assignments } from '../dist/planner/index.js';
@@ -19,6 +20,8 @@ import { token, digest, readJSON, ensure, fail } from './contract.mjs';
 
 const assets = new Map([
   ['/', ['index.html', 'text/html']],
+  ['/console.mjs', ['console.mjs', 'text/javascript']],
+  ['/console.css', ['console.css', 'text/css']],
   ['/teams.mjs', ['teams.mjs', 'text/javascript']],
   ['/teams.css', ['teams.css', 'text/css']],
   ['/studio.mjs', ['studio.mjs', 'text/javascript']],
@@ -46,6 +49,8 @@ const common = ['id', 'rev'];
 const fields = {
   list: [],
   assignment: ['spec'],
+  exportTeam: ['ref'],
+  importTeam: ['text'],
   teamList: [],
   saveTeam: ['spec'],
   archiveTeam: ['spec'],
@@ -69,6 +74,8 @@ const fields = {
   saveBaseline: [...common, 'spec', 'hash'],
   parse: ['text'],
   create: ['input'],
+  previewRework: [...common, 'spec'],
+  rework: [...common, 'spec', 'hash'],
   previewRecovery: [...common, 'ids'],
   recoverDraft: [...common, 'ids', 'hash'],
   preview: [...common, 'input'],
@@ -95,7 +102,9 @@ async function inProject(engine, session, action, b) {
     host = b.input.host;
   if (
     engine.runtime &&
-    ['review', 'start', 'resume', 'previewRecovery', 'recoverDraft'].includes(action) &&
+    ['review', 'start', 'resume', 'previewRework', 'rework', 'previewRecovery', 'recoverDraft'].includes(
+      action,
+    ) &&
     typeof b?.id === 'string' &&
     Number.isInteger(b.rev)
   ) {
@@ -143,6 +152,10 @@ function dispatch(engine, session, action, b) {
   switch (action) {
     case 'assignment':
       return resolveAssignment(engine.roles, b.spec, engine.capabilities);
+    case 'exportTeam':
+      return exportTeam(engine, b.ref);
+    case 'importTeam':
+      return importTeam(b.text);
     case 'teamList': {
       const defaults = Object.fromEntries(
         (engine.runtime ? [engine.runtime.host] : ['codex', 'dsh']).map((h) => [
@@ -259,6 +272,10 @@ function dispatch(engine, session, action, b) {
       return engine.adopt(id, rev, b.spec, b.comparisonHash, b.selection, b.hash);
     case 'saveBaseline':
       return engine.comparison(id, rev, b.spec, b.hash);
+    case 'previewRework':
+      return engine.rework(id, rev, b.spec);
+    case 'rework':
+      return engine.rework(id, rev, b.spec, b.hash);
     case 'previewRecovery':
     case 'recoverDraft':
       return engine.recoverDraft(id, rev, b.ids, b.hash);

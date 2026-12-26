@@ -86,11 +86,11 @@ export function rolePicker({ catalog, plan, h, btn, api, selection, text = '', p
       if (unavailable || foreignOnly)
         for (const button of root.querySelectorAll('.role-submit button')) button.disabled = true;
       detail.innerHTML = `<div class="row spread"><b>${h(active.name)} · ${flow.length} 步</b>${active.team ? btn('teams', active.preset ? '自定义团队' : '编辑团队', 'ghost', active.id) : '<div class="row">' + btn('studio', '编辑身份', 'ghost', active.id) + (active.flow.every((s) => !s.prepare && !s.unavailable) ? btn('teams', '另存为团队', 'ghost', active.id) : '') + '</div>'}</div>
-       <div class="rc-flow">${flow.map((s, i) => `<div><strong>${h(i + 1 + ' · ' + active.steps[i].name)}</strong><b>${h(s.name)}</b>${s.unavailable ? '<small class="bad">身份已归档或变更</small>' : `<small>${h(s.routes[host].model)} · ${h(s.routes[host].effort)} · ${s.bound[host]} 项能力</small><small>${i ? (active.steps[i].carry ? '接收上一步正文' : '只等待验收') : '开始'} · ${h(s.delivery)}</small>`}</div>`).join('')}</div>
+       <div class="rc-flow">${flow.map((s, i) => `<div><strong>${h(i + 1 + ' · ' + active.steps[i].name)}</strong><b>${h(s.name)}</b>${s.unavailable ? '<small class="bad">身份已归档或变更</small>' : `<small>${h(s.routes[host].model)} · ${h(s.routes[host].effort)} · ${s.bound[host]} 项能力</small><small>${active.steps[i].parallel ? '同组并行 · ' : ''}${active.steps.slice(1, i + 1).some((x) => !x.parallel) ? (active.steps[i].carry ? '接收上一组正文' : '只等待验收') : '开始'} · ${h(s.delivery)}</small>`}</div>`).join('')}</div>
        ${unavailable ? '<p class="bad">请编辑流程并重新选择标记的身份，已建草稿不受影响。</p>' : ''}
        ${foreignOnly ? '<p class="bad">有步骤只在另一宿主绑定了能力，请先为当前宿主配置相应身份。</p>' : ''}
        <p>${h(flow.at(-1).acceptance ?? '')}</p>
-       ${flow.length > 1 ? '<small>每步独立验收。只有第一步读取所选原文，最后一步负责文件草稿。</small>' : ''}`;
+       ${flow.length > 1 ? '<small>每步独立验收。只有第一步读取所选原文，文件草稿须交给单独的最后一步。</small>' : ''}`;
       return;
     }
     const route = active.routes?.[host];
@@ -130,6 +130,8 @@ export function rolePicker({ catalog, plan, h, btn, api, selection, text = '', p
         requiredFiles = paths('#role-required'),
         optional = paths('#role-optional');
       const writes = [...requiredFiles, ...optional];
+      if (writes.length && active.steps?.at(-1)?.parallel)
+        throw Error('最后一组有多位成员，请增加一个汇总步骤后再指定交付文件。');
       if (new Set(writes.map((x) => x.toLowerCase())).size !== writes.length)
         throw Error('同一路径只能列一次，请选择必交或可选。');
       if (

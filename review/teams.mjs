@@ -24,7 +24,8 @@ const preset = (key, name, summary, steps) => ({
   summary,
   keywords: [],
   preset: true,
-  steps: steps.map(([actor, name, instruction, acceptance], i) => ({
+  steps: steps.map(([actor, name, instruction, acceptance, parallel], i) => ({
+    ...(parallel ? { parallel: true } : {}),
     actor,
     name,
     instruction,
@@ -90,14 +91,38 @@ const presets = [
     ['reviewer', '可用性检查', '检查步骤是否缺项，交接原稿和更正意见。', '保留依据和未测项'],
     ['editor', '文档定稿', '合并原稿与修订建议，交付完整可读文档。', '保留必要的限制说明'],
   ]),
+  preset('parallel', '并行策划团队', '先梳理材料，再同时写初稿、核查事实，最后汇总成稿。', [
+    [
+      'editor',
+      '整理简报',
+      '梳理用户目标、可用事实与原文片段，列出缺失信息。简报供两位成员分别使用。',
+      '保留两条分支都需要的事实和限制',
+    ],
+    ['writer', '拟写初稿', '依据已验收简报，独立完成文案初稿。', '交付完整草稿，不添加未经核实的事实'],
+    [
+      'reviewer',
+      '核查事实',
+      '依据同一份简报，独立列出有证据的卖点和应避免的承诺。',
+      '每条建议注明依据或不确定性',
+      true,
+    ],
+    [
+      'writer',
+      '合并定稿',
+      '结合初稿和事实核查意见，删去证据不足的承诺，只交付最终文案。',
+      '核实两项输入，不对外发送',
+    ],
+  ]),
 ];
 
 const keyPattern = /^team\/([a-f0-9]{32})@([1-9]\d{0,6})$/;
+export { fields as teamFields };
 function fields(data, stored = false) {
   const x = shape(data, ['name', 'summary', 'keywords', 'steps'], '团队模板');
   const { steps, keywords } = recipe(
     { template: 'writer', keywords: x.keywords, steps: x.steps },
     stored,
+    true,
   );
   ensure(
     steps.every((s) => s.actor && s.actor !== 'self'),

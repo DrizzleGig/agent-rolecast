@@ -55,7 +55,7 @@ const team = (...steps) => ({
     steps: identity('主笔', 'writer', ...steps).studio.steps,
   },
 });
-test('四个预设为独立副本，逐步交接且能在两端生成待确认的执行清单', (t) => {
+test('预设为独立副本，逐步交接且能在两端生成待确认的执行清单', (t) => {
   const { e } = setup(t);
   const presets = list(e);
   assert.deepEqual(
@@ -65,6 +65,7 @@ test('四个预设为独立副本，逐步交接且能在两端生成待确认�
       ['team/copy', 4],
       ['team/review', 2],
       ['team/docs', 4],
+      ['team/parallel', 4],
     ],
   );
   for (const r of presets) {
@@ -78,7 +79,10 @@ test('四个预设为独立副本，逐步交接且能在两端生成待确认�
       const { rows } = e.view(e.create({ host, draft: d }));
       for (const [i, x] of rows.entries()) {
         assert.deepEqual(x.contract.blocked, []);
-        assert.deepEqual(x.contract.receiveFrom ?? [], i ? ['T' + i] : []);
+        assert.deepEqual(
+          x.contract.receiveFrom ?? [],
+          r.id === 'team/parallel' ? [[], ['T1'], ['T1'], ['T2', 'T3']][i] : i ? ['T' + i] : [],
+        );
         assert.equal(x.contract.route.model, r.flow[i].routes[host].model);
         assert.equal(x.contract.route.effort, r.flow[i].routes[host].effort);
         assert.ok(!x.run);
@@ -168,14 +172,14 @@ test('并发更新同一版本只有一方成功，归档、恢复、同名与�
   assert.ok(v2.endsWith('@2'));
   assert.throws(() => draft(e, ref), { code: 'STALE_TEAM' });
   const gone = archiveTeam(e, { ref: v2, archived: true });
-  assert.equal(list(e).length, 4);
+  assert.equal(list(e).length, 5);
   assert.equal(teamItems(e.roles, e.capabilities, true).at(-1).archived, true);
   assert.throws(() => draft(e, gone), { code: 'STALE_TEAM' });
   const back = archiveTeam(e, { ref: gone, archived: false });
   assert.ok(back.endsWith('@4'));
   const second = new Engine({ ...opts, project: opts.root });
   try {
-    assert.equal(list(second).length, 4);
+    assert.equal(list(second).length, 5);
     assert.throws(() => draft(second, back), { code: 'STALE_TEAM' });
   } finally {
     second.close();
@@ -191,7 +195,7 @@ test('不接受准备步骤、嵌套工作流、越权内容、伪造引用或�
   bad.team.approved = true;
   await assert.rejects(saveTeam(e, bad));
   await assert.rejects(saveTeam(e, { ...team('editor'), ref: 'team/copy' }));
-  assert.equal(list(e).length, 4);
+  assert.equal(list(e).length, 5);
   const six = await saveTeam(e, team(...Array(6).fill('engineer')));
   assert.equal(draft(e, six).tasks.length, 6);
 });

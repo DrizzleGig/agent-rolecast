@@ -1,4 +1,5 @@
 const paths = {
+  parallel: 'M3 12h4m10 0h4M7 12V5h10v14H7v-7M12 3v4m0 10v4',
   product: 'M12 2l9 5-9 5-9-5z M3 12l9 5 9-5M3 17l9 5 9-5',
   copy: 'M4 20l5-1L21 7a2.83 2.83 0 0 0-4-4L5 15zM14 6l4 4M14 20h7',
   review: 'M16 16l5 5 M18 10a8 8 0 1 0-16 0 8 8 0 0 0 16 0M7 10l2 2 4-4',
@@ -58,14 +59,16 @@ export async function openTeams({ api, modal, sheet, h, catalog, id, preferredHo
     t.flow.some((s) => s.unavailable || (!s.bound[host] && Object.values(s.bound).some(Boolean)));
   const label = (t) => (t.archived ? 'archived' : t.preset ? 'preset' : 'mine');
   function tiles() {
-    const matches = teams.filter(
-      (t) =>
-        (filter === 'all' ? !t.archived : filter === label(t)) &&
-        [t.name, t.summary, ...t.keywords, ...t.flow.map((s) => s.name), ...t.steps.map((s) => s.name)]
-          .join(' ')
-          .toLowerCase()
-          .includes(query.trim().toLowerCase()),
-    );
+    const matches = [...teams]
+      .sort((a, b) => Number(b.id === 'team/parallel') - Number(a.id === 'team/parallel'))
+      .filter(
+        (t) =>
+          (filter === 'all' ? !t.archived : filter === label(t)) &&
+          [t.name, t.summary, ...t.keywords, ...t.flow.map((s) => s.name), ...t.steps.map((s) => s.name)]
+            .join(' ')
+            .toLowerCase()
+            .includes(query.trim().toLowerCase()),
+      );
     $('.tl-grid').innerHTML =
       matches
         .map((t) => {
@@ -74,9 +77,24 @@ export async function openTeams({ api, modal, sheet, h, catalog, id, preferredHo
           return `<article data-template-id="${h(t.id)}" class="tl-card tl-${kind}">
       <div class="tl-title"><i>${icon(kind)}</i><div><h3>${h(t.name)}</h3><small>${t.preset ? '内置预设' : (t.archived ? '已归档' : '我的团队') + ' · v' + t.revision} · ${t.steps.length} 步</small></div></div>
       <p>${h(t.summary)}</p>
-      <div class="tl-seq">${t.flow.map((s) => '<span>' + h(s.name) + '</span>').join(icon('next'))}</div>
+      <div class="tl-seq">${t.flow.map((s, i) => (i ? (t.steps[i].parallel ? '<em>并行</em>' : icon('next')) : '') + '<span>' + h(s.name) + '</span>').join('')}</div>
       ${!t.archived && disabled ? '<small class="bad">成员已变更或缺少当前宿主的能力，请先核对。</small>' : ''}
-      <div class="tl-card-actions">${t.archived ? cmd('restore', '恢复团队', t.id) : (!t.preset ? cmd('archive', '归档', t.id, 'ghost') + cmd('clone', '复制', t.id, 'ghost') : '') + cmd('edit', t.preset ? '自定义' : '编辑', t.id, 'ghost') + cmd('use', '使用团队', t.id, 'main', disabled)}</div></article>`;
+      <div class="tl-card-actions">${
+        t.archived
+          ? cmd('restore', '恢复团队', t.id)
+          : cmd(
+              'export',
+              '导出',
+              t.id,
+              'ghost',
+              t.flow.some((x) => x.unavailable),
+            ) +
+            (!t.preset
+              ? cmd('archive', '归档', t.id, 'ghost') + cmd('clone', '复制', t.id, 'ghost')
+              : '') +
+            cmd('edit', t.preset ? '自定义' : '编辑', t.id, 'ghost') +
+            cmd('use', '使用团队', t.id, 'main', disabled)
+      }</div></article>`;
         })
         .join('') ||
       `<div class="tl-empty">${icon('group')}<b>${query ? '没有匹配的团队' : filter === 'archived' ? '暂无归档团队' : '还没有保存团队'}</b>${query ? cmd('clear', '清空搜索') : filter !== 'archived' ? cmd('new', '新建团队') : '可在团队卡片中归档。'}</div>`;
@@ -90,21 +108,25 @@ export async function openTeams({ api, modal, sheet, h, catalog, id, preferredHo
     <div class="tl-grid"></div>`;
     for (const b of root.querySelectorAll('[data-team=filter]'))
       b.setAttribute('aria-pressed', String(b.dataset.ref === filter));
-    footer.innerHTML = '';
+    footer.innerHTML =
+      cmd('import', '导入模板') +
+      '<input hidden type="file" accept=".json,application/json" id="team-file">';
     status('使用团队会返回分工面板，保留你输入的任务和文件范围。');
     tiles();
     top();
   }
-  function begin(t, clone = false, fromStudio = false) {
-    original = t;
-    source = t && !clone && !t.preset && !fromStudio ? t : null;
+  function begin(t, clone = false, fromStudio = false, imported = false) {
+    original = imported ? null : t;
+    source = !imported && t && !clone && !t.preset && !fromStudio ? t : null;
     focusIndex = 0;
     dirty = false;
     edit = t
       ? {
-          name: t.name + (clone ? ' 副本' : source ? '' : fromStudio ? '团队' : ' · 自定义'),
+          name: imported
+            ? t.name
+            : t.name + (clone ? ' 副本' : source ? '' : fromStudio ? '团队' : ' · 自定义'),
           summary: t.summary.slice(0, 180),
-          keywords: source ? [...t.keywords] : [],
+          keywords: source || imported ? [...t.keywords] : [],
           steps: t.steps.map((s, i) => ({
             ...s,
             actor: fromStudio && (!s.actor || s.actor === 'self') ? t.id : s.actor,
@@ -122,6 +144,27 @@ export async function openTeams({ api, modal, sheet, h, catalog, id, preferredHo
     status(source ? '保存会生成新版本，旧草稿不变。' : '仅保存在当前项目。');
     showStep();
     top();
+    if (imported) {
+      dirty = true;
+      status('导入预览 · 保存前请核对所有指令、验收和匹配词，重新选择项目成员。');
+      $('.tl-fields').insertAdjacentHTML(
+        'afterend',
+        '<details class="tl-import" open><summary>核对导入内容 · 尚未保存</summary>' +
+          t.steps
+            .map(
+              (s, i) =>
+                '<p><b>' +
+                h(i + 1 + ' · ' + (s.member || member(s)?.name) + ' · ' + s.name) +
+                '</b><br>' +
+                h(s.instruction) +
+                '<br>验收　' +
+                h(s.acceptance || '沿用本地身份标准') +
+                '</p>',
+            )
+            .join('') +
+          '</details>',
+      );
+    }
     if (!t) $('#team-name').focus();
   }
   const member = (s) => actors.find((a) => a.id === s.actor);
@@ -130,7 +173,7 @@ export async function openTeams({ api, modal, sheet, h, catalog, id, preferredHo
       .map((s, i) =>
         cmd(
           'step',
-          `<span class="ws-order">${String(i + 1).padStart(2, '0')}</span><span><b>${h(s.name || '未命名步骤')}</b><small>${h(member(s)?.name ?? '需更新成员')}</small></span>`,
+          `<span class="ws-order">${String(i + 1).padStart(2, '0')}</span><span><b>${h(s.name || '未命名步骤')}</b><small>${s.parallel ? '并行 · ' : ''}${h(member(s)?.name ?? s.member ?? '需更新成员')}</small></span>`,
           i,
         ),
       )
@@ -139,6 +182,7 @@ export async function openTeams({ api, modal, sheet, h, catalog, id, preferredHo
       node.setAttribute('aria-current', Number(node.dataset.ref) === focusIndex ? 'step' : 'false');
   }
   function showStep() {
+    delete edit.steps[0].parallel;
     track();
     const i = focusIndex,
       s = edit.steps[i],
@@ -154,7 +198,12 @@ export async function openTeams({ api, modal, sheet, h, catalog, id, preferredHo
      <div class="tl-profile" aria-live="polite"></div>
      <label>本步任务<textarea data-field="instruction" rows="3" maxlength="800" id="team-instruction" placeholder="说明本步要完成什么、需要交给下一步什么">${h(s.instruction)}</textarea></label>
      <label>补充验收要求<input data-field="acceptance" id="team-acceptance" maxlength="400" value="${h(s.acceptance)}" placeholder="可选，保留成员原有标准"></label>
-     ${i ? `<label class="tl-check"><input type="checkbox" data-field="carry" id="team-carry" ${s.carry ? 'checked' : ''}>接收上一步已验收的正文</label>` : '<small>仅第一步接收指定的原文。每一步均需验收。</small>'}`;
+     ${
+       i
+         ? `<label class="tl-check"><input type="checkbox" data-field="parallel" id="team-parallel" ${s.parallel ? 'checked' : ''}>与前一项并行 · 同组独立执行</label>
+     ${edit.steps.slice(1, i + 1).some((x) => !x.parallel) ? `<label class="tl-check"><input type="checkbox" data-field="carry" id="team-carry" ${s.carry ? 'checked' : ''}>接收上一组全部已验收的正文</label>` : '<small>首组直接开始。只有第一项接收所选原文。</small>'}`
+         : '<small>仅第一步接收指定的原文。每一步均需验收。</small>'
+     }`;
     $('[data-team=add]').disabled = edit.steps.length >= 6;
     profile();
   }
@@ -163,6 +212,11 @@ export async function openTeams({ api, modal, sheet, h, catalog, id, preferredHo
       a = member(s),
       target = $('.tl-profile');
     if (!a) {
+      if (s.member) {
+        target.innerHTML =
+          '<span class="bad">' + h('原成员「' + s.member + '」需指定本地身份。') + '</span>';
+        return;
+      }
       const stale = source?.flow.find((f, i) => source.steps[i].actor === s.actor && f.unavailable);
       target.innerHTML =
         '<span class="bad">' +
@@ -212,7 +266,7 @@ export async function openTeams({ api, modal, sheet, h, catalog, id, preferredHo
     }
     return {
       ...edit,
-      steps: edit.steps.map((s, i) => ({
+      steps: edit.steps.map(({ member: originalName, ...s }, i) => ({
         ...s,
         carry: i > 0 && s.carry,
         ...(member(s).custom
@@ -253,9 +307,37 @@ export async function openTeams({ api, modal, sheet, h, catalog, id, preferredHo
       dirty = true;
       const k = el.dataset.field;
       if (k) {
-        edit.steps[focusIndex][k] = k === 'carry' ? el.checked : el.value;
+        edit.steps[focusIndex][k] = el.type === 'checkbox' ? el.checked : el.value;
+        if (k === 'parallel') {
+          showStep();
+          $('#team-parallel').focus();
+          return;
+        }
         if (['actor', 'name'].includes(k)) track();
         if (k === 'actor') profile();
+      }
+    },
+    options,
+  );
+  sheet.addEventListener(
+    'change',
+    async (e) => {
+      if (e.target.id !== 'team-file' || busy) return;
+      const file = e.target.files[0];
+      e.target.value = '';
+      if (!file) return;
+      try {
+        if (file.size > 128 * 1024) throw Error('请选择 128 KB 以内的模板。');
+        busy = true;
+        root.inert = true;
+        const team = await api('importTeam', { text: await file.text() });
+        if (teams.some((t) => t.name === team.name)) team.name = team.name.slice(0, 44) + ' · 导入';
+        begin(team, false, false, true);
+      } catch (err) {
+        status(err.message, true);
+      } finally {
+        root.inert = false;
+        busy = false;
       }
     },
     options,
@@ -274,6 +356,25 @@ export async function openTeams({ api, modal, sheet, h, catalog, id, preferredHo
         t = pick(ref);
       try {
         switch (action) {
+          case 'import':
+            return sheet.querySelector('#team-file').click();
+          case 'export': {
+            if (
+              !confirm(
+                '导出包含名称、匹配词、项目成员名称、步骤指令和验收要求。请先检查其中是否含有隐私内容。不会附带权限、插件配置或运行记录。',
+              )
+            )
+              return;
+            const text = await api('exportTeam', { ref });
+            const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = 'rolecast-' + t.name.replace(/[^\p{L}\p{N}_-]+/gu, '-') + '.json';
+            link.click();
+            setTimeout(() => URL.revokeObjectURL(url), 20000);
+            status('已生成团队模板。其他项目导入后需要重新指定项目成员。');
+            return;
+          }
           case 'filter':
             filter = ref;
             return gallery();

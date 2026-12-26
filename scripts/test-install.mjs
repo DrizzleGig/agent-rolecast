@@ -9,12 +9,17 @@ import pkg from '../package.json' with { type: 'json' };
 
 const cli =
   process.env.npm_execpath ?? join(dirname(process.execPath), 'node_modules/npm/bin/npm-cli.js');
-const out = join(repo, '.p110'),
+const out = join(repo, '.p120'),
   old = join(repo, '.p6', 'agent-rolecast-0.0.1-p6.0.tgz');
 const prev = '0.0.1-p6.0';
 const released = join(repo, 'releases', '0.7.12', 'agent-rolecast-0.7.12.tgz');
 const preview = join(repo, '.p714', 'agent-rolecast-0.7.14.tgz');
 const include714 = existsSync(preview);
+const stable110 = join(repo, 'releases', '0.11.0', 'agent-rolecast-0.11.0.tgz');
+assert.equal(
+  createHash('sha256').update(readFileSync(stable110)).digest('hex'),
+  '0a62a763dfea0f5492c51471f5a4bb17ffaa4bbe3b01f96e62871ac3c2c1789b',
+);
 const stable100 = join(repo, 'releases', '0.10.0', 'agent-rolecast-0.10.0.tgz');
 assert.equal(
   createHash('sha256').update(readFileSync(stable100)).digest('hex'),
@@ -75,6 +80,11 @@ for (const f of [
   'docs/P9.zh-CN.md',
   'docs/P10.zh-CN.md',
   'docs/P11.zh-CN.md',
+  'docs/P12.zh-CN.md',
+  'review/rework.mjs',
+  'review/transfer.mjs',
+  'panel/console.mjs',
+  'panel/console.css',
   'review/teams.mjs',
   'review/workflow.mjs',
   'panel/teams.mjs',
@@ -285,8 +295,17 @@ for (const beat of hasBeat ? [false, true] : [false]) {
       console.log(await saveStudio(e,{ref:null,card,studio}));
     `);
     const multi = JSON.parse(rc('assign', 'team handoff', '--role', multiRef));
+    install(stable110);
+    assert.equal(rc('--version').trim(), '0.11.0');
+    const oldTeam = probe(`
+     const {saveTeam}=await import('./node_modules/agent-rolecast/review/teams.mjs');
+     console.log(await saveTeam(e,{ref:null,team:{name:'Serial team',keywords:[],summary:'Older project',steps:[{actor:'${multiRef}',name:'Brief',instruction:'Read',carry:false},{actor:'reviewer',name:'Check',instruction:'Report',carry:true}]}}));
+    `);
+    const serial = JSON.parse(rc('assign', 'serial team handoff', '--role', oldTeam));
     install(artifact);
     checkBeat();
+    assert.deepEqual(JSON.parse(rc('assign', 'serial team handoff', '--role', oldTeam)), serial);
+    console.log('PASS v0.11.0 serial teams, member pins and handoffs unchanged on ' + pkg.version);
     assert.deepEqual(JSON.parse(rc('assign', 'team handoff', '--role', multiRef)), multi);
     console.log('PASS v0.10.0 multi-role assignments unchanged on ' + pkg.version);
     const restoredDraft = JSON.parse(rc('assign', 'legacy copy', '--role', legacyRef));
@@ -469,7 +488,7 @@ for (const beat of hasBeat ? [false, true] : [false]) {
     checks.push({
       beat,
       upgrade: prev,
-      via: ['0.7.12', '0.7.13', ...(include714 ? ['0.7.14'] : []), '0.8.0', '0.9.0', '0.10.0'],
+      via: ['0.7.12', '0.7.13', ...(include714 ? ['0.7.14'] : []), '0.8.0', '0.9.0', '0.10.0', '0.11.0'],
       version: pkg.version,
       savedRoles: true,
       configPreserved: true,

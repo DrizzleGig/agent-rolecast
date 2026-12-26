@@ -176,6 +176,31 @@
   --accent: #975626;
   --pale: #fff0d9;
 }
+.tl-parallel {
+  --accent: #096a73;
+  --pale: #d9f3f2;
+  grid-column: 1/-1;
+}
+@media (min-width: 791px) {
+  .tl-parallel {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    background: linear-gradient(105deg, #fff, #f0faf8);
+  }
+  .tl-parallel .tl-title,
+  .tl-parallel p,
+  .tl-parallel .tl-seq {
+    grid-column: 1;
+  }
+  .tl-parallel .tl-card-actions {
+    grid-column: 2;
+    grid-row: 1/4;
+    margin: auto;
+    border-top: none;
+    padding: 0;
+  }
+}
 .tl-docs {
   --accent: #345e8a;
   --pale: #e7f0fa;

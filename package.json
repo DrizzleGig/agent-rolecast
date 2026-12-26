@@ -1,6 +1,6 @@
 {
   "name": "agent-rolecast",
-  "version": "0.11.0",
+  "version": "0.12.0",
   "description": "Plan roles and budgets, approve each assignment, and audit usage across managed Codex and DSH workers.",
   "type": "module",
   "license": "UNLICENSED",
@@ -70,6 +70,7 @@
     "docs/P9.zh-CN.md",
     "docs/P10.zh-CN.md",
     "docs/P11.zh-CN.md",
+    "docs/P12.zh-CN.md",
     "Rolecast-Practice-Codex.cmd",
     "Rolecast-Practice-DSH.cmd",
     "Rolecast-Evaluation.cmd",
@@ -99,6 +100,7 @@
     "evaluate:dsh": "npm run build && node bin/agent-rolecast.mjs evaluate --panel dsh --open",
     "test:p713": "npm run build && node --test test/p713*.test.mjs && node scripts/test-p713-panel.mjs",
     "test:p713:hosts": "npm run build && node scripts/test-p73-hosts.mjs --strict",
+    "test:p120": "npm run build && node --test test/p120.test.mjs && node scripts/test-p120.mjs",
     "test:p110": "npm run build && node --test test/p110.test.mjs && node scripts/test-p90-studio.mjs --library",
     "test:p100": "npm run build && node --test test/p90.test.mjs test/p100.test.mjs && node scripts/test-p90-studio.mjs --team",
     "test:p90": "npm run build && node --test test/p90.test.mjs && node scripts/test-p90-studio.mjs",

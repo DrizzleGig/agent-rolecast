@@ -2,6 +2,7 @@ import { bindingStatus, recoverDraft } from './recovery.mjs';
 import { workSummary } from './work.mjs';
 import { threadGuard, allowedPair, requireScope, scopeIssue } from './context.mjs';
 import { clockAction, timeView } from './time.mjs';
+import { rework } from './rework.mjs';
 import { compareAssignments, savedBaseline, adoptAssignments } from './comparison.mjs';
 import { financialView } from './budget.mjs';
 import { builtin, builtinIds } from '../dist/planner/index.js';
@@ -434,11 +435,14 @@ export class Ledger {
     return { ...row, state, confirmedEstimate };
   }
   // The UI previews the server-calculated dependency closure before saving any change.
+  rework(id, revision, spec, expected) {
+    return this.tx(() => rework(this, id, revision, spec, expected), expected !== undefined);
+  }
   revise(id, revision, input, expected) {
     return this.tx(() => this.reviseCurrent(id, revision, input, expected), expected !== undefined);
   }
   // Call only from the transaction which validated the proposed selection.
-  reviseCurrent(id, revision, input, expected, adoption) {
+  reviseCurrent(id, revision, input, expected, adoption, reopening) {
     const { doc, tick } = this.editable(id, revision);
     const completed = new Set(
       doc.rows.filter((r) => finished.includes(this.status(doc, r).state)).map((r) => r.id),
@@ -459,16 +463,27 @@ export class Ledger {
       const old = doc.rows.find((r) => r.id === c.id);
       if (!old) continue;
       const { state } = this.status(doc, old);
-      if ([...inFlight, ...finished].includes(state)) locked.push(c.id);
+      if (inFlight.includes(state) || (finished.includes(state) && !reopening?.affected.has(c.id)))
+        locked.push(c.id);
     }
     const next = financialView(
       this,
       proposal.doc,
       proposal.doc.rows.map((r) => this.forecastRow(proposal.doc, r)),
     );
+    if (reopening) {
+      ensure(
+        proposal.changes.length === reopening.affected.size &&
+          proposal.changes.every((c) => reopening.affected.has(c.id)),
+        'PLAN_STALE',
+        '影响范围已变更，不能改动独立分支',
+      );
+      ensure(!locked.length, 'LOCKED', '受影响的工作仍在运行或待对账，请先核对');
+    }
     const issues = adoption ? adoption.validate(doc, proposal, next, locked) : [];
     const previewHash = digest({
       revisionHash: proposal.hash,
+      ...(reopening ? { returned: reopening.run } : {}),
       tick,
       ...(adoption
         ? {

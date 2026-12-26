@@ -8,6 +8,7 @@ import {
   compactTicket,
 } from './quick.mjs';
 import { capabilityPicker, extensionSummary } from './capabilities.mjs';
+import { board, returned, reworkUI } from './console.mjs';
 import { openTeams } from './teams.mjs';
 import { openStudio } from './studio.mjs';
 import { rolePicker } from './roles.mjs';
@@ -367,6 +368,7 @@ function task(r) {
   const acts = [];
   if ((!exercise || exercise.allowsCompact()) && compactCandidate(plan))
     acts.push(btn('compactReview', '快速核对 · 试用', '', r.id));
+  if (!exercise && returned(r) && !readOnly()) acts.push(btn('handoffBack', '安排返工', 'warn', r.id));
   if (!locked(r)) acts.push(btn('edit', '调整', '', r.id));
   if (!locked(r) && !exercise && c.method === 'agent')
     acts.push(btn('capEdit', '插件与 Skill', '', r.id));
@@ -990,7 +992,7 @@ function liveTotals(t, host) {
  ${t.unknown ? note(t.unknown + ' 次仍待核对，系统不会重发。') : ''}<p class="sub">缓存和推理已包含在总量内。实际请求数与费用未知。</p></section>
  <section class="card panel stack"><h3>真实 Codex · ${h(catalog.version)}</h3>${tag(host.controlLabel, 'good')}<p class="sub">独立临时线程，沿用本机 ChatGPT 登录。只交付文本和文件草稿，不直接写入项目，不自动发布。</p><p class="sub">${h(host.limit)}</p></section>`;
 }
-let picker, editCaps;
+let picker, editCaps, repair;
 function render() {
   if (!plan) {
     picker = rolePicker({ catalog, plan, h, btn, api });
@@ -1017,6 +1019,7 @@ function render() {
   )}</select>${exercise ? '' : btn('roles', '按身份分工', 'main') + btn('studio', '身份工作室', 'studio-link') + btn('teams', '团队工作流', 'team-link')}${btn('new', '新建分工')}${catalog.live ? btn('inbox', '待审草稿') : ''}</div><div class="row">${readOnly() ? '' : btn('advanced', '编辑方案与宿主', 'ghost')}${btn('refresh', '刷新记录')}</div></div>
  <div class="intro"><div class="row"><h1>${h(plan.goal)}</h1>${tag('版本 ' + plan.revision, 'good')}</div>
  <p class="sub">主会话　${h(plan.main ?? '未声明')}　·　${h(host.host.toUpperCase())} / ${h(host.name)}　·　最多并发 ${plan.parallel} 项</p></div>
+ ${!exercise && tab === 'tasks' && (plan.rows.length > 1 || plan.rows.some(returned)) ? board(plan, { h, btn, statuses, active, live: catalog.live, readonly: readOnly() }) : ''}
  ${decisions.banner(plan)}
  <div class="layout"><div>
  <nav class="tabs">${[
@@ -2252,10 +2255,22 @@ async function act(action, id) {
       await load(plan.id);
       return tip('已确认 ' + receipt.permits.length + ' 项，尚未启动。');
     }
+    case 'handoffBack':
+      if (!r || !returned(r) || readOnly()) throw Error('请刷新后选择已驳回的交付');
+      repair = reworkUI({ plan, row: r, h, modal, btn, api, load, tip });
+      return;
+    case 'editFix':
+    case 'checkFix':
+    case 'commitFix':
+      if (!repair) throw Error('请重新预览返工范围');
+      return repair(action, id);
+    case 'runGroup':
     case 'batch':
       return startReady(plan.rows.filter((r) => ready(r) && plan.launch.ids.includes(r.id)));
     case 'start':
       return startReady([r]);
+    case 'boardRun':
+      return modal('运行与证据', runInfo(r.run));
     case 'runInfo':
       return modal('运行与证据', runInfo(plan.runs.find((a) => a.id === id)));
     case 'manual':
@@ -2288,6 +2303,7 @@ async function act(action, id) {
       await load(plan.id);
       return tip('已保存本轮记录，仍待验收。可在同一份原稿上复测，不会重新派遣。');
     }
+    case 'boardAccept':
     case 'accept':
       return modal(
         '验收 ' + id + (catalog.live ? ' 的交付' : ' 的模拟结果'),

@@ -207,6 +207,7 @@ function rowFor(p: PlanInput, t: Task, host: Snapshot, get?: Resolve) {
   const brief = [
     describe({ ...role.card, deliverable, acceptance }),
     ...checks.map(deliveryBrief),
+    t.rework && '本轮修订要求（保留原验收条件）\n' + t.rework,
     t.requiredFiles &&
       '必须交付文件为 ' + (t.requiredFiles.join('、') || '无') + '，其余允许路径可按需提交。只暂存草稿。',
     '本次仅处理「' + scope + '」',

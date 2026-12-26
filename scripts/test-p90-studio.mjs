@@ -6,12 +6,12 @@ import { isolated } from '../p0/process.mjs';
 import { lab } from '../p0/wire.mjs';
 import { configure, exe } from '../p0/codex.mjs';
 const base = process.argv.includes('--installed')
-  ? '../.p110/package-smoke/node_modules/agent-rolecast/'
+  ? '../.p120/package-smoke/node_modules/agent-rolecast/'
   : '../';
 const { startPanel } = await import(base + 'review/server.mjs');
 const { inbox } = await import(base + 'review/inbox.mjs');
 
-mkdirSync('.p110', { recursive: true });
+mkdirSync('.p120', { recursive: true });
 const browser = await chromium.launch({ channel: 'msedge', headless: true });
 const line = '墨页，草稿的新家。';
 const errors = [];
@@ -116,7 +116,7 @@ try {
             const capture = async (name) =>
               page.screenshot({
                 path:
-                  '.p110/' + host + (libraryMode ? '-library-' : team ? '-team-' : '-') + name + '.png',
+                  '.p120/' + host + (libraryMode ? '-library-' : team ? '-team-' : '-') + name + '.png',
                 fullPage: !(await page.locator('#sheet[open]').count()),
               });
             try {
@@ -229,7 +229,7 @@ try {
               if (libraryMode) {
                 await openTeams();
                 await page.locator('.tl-card').first().waitFor();
-                assert.equal(await page.locator('.tl-card').count(), 4);
+                assert.equal(await page.locator('.tl-card').count(), 5);
                 await capture('gallery');
                 await fit();
                 await page.fill('#team-search', '代码审查');

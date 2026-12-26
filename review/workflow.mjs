@@ -5,7 +5,7 @@ const bases = assignments.filter((x) => x.id !== 'release');
 const hosts = ['codex', 'dsh'];
 const studioRecord = (r) => r.id.startsWith('project/') && !!r.studio;
 const active = (lib) => lib.list().filter(studioRecord);
-function recipe(input, stored = true) {
+function recipe(input, stored = true, team = false) {
   const raw = shape(input, ['template', 'keywords', 'steps'], '工作流程');
   const template = choose(
     raw.template,
@@ -17,7 +17,15 @@ function recipe(input, stored = true) {
   const steps = array(raw.steps, '阶段', (value, i) => {
     const step = shape(
       value,
-      ['name', 'instruction', 'acceptance', 'carry', 'actor', ...(stored ? ['pins'] : ['expected'])],
+      [
+        'name',
+        'instruction',
+        'acceptance',
+        'carry',
+        'actor',
+        ...(team ? ['parallel'] : []),
+        ...(stored ? ['pins'] : ['expected']),
+      ],
       '阶段',
     );
     const actor = step.actor === undefined ? undefined : str(step.actor, '步骤身份', 96);
@@ -33,8 +41,15 @@ function recipe(input, stored = true) {
       '仅内置模板可存储默认能力',
     );
     if (step.expected !== undefined) ensure(Array.isArray(step.expected), 'INPUT', '无效的模板绑定');
+    if (step.parallel !== undefined)
+      ensure(
+        typeof step.parallel === 'boolean' && (!step.parallel || i > 0),
+        'INPUT',
+        '并行步骤必须有同组的前一项',
+      );
     ensure(typeof step.carry === 'boolean', 'INPUT', '请指定交接方式');
     return {
+      ...(step.parallel ? { parallel: true } : {}),
       ...(actor ? { actor } : {}),
       ...(step.pins !== undefined ? { pins: bindings(step.pins) } : {}),
       ...(step.expected !== undefined
@@ -47,6 +62,10 @@ function recipe(input, stored = true) {
     };
   });
   ensure(steps.length >= 1 && steps.length <= 6, 'INPUT', '每个流程需要 1 至 6 步');
+  for (const s of steps.slice(1)) {
+    if (!s.parallel) break;
+    s.carry = false;
+  }
   return { template, keywords, steps };
 }
 // A participant contributes exactly one card. Never expand a participant's workflow.
@@ -162,10 +181,16 @@ export async function validateCards(e, host, cards) {
 // Resolve each participant exactly once into the draft. Never expand a nested workflow.
 export function compileWorkflow(lib, row, steps, goal) {
   const roles = {};
+  let previous = [],
+    group = [];
   const tasks = steps.map((step, i) => {
     const { card: source, template, ref, prepare } = participant(lib, row, step, i);
     const preset = bases.find((x) => x.id === template);
-    const prior = 'T' + i;
+    if (!step.parallel) {
+      previous = group;
+      group = [];
+    }
+    group.push('T' + (i + 1));
     const key = ref.startsWith('project/') ? ref.slice(8).replace('@', '-v') : 'studio-' + ref;
     const draftId = 'draft/' + key + '-s' + (i + 1);
     const card = structuredClone(source);
@@ -183,7 +208,9 @@ export function compileWorkflow(lib, row, steps, goal) {
       method: 'agent',
       kind: preset.kind,
       title: steps.length === 1 || goal.length + step.name.length > 297 ? goal : goal + ' · ' + step.name,
-      ...(i ? { dependsOn: [prior], receiveFrom: step.carry ? [prior] : [] } : {}),
+      ...(previous.length
+        ? { dependsOn: [...previous], receiveFrom: step.carry ? [...previous] : [] }
+        : {}),
     };
   });
   return {
