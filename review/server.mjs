@@ -4,6 +4,8 @@ import { readFileSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import { parseArgs } from 'node:util';
 import { exportTeam, importTeam } from './transfer.mjs';
+import { prepareAuto, grantAuto, advanceAuto, stopAuto } from './autopilot.mjs';
+import { outcomes } from './outcomes.mjs';
 import { teamItems, saveTeam, archiveTeam } from './teams.mjs';
 import { studioList, studioItems, saveStudio, archiveStudio, resolveAssignment } from './studio.mjs';
 import { example, refOf, assignments } from '../dist/planner/index.js';
@@ -20,6 +22,8 @@ import { token, digest, readJSON, ensure, fail } from './contract.mjs';
 
 const assets = new Map([
   ['/', ['index.html', 'text/html']],
+  ['/pilot.mjs', ['pilot.mjs', 'text/javascript']],
+  ['/pilot.css', ['pilot.css', 'text/css']],
   ['/console.mjs', ['console.mjs', 'text/javascript']],
   ['/console.css', ['console.css', 'text/css']],
   ['/teams.mjs', ['teams.mjs', 'text/javascript']],
@@ -63,6 +67,11 @@ const fields = {
   proposal: ['id'],
   view: ['id'],
   lookup: ['id'],
+  outcomes: [],
+  prepareAuto: common,
+  grantAuto: [...common, 'key', 'spec'],
+  advanceAuto: [...common, 'key'],
+  stopAuto: [...common, 'grant'],
   compare: [...common, 'spec'],
   previewAdoption: [...common, 'spec', 'comparisonHash', 'selection'],
   adopt: [...common, 'spec', 'comparisonHash', 'selection', 'hash'],
@@ -102,9 +111,18 @@ async function inProject(engine, session, action, b) {
     host = b.input.host;
   if (
     engine.runtime &&
-    ['review', 'start', 'resume', 'previewRework', 'rework', 'previewRecovery', 'recoverDraft'].includes(
-      action,
-    ) &&
+    [
+      'review',
+      'advanceAuto',
+      'prepareAuto',
+      'grantAuto',
+      'start',
+      'resume',
+      'previewRework',
+      'rework',
+      'previewRecovery',
+      'recoverDraft',
+    ].includes(action) &&
     typeof b?.id === 'string' &&
     Number.isInteger(b.rev)
   ) {
@@ -150,6 +168,16 @@ function dispatch(engine, session, action, b) {
   }
   const { id, rev, run, permit } = b;
   switch (action) {
+    case 'outcomes':
+      return outcomes(engine);
+    case 'prepareAuto':
+      return prepareAuto(engine, session, id, rev);
+    case 'grantAuto':
+      return grantAuto(engine, session, id, rev, b.key, b.spec);
+    case 'stopAuto':
+      return stopAuto(engine, id, rev, b.grant);
+    case 'advanceAuto':
+      return advanceAuto(engine, session, id, rev, b.key);
     case 'assignment':
       return resolveAssignment(engine.roles, b.spec, engine.capabilities);
     case 'exportTeam':

@@ -196,7 +196,7 @@ export class Engine extends Ledger {
       return manual;
     });
   }
-  claim(id, rev, permitId, scenario = 'normal') {
+  claim(id, rev, permitId, scenario = 'normal', gate) {
     ensure(scenarios.includes(scenario), 'INPUT', '不支持的模拟情形');
     return this.tx(() => {
       const { doc } = this.editable(id, rev);
@@ -252,6 +252,7 @@ export class Engine extends Ledger {
         resultHash: null,
         reason: null,
       };
+      gate?.(doc, row, run);
       this.persist(run, 'claimed');
       return { id: run.id, fresh: true, key };
     });
@@ -336,8 +337,8 @@ export class Engine extends Ledger {
     if (scenario === 'lostReceipt') return this.publicRun(this.run(id));
     return this.ingest(id, receipt);
   }
-  start(id, rev, permit, scenario = 'normal') {
-    const claim = this.claim(id, rev, permit, scenario);
+  start(id, rev, permit, scenario = 'normal', gate) {
+    const claim = this.claim(id, rev, permit, scenario, gate);
     if (!claim.fresh || scenario === 'afterClaim') return this.publicRun(this.run(claim.id));
     return this.deliver(claim.id, claim.key);
   }
@@ -563,7 +564,7 @@ export class Engine extends Ledger {
       return history.length;
     });
   }
-  accept(id, rev, runId, resultHash, feedback, recordAck) {
+  accept(id, rev, runId, resultHash, feedback, recordAck, gate) {
     return this.tx(() => {
       const { doc } = this.editable(id, rev);
       const r = this.run(runId);
@@ -653,6 +654,7 @@ export class Engine extends Ledger {
           '请附独立实测的范围、结果及入参不变性检查记录。格式通过不代表代码正确',
         );
       Object.assign(r, checkRecordReview(this.item(doc, r.task), rev, r.result.text, recordAck, r));
+      gate?.(doc, row, r);
       r.acceptedAt = this.now();
       r.accepted = resultHash;
       r.state = 'accepted';

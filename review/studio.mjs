@@ -1,6 +1,13 @@
-import { teamDraft, teamNames } from './teams.mjs';
+import { teamDraft, teamNames, teamItems } from './teams.mjs';
 import { randomUUID } from 'node:crypto';
-import { assignments, matchCustom, persona, refOf, roleDraft } from '../dist/planner/index.js';
+import {
+  assignments,
+  matchCustom,
+  recommendTeams,
+  persona,
+  refOf,
+  roleDraft,
+} from '../dist/planner/index.js';
 import { shape, str } from '../dist/planner/schema.js';
 import { ensure, canonical } from './json.mjs';
 import {
@@ -136,6 +143,10 @@ export function resolveAssignment(lib, spec, caps) {
   if (role === undefined && typeof spec?.title === 'string') {
     role = matchCustom(spec.title, [...studioItems(lib), ...teamNames(lib)]);
     if (role === null) throw Error('多个身份或团队匹配，请明确选择');
+    if (role === undefined) {
+      const options = recommendTeams(spec.title, teamItems(lib, caps), caps?.host);
+      if (options[0]?.score >= (options[1]?.score ?? 0) + 8) role = options[0].id;
+    }
   }
   if (typeof role === 'string' && role.startsWith('team/'))
     return teamDraft(lib, { ...spec, role }, caps);

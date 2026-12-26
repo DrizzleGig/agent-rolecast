@@ -77,7 +77,7 @@ export function board(plan, { h, btn, statuses, active, live, readonly }) {
  <div class="rc-meter"><strong aria-live="polite">${done} / ${rows.length} 已验收</strong><div>${rows.map((r) => '<i class="rc-' + tone(r) + '"></i>').join('')}</div></div></div>
  <div class="rc-lanes">${groups.map((g, i) => `<section class="rc-lane ${g.length === 2 ? 'rc-pair' : ''}"><h3>${String(i + 1).padStart(2, '0')}　${g.length > 1 ? (plan.parallel > 1 ? '并行组 · ' : '同组排队 · ') + g.length + ' 项' : g[0].contract.deps.length > 1 ? '汇总交付' : i === groups.length - 1 ? '最终交付' : i ? '接续处理' : '开始'}</h3><div class="rc-stack">${g.map(tile).join('')}</div></section>`).join('')}</div>
  <div class="rc-bottom"><small>${count('claimed') ? count('claimed') + ' 待发送　·　' : ''}${running} 执行中　·　${count('completed')} 待验收　·　${blocked} 待处理　·　并发上限 ${plan.parallel}</small>
- ${!readonly && ready.length ? btn('runGroup', (live ? '启动' : '模拟') + '就绪项 ' + ready.length, 'main') : '<small>点选步骤查看交付与操作</small>'}</div>
+ ${!plan.automation && !readonly && ready.length ? btn('runGroup', (live ? '启动' : '模拟') + '就绪项 ' + ready.length, 'main') : '<small>点选步骤查看交付与操作</small>'}</div>
  </section>`;
 }
 export function upstream(plan, row) {

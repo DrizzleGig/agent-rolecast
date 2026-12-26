@@ -3,7 +3,7 @@ import { persona, templates, type Persona } from './personas.js';
 import { choose, freeze, shape, str } from './schema.js';
 import { matchRole } from './match.js';
 export { matchRole };
-export { matchCustom } from './match.js';
+export { matchCustom, recommendTeams } from './match.js';
 
 // A draft carries the actual card, including both strict routes. Reopening one does
 // not depend on today's presets. Builtin @1 stays compatible with adaptive plans.

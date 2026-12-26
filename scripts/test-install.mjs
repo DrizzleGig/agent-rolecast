@@ -9,12 +9,17 @@ import pkg from '../package.json' with { type: 'json' };
 
 const cli =
   process.env.npm_execpath ?? join(dirname(process.execPath), 'node_modules/npm/bin/npm-cli.js');
-const out = join(repo, '.p120'),
+const out = join(repo, '.p130'),
   old = join(repo, '.p6', 'agent-rolecast-0.0.1-p6.0.tgz');
 const prev = '0.0.1-p6.0';
 const released = join(repo, 'releases', '0.7.12', 'agent-rolecast-0.7.12.tgz');
 const preview = join(repo, '.p714', 'agent-rolecast-0.7.14.tgz');
 const include714 = existsSync(preview);
+const stable120 = join(repo, 'releases', '0.12.0', 'agent-rolecast-0.12.0.tgz');
+assert.equal(
+  createHash('sha256').update(readFileSync(stable120)).digest('hex'),
+  'f3db4e13c932d1e2d24ecb26d7c2edf3223f287669cd80833c0b0253a64c0c43',
+);
 const stable110 = join(repo, 'releases', '0.11.0', 'agent-rolecast-0.11.0.tgz');
 assert.equal(
   createHash('sha256').update(readFileSync(stable110)).digest('hex'),
@@ -81,6 +86,11 @@ for (const f of [
   'docs/P10.zh-CN.md',
   'docs/P11.zh-CN.md',
   'docs/P12.zh-CN.md',
+  'docs/P13.zh-CN.md',
+  'review/autopilot.mjs',
+  'review/outcomes.mjs',
+  'panel/pilot.mjs',
+  'panel/pilot.css',
   'review/rework.mjs',
   'review/transfer.mjs',
   'panel/console.mjs',
@@ -302,7 +312,13 @@ for (const beat of hasBeat ? [false, true] : [false]) {
      console.log(await saveTeam(e,{ref:null,team:{name:'Serial team',keywords:[],summary:'Older project',steps:[{actor:'${multiRef}',name:'Brief',instruction:'Read',carry:false},{actor:'reviewer',name:'Check',instruction:'Report',carry:true}]}}));
     `);
     const serial = JSON.parse(rc('assign', 'serial team handoff', '--role', oldTeam));
+    install(stable120);
+    assert.equal(rc('--version').trim(), '0.12.0');
+    const parallel = JSON.parse(rc('assign', 'parallel transfer', '--role', 'team/parallel'));
+    assert.ok(parallel.tasks.some((t) => t.dependsOn?.length === 2));
     install(artifact);
+    assert.deepEqual(JSON.parse(rc('assign', 'parallel transfer', '--role', 'team/parallel')), parallel);
+    console.log('PASS v0.12.0 parallel team and handoff unchanged on ' + pkg.version);
     checkBeat();
     assert.deepEqual(JSON.parse(rc('assign', 'serial team handoff', '--role', oldTeam)), serial);
     console.log('PASS v0.11.0 serial teams, member pins and handoffs unchanged on ' + pkg.version);
@@ -488,7 +504,16 @@ for (const beat of hasBeat ? [false, true] : [false]) {
     checks.push({
       beat,
       upgrade: prev,
-      via: ['0.7.12', '0.7.13', ...(include714 ? ['0.7.14'] : []), '0.8.0', '0.9.0', '0.10.0', '0.11.0'],
+      via: [
+        '0.7.12',
+        '0.7.13',
+        ...(include714 ? ['0.7.14'] : []),
+        '0.8.0',
+        '0.9.0',
+        '0.10.0',
+        '0.11.0',
+        '0.12.0',
+      ],
       version: pkg.version,
       savedRoles: true,
       configPreserved: true,

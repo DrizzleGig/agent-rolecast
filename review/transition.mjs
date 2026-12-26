@@ -1,5 +1,6 @@
 // Inspect sealed data only. No host client, ticket creation, file probing or
 // reconciliation is required to decide which records need attention.
+import { autoStatus } from './autopilot.mjs';
 import { Engine } from './engine.mjs';
 import { digest, ensure } from './contract.mjs';
 import { scopeIssue, formatOf } from './context.mjs';
@@ -12,6 +13,9 @@ export const formats = {
   'v0.12.0': 12,
   '0.12.0': 12,
   p12: 12,
+  'v0.13.0': 12,
+  '0.13.0': 12,
+  p13: 12,
   'v0.11.0': 12,
   '0.11.0': 12,
   p11: 12,
@@ -198,6 +202,11 @@ export function inspect(e, target) {
       const m = unpack(a);
       if (m.active && now >= m.end && now - m.end <= maxGap)
         issue(m.plan, m.task, 'clock', '请先暂停人工计时。');
+    }
+  if (e.one("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='journal'"))
+    for (const { id } of plans) {
+      if (autoStatus(e, id))
+        issue(id, null, 'automation', '请先停止自动推进或等待授权到期，再切换版本。');
     }
   const blocking = issues.some((i) => i.kind !== 'permit');
   return { target, maxFormat, counts, issues, canUpgrade: !blocking, canRehearse: !issues.length };

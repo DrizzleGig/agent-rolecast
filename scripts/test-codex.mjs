@@ -385,7 +385,7 @@ async function browserTest() {
               .locator('.proof')
               .evaluate((n) => n.clientHeight >= n.scrollHeight - 2 && n.clientHeight > 130),
           );
-          await page.screenshot({ path: '.p120/codex/worker.png' });
+          await page.screenshot({ path: '.p130/codex/worker.png' });
           await page.setViewportSize({ width: 390, height: 844 });
           assert.ok(await page.locator('#sheet').evaluate((n) => n.scrollWidth <= n.clientWidth + 1));
           await click('doAccept');
@@ -422,7 +422,7 @@ function desktopPath() {
   } catch {}
   return null;
 }
-mkdirSync('.p120/codex', { recursive: true });
+mkdirSync('.p130/codex', { recursive: true });
 const desktop = desktopPath();
 const binaries = [[exe, 'CLI'], ...(desktop ? [[desktop, 'Desktop bundled backend']] : [])];
 const tested = [];
@@ -477,5 +477,5 @@ const report = {
   mode: 'installed binaries, temporary home and loopback HTTP only',
   cases,
 };
-writeFileSync('.p120/codex/integration.json', JSON.stringify(report, null, 2) + '\n');
+writeFileSync('.p130/codex/integration.json', JSON.stringify(report, null, 2) + '\n');
 console.log('PASS', cases.length, 'Codex integration checks. No live account traffic.');

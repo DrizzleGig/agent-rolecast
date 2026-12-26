@@ -7,11 +7,12 @@ import { chromium } from 'playwright-core';
 import { isolated } from '../p0/process.mjs';
 import { lab } from '../p0/wire.mjs';
 import { configure, exe } from '../p0/codex.mjs';
+const automatic = process.argv.includes('--auto');
 const root = process.argv.includes('--installed')
-  ? '../.p120/package-smoke/node_modules/agent-rolecast/'
+  ? '../.p130/package-smoke/node_modules/agent-rolecast/'
   : '../';
 const { startPanel } = await import(root + 'review/server.mjs');
-mkdirSync('.p120', { recursive: true });
+mkdirSync('.p130', { recursive: true });
 const browser = await chromium.launch({ channel: 'msedge', headless: true });
 try {
   for (const host of ['codex', 'dsh']) {
@@ -96,9 +97,16 @@ try {
             await click('confirm');
             await close();
             assert.equal(requests.length, 0);
-            await click('runGroup');
+            if (automatic) {
+              await click('prepareAuto');
+              await page.check('#ack-auto-live');
+              await page.check('#ack-auto');
+              assert.equal(requests.length, 0);
+              await click('grantAuto');
+              await close();
+            } else await click('runGroup');
             await accept('T1');
-            await click('runGroup');
+            if (!automatic) await click('runGroup');
             await page.locator('[data-do=boardAccept][data-id=T3]').waitFor();
             await page.locator('[data-do=boardAccept][data-id=T2]').waitFor();
             assert.ok(concurrent, 'Both requests must arrive before either branch can finish');
@@ -109,9 +117,21 @@ try {
             }
             await accept('T2');
             assert.equal(await page.locator('[data-do=runGroup]').count(), 0);
-            await page.locator('.rc-board').screenshot({ path: '.p120/' + host + '-preset.png' });
+            if (automatic) {
+              const held = await page.locator('.rc-board').elementHandle();
+              await page.waitForTimeout(1700);
+              assert.ok(
+                await held.evaluate((el) => el.isConnected),
+                'waiting for human review must preserve the board',
+              );
+            }
+            await page.locator('.rc-board').screenshot({ path: '.p130/' + host + '-preset.png' });
             await accept('T3');
-            await click('runGroup');
+            if (!automatic) await click('runGroup');
+            if (automatic) {
+              await page.locator('[data-do=boardAccept][data-id=T4]').waitFor();
+              await page.locator('[data-do=stopAuto]').waitFor({ state: 'hidden' });
+            }
             await accept('T4');
             assert.equal(requests.length, 4);
             assert.match(payloads[3], /初稿春雨745/);
@@ -121,6 +141,7 @@ try {
             console.log(
               'PASS',
               host,
+              automatic ? 'authorized automation' : 'manual',
               'native parallel preset, concurrent requests, branch isolation and verified join',
             );
           } finally {

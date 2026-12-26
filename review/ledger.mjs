@@ -1,4 +1,6 @@
 import { bindingStatus, recoverDraft } from './recovery.mjs';
+import { autoStatus } from './autopilot.mjs';
+import { identifyTeam } from './outcomes.mjs';
 import { workSummary } from './work.mjs';
 import { threadGuard, allowedPair, requireScope, scopeIssue } from './context.mjs';
 import { clockAction, timeView } from './time.mjs';
@@ -351,6 +353,7 @@ export class Ledger {
       return {
         ...doc,
         tick,
+        automation: autoStatus(this, id),
         bindingStatus: bindingStatus(this, doc, rows, runs),
         rows: finance.rows,
         launch: dispatchPreview(
@@ -405,6 +408,12 @@ export class Ledger {
     if (!currentOnly) return other;
   }
   create(input) {
+    const teamRef = input?.teamRef;
+    if (teamRef !== undefined) {
+      ensure(typeof teamRef === 'string' && teamRef.startsWith('team/'), 'INPUT', '无效团队引用');
+      input = { ...input };
+      delete input.teamRef;
+    }
     return this.tx(() => {
       const id = randomUUID();
       const version = compile(
@@ -425,6 +434,8 @@ export class Ledger {
       }
       this.sql('INSERT INTO plans VALUES(?,1,0,?)', id, this.now());
       this.write(version);
+      const origin = identifyTeam(this, input.draft, teamRef);
+      if (origin) this.audit(id, 'team-origin', origin);
       return id;
     });
   }

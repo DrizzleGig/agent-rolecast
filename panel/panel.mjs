@@ -11,6 +11,7 @@ import { capabilityPicker, extensionSummary } from './capabilities.mjs';
 import { board, returned, reworkUI } from './console.mjs';
 import { openTeams } from './teams.mjs';
 import { openStudio } from './studio.mjs';
+import { pilotUI } from './pilot.mjs';
 import { rolePicker } from './roles.mjs';
 import { passIssue } from './proof.mjs';
 import { decisionUI } from './decisions.mjs';
@@ -129,6 +130,7 @@ const selectable = (r) =>
     'abandoned',
   ].includes(r.state);
 const ready = (r) =>
+  !plan.automation &&
   !readOnly() &&
   !r.scopeIssue &&
   !r.dispatchPause &&
@@ -189,6 +191,7 @@ async function api(action, b = {}) {
   try {
     res = await fetch('/api/' + action, {
       method: 'POST',
+      keepalive: action === 'stopAuto',
       headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (session || '') },
       body: JSON.stringify(b),
     });
@@ -288,6 +291,7 @@ async function load(id, reset = true, intent, readOnly = false) {
   render();
   return true;
 }
+const pilot = pilotUI({ api, $, btn, h, modal, tip, current: () => plan, refresh: load });
 const flow = flowUI({ $, btn, h, kv, opts, modal, note, tag, api, tip, current: () => plan, render });
 const budget = budgetUI({ $, h, btn, tag, kv, note, opts, statuses, modal });
 const overview = overviewUI({ $, h, btn, kv, note, tag, opts, api, modal, budget });
@@ -1019,6 +1023,7 @@ function render() {
   )}</select>${exercise ? '' : btn('roles', '按身份分工', 'main') + btn('studio', '身份工作室', 'studio-link') + btn('teams', '团队工作流', 'team-link')}${btn('new', '新建分工')}${catalog.live ? btn('inbox', '待审草稿') : ''}</div><div class="row">${readOnly() ? '' : btn('advanced', '编辑方案与宿主', 'ghost')}${btn('refresh', '刷新记录')}</div></div>
  <div class="intro"><div class="row"><h1>${h(plan.goal)}</h1>${tag('版本 ' + plan.revision, 'good')}</div>
  <p class="sub">主会话　${h(plan.main ?? '未声明')}　·　${h(host.host.toUpperCase())} / ${h(host.name)}　·　最多并发 ${plan.parallel} 项</p></div>
+ ${!exercise && tab === 'tasks' && (plan.rows.length > 1 || plan.automation) ? pilot.bar(plan, readOnly()) : ''}
  ${!exercise && tab === 'tasks' && (plan.rows.length > 1 || plan.rows.some(returned)) ? board(plan, { h, btn, statuses, active, live: catalog.live, readonly: readOnly() }) : ''}
  ${decisions.banner(plan)}
  <div class="layout"><div>
@@ -1769,6 +1774,26 @@ async function lookupWrite(intent) {
   );
 }
 async function act(action, id) {
+  if (
+    pilot.running() &&
+    [
+      'switch',
+      'tab',
+      'new',
+      'roles',
+      'advanced',
+      'budget',
+      'compare',
+      'rework',
+      'start',
+      'batch',
+      'runGroup',
+      'assignRole',
+      'returnWork',
+      'revoke',
+    ].includes(action)
+  )
+    await pilot.stop(true);
   if (pendingWrite && pendingWrite.id !== plan?.id) pendingWrite = null;
   if (pendingWrite && action !== 'close') {
     if (!exercise && ['refresh', 'switch'].includes(action)) {
@@ -1781,6 +1806,22 @@ async function act(action, id) {
   if (!['previewContext', 'prepareRow', 'save'].includes(action)) resumeReview = null;
   const r = plan?.rows.find((row) => row.id === id);
   switch (action) {
+    case 'prepareAuto':
+      return pilot.prepare(scope());
+    case 'grantAuto':
+      return pilot.grant(scope());
+    case 'stopAuto':
+      return pilot.stop();
+    case 'outcomes':
+      return pilot.stats();
+    case 'tune':
+      return pilot.tune(plan);
+    case 'tunePreview': {
+      const source = structuredClone(plan.source);
+      source.draft.maxParallel = $('#pilot-parallel').valueAsNumber;
+      if (!Number.isInteger(source.draft.maxParallel)) throw Error('请输入整数');
+      return preview(source);
+    }
     case 'recovery':
       return decisions.choosePending(plan);
     case 'previewRecovery': {
@@ -2506,6 +2547,10 @@ document.addEventListener('click', (event) => {
     return;
   if (button && busy && ['doAccept', 'returnWork'].includes(button.dataset.do))
     exercise?.duplicate(button.dataset.id);
+  if (button?.dataset.do === 'stopAuto' && busy && pilot.running()) {
+    pilot.stop().catch(problem);
+    return;
+  }
   if (button && !button.disabled) guarded(() => act(button.dataset.do, button.dataset.id));
 });
 document.addEventListener('change', (event) => {
@@ -2548,12 +2593,53 @@ await guarded(async () => {
   }
   await load();
 });
+// A page-local grant is never restored from storage. No timers on the server.
+let leftActivePilot = false;
+function leavePilot() {
+  if (pilot.running()) leftActivePilot = true;
+  if (pilot.running()) pilot.stop(true).catch(() => tip('请刷新核对授权状态。'));
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) leavePilot();
+  else if (leftActivePilot) {
+    leftActivePilot = false;
+    if (plan && !busy && !sheet.open && !pendingWrite && tab === 'tasks')
+      guarded(() => load(plan.id, false));
+  }
+});
+window.addEventListener('pagehide', leavePilot);
+setInterval(() => {
+  if (pilot.running() && !document.hidden && !busy && !sheet.open && !pendingWrite && tab === 'tasks') {
+    guarded(async () => {
+      const latest = await pilot.step();
+      if (latest && plan?.id === latest.id) {
+        const changed =
+          latest.tick !== plan.tick ||
+          latest.automation?.grant !== plan.automation?.grant ||
+          JSON.stringify(latest.launch) !== JSON.stringify(plan.launch);
+        plan = latest;
+        if (changed) render();
+        else {
+          // Preserve focus, selection and scroll while the scheduler waits for a person.
+          const copy = $('.rc-pilot-copy');
+          if (copy) {
+            const preview = document.createElement('template');
+            preview.innerHTML = pilot.bar(plan, readOnly());
+            const updated = preview.content.querySelector('.rc-pilot-copy');
+            if (updated && copy.textContent !== updated.textContent) copy.replaceWith(updated);
+          }
+        }
+      }
+    });
+  }
+}, 1100);
 // Status polling only reads. Keep any open review pinned to its original version.
 setInterval(() => {
   if (
     !busy &&
     !sheet.open &&
     !pendingWrite &&
+    !pilot.running() &&
     catalog?.live &&
     plan &&
     tab === 'tasks' &&

@@ -3,6 +3,7 @@ import { normalizeUsage, price } from './pricing.mjs';
 import { refusal, checkReservation } from './budget.mjs';
 import { join, resolve } from 'node:path';
 import { inspectDelivery } from './delivery.mjs';
+import { autoStatus } from './autopilot.mjs';
 import { Engine } from '../review/engine.mjs';
 import { digest, ensure, validateFacts } from '../review/contract.mjs';
 import { connect, transact } from '../review/storage.mjs';
@@ -115,9 +116,9 @@ export class WorkerEngine extends Engine {
       '已验收的宿主回执或摘要发生变化',
     );
   }
-  start(id, rev, permitId, scenario = 'normal') {
+  start(id, rev, permitId, scenario = 'normal', gate) {
     ensure(scenario === 'normal' && !this.closing, 'SCOPE', '真实入口不支持模拟或自动重试');
-    const claim = this.claim(id, rev, permitId);
+    const claim = this.claim(id, rev, permitId, scenario, gate);
     if (claim.fresh) this.dispatch(claim.id, claim.key);
     return this.publicRun(this.run(claim.id));
   }
@@ -147,6 +148,13 @@ export class WorkerEngine extends Engine {
   }
   validateClaim(id, key) {
     const r = this.run(id);
+    if (r.autoGrant)
+      ensure(
+        autoStatus(this, r.plan)?.grant === r.autoGrant &&
+          this.current(r.plan).doc.revision === r.revision,
+        'AUTO',
+        '自动授权已停止或失效',
+      );
     ensure(
       !this.closing &&
         r.state === 'claimed' &&

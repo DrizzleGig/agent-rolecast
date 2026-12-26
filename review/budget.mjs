@@ -191,7 +191,11 @@ export function financialView(engine, doc, rows, all = observations(engine)) {
     if (estimate.requestLimit && estimate.requests > estimate.requestLimit)
       warnings.push('预计步骤多于单项请求上限，可能无法完成');
     if (monetary(unit) && estimate.cost === null) warnings.push('缺少适用费率或可计价的用量明细');
-    return { ...report, budgetWarnings: warnings, budgetPauses: pauses };
+    // A warning is a decision for a person. Don't silently acknowledge one during automation.
+    const autoPauses = awaiting
+      ? [...new Set([...pauses, ...warnings, ...lines(p, used, ceiling(estimate))])]
+      : [];
+    return { ...report, budgetWarnings: warnings, budgetPauses: pauses, autoPauses };
   });
   const pending = list.filter(
     (r) =>

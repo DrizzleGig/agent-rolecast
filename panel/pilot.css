@@ -1,0 +1,189 @@
+.rc-pilot,
+.rc-schedule,
+.rc-metrics,
+.rc-metrics article,
+.rc-recommend {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.rc-pilot {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 13px 17px;
+  margin: 0 0 12px;
+}
+.rc-pilot.is-on {
+  background: #e7f6ed;
+  border-color: #99c5a9;
+}
+.rc-pilot-copy small,
+.rc-schedule small,
+.rc-metrics small,
+.rc-recommend small {
+  display: block;
+  line-height: 1.55;
+  color: var(--muted);
+  font-weight: 400;
+}
+.rc-pilot-icon {
+  display: grid;
+  place-items: center;
+  width: 43px;
+  height: 43px;
+  background: var(--wash);
+  color: var(--brand);
+  border-radius: 13px;
+}
+.is-on .rc-pilot-icon {
+  background: var(--brand);
+  color: white;
+}
+.rc-pilot-copy b {
+  font-size: 16px;
+}
+.rc-schedule [hidden],
+.rc-recommend[hidden] {
+  display: none;
+}
+.rc-recommend {
+  grid-template-columns: repeat(auto-fit, minmax(min(235px, 100%), 1fr));
+  gap: 8px;
+}
+.rc-recommend button {
+  display: grid;
+  gap: 3px;
+  text-align: left;
+  padding: 12px 15px;
+  white-space: normal;
+}
+.rc-recommend button[aria-pressed='true'] {
+  background: #e8f5ed;
+  border-color: var(--brand);
+  box-shadow: inset 4px 0 var(--brand);
+  color: var(--brand);
+}
+.rc-schedule,
+.rc-metrics {
+  gap: 12px;
+}
+.rc-pilot-summary,
+.rc-schedule output {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 15px;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--wash);
+  color: var(--brand);
+  border-radius: 10px;
+  padding: 11px 14px;
+  font-weight: 600;
+}
+.rc-schedule label {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  font-weight: 500;
+  cursor: pointer;
+  min-width: 0;
+}
+.rc-schedule input[type='checkbox'] {
+  margin: 4px 0 0;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  accent-color: var(--brand);
+}
+.rc-auto-list,
+.rc-metrics article {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+}
+.rc-auto-list > div {
+  padding: 12px 14px;
+  display: flex;
+  gap: 7px 20px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+}
+.rc-auto-list > div + div {
+  border-top: 1px solid var(--line);
+}
+.rc-auto-list > div > label + label {
+  color: var(--brand);
+}
+.rc-auto-limits,
+.rc-metric-grid {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.rc-auto-limits {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.rc-auto-limits label {
+  display: grid;
+  gap: 4px;
+  cursor: default;
+}
+.rc-schedule input[type='number'] {
+  min-width: 0;
+  width: 100%;
+}
+.rc-metrics article {
+  padding: 16px;
+  gap: 9px;
+}
+.rc-metric-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.rc-metric-grid > div {
+  background: var(--paper);
+  padding: 12px;
+  border-radius: 10px;
+}
+.rc-metric-grid b {
+  color: var(--brand);
+  font-size: 21px;
+  font-variant-numeric: tabular-nums;
+}
+.rc-metrics progress {
+  width: 100%;
+  accent-color: var(--brand);
+  height: 8px;
+}
+@media (max-width: 740px) {
+  .rc-pilot {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 10px;
+    padding: 12px;
+  }
+  .rc-pilot > .row {
+    grid-column: 1/-1;
+    gap: 5px;
+  }
+  .rc-pilot button {
+    font-size: 13px;
+    padding: 8px;
+  }
+  .rc-metric-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .rc-metrics article {
+    padding: 10px;
+  }
+  .rc-auto-list > div {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .rc-auto-list > div > small {
+    margin-left: 25px;
+  }
+}

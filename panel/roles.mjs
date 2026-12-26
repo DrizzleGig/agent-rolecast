@@ -1,5 +1,5 @@
 import { capabilityPicker } from './capabilities.mjs';
-import { matchRole, matchCustom } from './match.js';
+import { matchRole, matchCustom, recommendTeams } from './match.js';
 
 const icons = {
   writer: 'M4 20l4-1L20 7a2.8 2.8 0 0 0-4-4L4 15z M14 5l4 4 M13 20h7',
@@ -36,7 +36,7 @@ export function rolePicker({ catalog, plan, h, btn, api, selection, text = '', p
       .join('')}</select></label></div>
     <textarea id="role-title" maxlength="300" rows="2" placeholder="例如，给写作工具写一段面向新作者的首页文案，80 字以内。"></textarea>
     <div class="row spread"><span id="match" role="status">描述任务后会推荐身份，也可以直接选择</span><button type="button" class="ghost" id="auto-role" hidden>恢复自动推荐</button></div>
-    <div class="row spread studio-entry"><b>${custom.length ? '项目身份与模板' : '身份模板'}</b><div class="row">${btn('studio', '身份工作室', 'studio-link')}${btn('teams', '团队工作流', 'team-link')}</div></div>
+    <div class="rc-recommend" hidden></div><div class="row spread studio-entry"><b>${custom.length ? '项目身份与模板' : '身份模板'}</b><div class="row">${btn('studio', '身份工作室', 'studio-link')}${btn('teams', '团队工作流', 'team-link')}${catalog.exercise ? '' : btn('outcomes', '团队效果', 'ghost')}</div></div>
     <div class="roles" role="group" aria-label="选择身份">${roles.map((r) => `<button type="button" data-role="${h(r.id)}" class="${r.custom ? 'project-role' : ''}" aria-pressed="false"><span class="role-icon">${icon(r.template ?? r.id)}</span><span><strong>${h(r.name)}</strong><small>${r.custom ? h(r.steps.length + ' 步 · v' + r.revision + ' · ' + r.summary.slice(0, 22)) : h(r.summary)}</small></span></button>`).join('')}</div>
     <section id="role-detail" aria-live="polite"></section>
     <section class="capabilities" hidden></section>
@@ -59,7 +59,37 @@ export function rolePicker({ catalog, plan, h, btn, api, selection, text = '', p
     const host = get('#host').value;
     const title = get('#role-title').value.trim();
     const match = matchCustom(title, [...custom, ...teams]);
-    const id = chosen || (match === undefined ? matchRole(title) : match);
+    const options = recommendTeams(title, teams, host);
+    const suggested = options[0]?.score >= (options[1]?.score ?? 0) + 8 ? options[0].id : undefined;
+    const id = chosen || (match === undefined ? (suggested ?? matchRole(title)) : match);
+    const shelf = get('.rc-recommend');
+    shelf.hidden = !options.length;
+    shelf.innerHTML = options
+      .map((o) => {
+        const t = teams.find((t) => t.id === o.id);
+        return (
+          '<button type="button" data-suggest="' +
+          h(t.id) +
+          '" aria-pressed="' +
+          (id === t.id) +
+          '"><b>' +
+          h(t.name) +
+          ' · ' +
+          t.steps.length +
+          ' 步</b><small>' +
+          h(o.reason) +
+          '</small></button>'
+        );
+      })
+      .join('');
+    shelf.onclick = (ev) => {
+      const button = ev.target.closest('[data-suggest]');
+      if (button) {
+        chosen = button.dataset.suggest;
+        paint();
+        get('#role-title').focus();
+      }
+    };
     active = roles.find((r) => r.id === id) ?? teams.find((t) => t.id === id);
     get('#auto-role').hidden = !chosen;
     get('#match').textContent = active
@@ -150,7 +180,7 @@ export function rolePicker({ catalog, plan, h, btn, api, selection, text = '', p
       });
       if (reads.length) draft.tasks[0].reads = reads;
       if (writes.length) Object.assign(draft.tasks.at(-1), { writes, requiredFiles });
-      if (!append) return { host, draft };
+      if (!append) return { host, draft, ...(active.team ? { teamRef: active.id } : {}) };
       if (host !== plan.host.host) throw Error('追加工作须使用当前方案的宿主。');
       const source = structuredClone(plan.source);
       const tasks = source.draft.tasks;
