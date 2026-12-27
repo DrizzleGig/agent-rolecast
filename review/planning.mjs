@@ -5,7 +5,7 @@ import { shape, str, integer, choose, array } from '../dist/planner/schema.js';
 import { compile, digest, ensure } from './contract.mjs';
 import { financialView } from './budget.mjs';
 import { bases, hosts, recipe, bindSteps, compileWorkflow } from './workflow.mjs';
-import { withMemory, resolveMemory, materializeMemory } from './memory.mjs';
+import { memoryHints, withMemory, resolveMemory, materializeMemory } from './memory.mjs';
 import { studioItems } from './studio.mjs';
 
 const external =
@@ -434,6 +434,9 @@ export async function previewPlan(e, session, value, rescan = false) {
     : await e.capabilities.scan(host);
   const { result, seal } = withMemory(e, spec, false, (db) => planFor(e, spec, catalog, id, db));
   if (result.info.some((r) => r.memory)) entry.memorySeal = digest([session, id, seal]);
+  entry.reviewNeeded = result.info.some((r) => r.memory?.some((n) => n.flags?.length));
+  result.memoryHints = memoryHints(e, result.spec);
+  if (entry.reviewNeeded) result.reviewNeeded = true;
   ensure(pending.get(e) === entry, 'STALE', '规划已刷新，请重新试算');
   entry.ready = true;
   entry.until = Date.now() + 300000;
@@ -454,7 +457,7 @@ export function currentBrief(e, session, revision) {
   );
   return str(p.spec.goal, '目标', 300);
 }
-export async function savePlanned(e, session, key, ack, memorySeal) {
+export async function savePlanned(e, session, key, ack, memorySeal, warningAck) {
   const p = pending.get(e);
   ensure(
     ack === true && p?.seal && p.session === session && p.key === key && Date.now() < p.expires,
@@ -462,6 +465,7 @@ export async function savePlanned(e, session, key, ack, memorySeal) {
     '请在当前面板重新试算并确认分工',
   );
   ensure(memorySeal === p.memorySeal, 'CONSENT', '请先逐步核对本次引用的项目记忆。');
+  ensure(!p.reviewNeeded || warningAck === true, 'CONSENT', '请单独确认有提醒的记忆及其接收范围。');
   const saving = {};
   pending.set(e, saving);
   const catalog = await e.capabilities.scan(p.spec.host);

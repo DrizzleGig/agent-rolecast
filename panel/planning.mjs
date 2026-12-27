@@ -10,7 +10,17 @@ const examples = [
 const num = (n) => (n == null ? '待估' : n.toLocaleString('zh-CN'));
 const pin = ({ id, host, hash }) => ({ id, host, hash, required: true });
 const stepId = (i) => 'T' + (i + 1);
-export function openPlanner({ api, modal, h, sheet, host, goal, created, library = false }) {
+export function openPlanner({
+  api,
+  modal,
+  h,
+  sheet,
+  host,
+  goal,
+  created,
+  library = false,
+  completed = null,
+}) {
   modal(
     '智能分工规划',
     `<div class="np">
@@ -20,7 +30,7 @@ export function openPlanner({ api, modal, h, sheet, host, goal, created, library
  <button type="button" class="main" data-np="parse">生成分工</button></div>
  <div class="np-examples">试一试 ${examples.map(([name], i) => `<button type="button" data-np="sample" data-i="${i}">${name}</button>`).join('')}</div></div>
  <div class="cv" hidden></div><div id="np-preview"></div></div>`,
-    `<div class="np-footer"><div><div id="np-status" role="status"></div><label id="pm-approval" hidden><input type="checkbox" id="pm-ack"> 已核对记忆内容与接收步骤，同意写入本次草稿</label><label><input type="checkbox" id="np-ack" disabled> 已核对分工和预算，本次不授权运行</label></div><div class="np-actions"><button data-np="refresh" disabled>重新试算</button><button data-np="save" class="main" disabled>创建待审草稿</button></div></div>`,
+    `<div class="np-footer"><div><div id="np-status" role="status"></div><label id="mg-warning" hidden><input type="checkbox" id="mg-ack"> 已核对提醒，确认仍可将这些条目用于所选步骤</label><label id="pm-approval" hidden><input type="checkbox" id="pm-ack"> 已核对记忆内容与接收步骤，同意写入本次草稿</label><label><input type="checkbox" id="np-ack" disabled> 已核对分工和预算，本次不授权运行</label></div><div class="np-actions"><button data-np="refresh" disabled>重新试算</button><button data-np="save" class="main" disabled>创建待审草稿</button></div></div>`,
   );
   sheet.classList.add('planning-dialog');
   const root = sheet.querySelector('.np'),
@@ -28,6 +38,7 @@ export function openPlanner({ api, modal, h, sheet, host, goal, created, library
     preview = $('#np-preview'),
     ack = $('#np-ack'),
     memoryAck = $('#pm-ack'),
+    warningAck = $('#mg-ack'),
     shelf = $('.pm'),
     status = $('#np-status'),
     save = $('[data-np=save]'),
@@ -44,8 +55,11 @@ export function openPlanner({ api, modal, h, sheet, host, goal, created, library
     const changed = spec && $('#np-goal').value.trim() !== spec.goal;
     const blocked = comparing || working || dirty || changed || !result?.key || !shelf.hidden;
     $('#pm-approval').hidden = !result?.memorySeal;
-    memoryAck.disabled = blocked;
-    if (blocked) memoryAck.checked = false;
+    $('#mg-warning').hidden = !result?.reviewNeeded;
+    warningAck.disabled = blocked;
+    if (blocked) warningAck.checked = false;
+    memoryAck.disabled = blocked || (result?.reviewNeeded && !warningAck.checked);
+    if (memoryAck.disabled) memoryAck.checked = false;
     ack.disabled = blocked || (!!result?.memorySeal && !memoryAck.checked);
     if (ack.disabled) ack.checked = false;
     save.disabled = ack.disabled || !ack.checked;
@@ -99,6 +113,7 @@ export function openPlanner({ api, modal, h, sheet, host, goal, created, library
   });
   const openMemory = projectMemory({
     el: shelf,
+    completed,
     h,
     api,
     host,
@@ -121,7 +136,21 @@ export function openPlanner({ api, modal, h, sheet, host, goal, created, library
       update();
     },
   });
+  function memoryLabel() {
+    const suggestions = result?.memoryHints;
+    const count = suggestions?.counts?.[selected] ?? 0;
+    $('[data-np=memory]').textContent = dirty
+      ? '项目记忆'
+      : suggestions?.unavailable
+        ? '记忆暂不可用'
+        : count
+          ? '项目记忆 · 推荐 ' + count
+          : suggestions?.review
+            ? '项目记忆 · 待复核 ' + suggestions.review
+            : '项目记忆';
+  }
   function graph() {
+    memoryLabel();
     const groups = new Map();
     spec.steps.forEach((step, i) => {
       const wave = dirty ? 0 : result.info[i]?.wave;
@@ -195,6 +224,7 @@ export function openPlanner({ api, modal, h, sheet, host, goal, created, library
     $('#np-detail').caps = caps;
   }
   function render() {
+    warningAck.checked = false;
     memoryAck.checked = false;
     const f = result.forecast;
     const field = (label, k, n, max) =>
@@ -363,6 +393,7 @@ export function openPlanner({ api, modal, h, sheet, host, goal, created, library
       return update('请先描述要完成的任务');
     }
     if (op === 'parse' && spec && edited && !confirm('重新拆解将替换已编辑的步骤，继续吗？')) return;
+    const warning = warningAck.checked;
     const memorySeal = memoryAck.checked ? result?.memorySeal : undefined;
     working = true;
     root.inert = true;
@@ -370,7 +401,12 @@ export function openPlanner({ api, modal, h, sheet, host, goal, created, library
     let message;
     try {
       if (op === 'save') {
-        const id = await api('savePlanned', { key: result.key, ack: true, memorySeal });
+        const id = await api('savePlanned', {
+          key: result.key,
+          ack: true,
+          memorySeal,
+          warningAck: warning,
+        });
         if (active()) await created(id);
         return;
       }
@@ -403,6 +439,7 @@ export function openPlanner({ api, modal, h, sheet, host, goal, created, library
       if (active()) update(message);
     }
   }
+  warningAck.onchange = () => update();
   memoryAck.onchange = () => update();
   ack.onchange = () => update();
   root.oninput = change;

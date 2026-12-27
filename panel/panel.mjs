@@ -1027,6 +1027,7 @@ function render() {
  <p class="sub">主会话　${h(plan.main ?? '未声明')}　·　${h(host.host.toUpperCase())} / ${h(host.name)}　·　最多并发 ${plan.parallel} 项</p></div>
  ${!exercise && tab === 'tasks' && (plan.rows.length > 1 || plan.automation) ? pilot.bar(plan, readOnly()) : ''}
  ${!exercise && tab === 'tasks' && (plan.rows.length > 1 || plan.rows.some(returned)) ? board(plan, { h, btn, statuses, active, live: catalog.live, readonly: readOnly() }) : ''}
+ ${!exercise && plan.rows.length && plan.rows.every((r) => r.state === 'accepted') ? `<div class="mg-finished"><div><b>任务已验收</b><small>从已验收的交付中整理可复用的约定，仅在本机预览。</small></div>${btn('memoryCandidates', '查看记忆提取建议')}</div>` : ''}
  ${decisions.banner(plan)}
  <div class="layout"><div>
  <nav class="tabs">${[
@@ -1814,16 +1815,21 @@ async function act(action, id) {
       return pilot.grant(scope());
     case 'stopAuto':
       return pilot.stop();
+    case 'memoryCandidates':
     case 'projectMemory':
     case 'planner': {
       const origin = sheet.open ? sheet : main;
       return openPlanner({
-        library: action === 'projectMemory',
+        library: action === 'projectMemory' || action === 'memoryCandidates',
+        completed: action === 'memoryCandidates' ? plan : null,
         api,
         h,
         modal,
         sheet,
-        host: catalog.host ?? origin.querySelector('#host')?.value ?? plan?.host.host ?? 'codex',
+        host:
+          action === 'memoryCandidates'
+            ? plan.host.host
+            : (catalog.host ?? origin.querySelector('#host')?.value ?? plan?.host.host ?? 'codex'),
         goal: origin.querySelector('#role-title')?.value ?? '',
         created: async (id) => {
           tab = 'tasks';

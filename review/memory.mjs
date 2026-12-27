@@ -1,3 +1,4 @@
+import { analyze, ranked, sensitive, validDate } from '../panel/governance.mjs';
 import { randomUUID } from 'node:crypto';
 import { join } from 'node:path';
 import { existsSync } from 'node:fs';
@@ -10,7 +11,35 @@ import { bases, hosts } from './workflow.mjs';
 const schema = `CREATE TABLE IF NOT EXISTS notes (
  id TEXT PRIMARY KEY, version INTEGER NOT NULL, kind TEXT NOT NULL,
  title TEXT NOT NULL, body TEXT NOT NULL, actor TEXT NOT NULL, updated INTEGER NOT NULL
+) STRICT;
+CREATE TABLE IF NOT EXISTS governance(
+ id TEXT PRIMARY KEY REFERENCES notes(id) ON DELETE CASCADE,
+ expires TEXT NOT NULL, paused INTEGER NOT NULL
 ) STRICT;`;
+const joined =
+  "SELECT n.*,coalesce(g.expires,'') expires,coalesce(g.paused,0) paused FROM notes n LEFT JOIN governance g ON n.id=g.id";
+function stored(db) {
+  return db
+    ? db
+        .prepare(joined + ' ORDER BY n.updated DESC,n.rowid DESC')
+        .all()
+        .map((n) => ({ ...n, paused: !!n.paused }))
+    : [];
+}
+export function memoryHints(e, spec) {
+  try {
+    return access(e, spec.host, false, false, (db) => {
+      const facts = analyze(stored(db), e.now());
+      if (!facts.length) return undefined;
+      return {
+        counts: spec.steps.map((_, i) => ranked(facts, spec, i).length),
+        review: facts.filter((f) => f.flags.length).length,
+      };
+    });
+  } catch {
+    return { unavailable: true };
+  }
+}
 const labels = { background: '项目背景', role: '常用身份', preference: '交付偏好', decision: '历史决策' };
 const stale = '项目记忆已更新或删除，请重新选择后核对。';
 function checkScope(e, host) {
@@ -52,7 +81,7 @@ export function listMemory(e, host) {
     live: !!e.runtime,
     project: e.who.logical,
     members: members(e),
-    items: db ? db.prepare('SELECT * FROM notes ORDER BY updated DESC, rowid DESC').all() : [],
+    items: stored(db),
   }));
 }
 function current(db, id, version) {
@@ -62,9 +91,9 @@ function current(db, id, version) {
 }
 export function changeMemory(e, raw, ack) {
   ensure(ack === true, 'CONSENT', '请确认本次本地记忆修改。');
-  const { host, op, id, version, entry } = shape(
+  const { host, op, id, version, entry, riskAck } = shape(
     raw,
-    ['host', 'op', 'id', 'version', 'entry'],
+    ['host', 'op', 'id', 'version', 'entry', 'riskAck'],
     '记忆修改',
   );
   choose(op, ['add', 'edit', 'delete'], '操作');
@@ -76,7 +105,11 @@ export function changeMemory(e, raw, ack) {
       db.prepare('DELETE FROM notes WHERE id=?').run(id);
       return { id, deleted: true };
     }
-    const rec = shape(entry, ['kind', 'title', 'body', 'actor'], '记忆内容');
+    const rec = shape(entry, ['kind', 'title', 'body', 'actor', 'expires', 'paused'], '记忆内容');
+    const previous = op === 'edit' ? stored(db).find((n) => n.id === id) : null;
+    const expires = rec.expires ?? previous?.expires ?? '',
+      paused = rec.paused ?? previous?.paused ?? false;
+    ensure(validDate(expires) && typeof paused === 'boolean', 'INPUT', '请检查到期日和停用状态。');
     const kind = choose(rec.kind, Object.keys(labels), '记忆类型');
     const title = str(rec.title, '标题', 36);
     ensure(!title.includes('\n'), 'INPUT', '标题应为单行。');
@@ -94,7 +127,14 @@ export function changeMemory(e, raw, ack) {
         )
       : '';
     const body = role ? '' : str(rec.body, '记忆正文', 180);
+    ensure(
+      !sensitive(title + '\n' + body).length || riskAck === true,
+      'CONSENT',
+      '检测到可能的敏感信息，请删改或另行确认本地保存。',
+    );
     const row = {
+      expires,
+      paused,
       id: id ?? randomUUID(),
       version: (version ?? 0) + 1,
       kind,
@@ -122,14 +162,19 @@ export function changeMemory(e, raw, ack) {
         row.updated,
         id,
       );
+    db.prepare('INSERT OR REPLACE INTO governance(id,expires,paused) VALUES(?,?,?)').run(
+      row.id,
+      expires,
+      Number(paused),
+    );
     return row;
   });
 }
 export function withMemory(e, spec, saving, fn) {
   if (!Array.isArray(spec.steps) || !spec.steps.some((s) => s?.memory !== undefined)) return fn(null);
-  return access(e, spec.host, false, saving, (db) => fn(db));
+  return access(e, spec.host, false, saving, (db) => fn(analyze(stored(db), e.now())));
 }
-export function resolveMemory(db, raw, actor) {
+export function resolveMemory(facts, raw, actor) {
   const seen = new Set();
   return array(raw, '本步记忆', (ref, i) => {
     const p = shape(ref, ['id', 'version', 'actor'], '记忆引用');
@@ -138,7 +183,14 @@ export function resolveMemory(db, raw, actor) {
       'INPUT',
       '每步最多选六条不同记忆，换人后请重新选择。',
     );
-    const item = current(db, p.id, p.version);
+    const fact = facts?.find((x) => x.n.id === p.id);
+    ensure(fact && fact.n.version === p.version, 'STALE', stale);
+    ensure(!fact.blocked, 'STALE', '引用的记忆已过期或停用，请先核对有效期或移除引用。');
+    const item = {
+      ...fact.n,
+      flags: fact.flags,
+      ...(fact.peers.length ? { conflictStamp: digest(fact.peers) } : {}),
+    };
     if (item.kind === 'role')
       ensure(item.actor === actor && !seen.has('role'), 'STALE', '常用身份已变化，请重新选择。');
     seen.add(item.id);

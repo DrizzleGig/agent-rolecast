@@ -1,0 +1,162 @@
+.mg-tabs,
+.mg-dates,
+.mg-candidate,
+.mg-finished {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.mg-tabs {
+  padding: 6px;
+  background: #e6efeb;
+  border-radius: 12px;
+  gap: 4px;
+  margin-bottom: 13px;
+}
+.mg-tabs button {
+  flex: auto;
+  border-color: transparent;
+  color: #39584c;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  line-height: 1.65;
+}
+.mg-tabs button b {
+  border-radius: 7px;
+  padding: 0 7px;
+  background: #ffffffa6;
+  color: #4f645d;
+  font-size: 12px;
+}
+.mg-tabs button[aria-pressed='true'],
+.mg-tabs button[aria-pressed='true']:not(:disabled):hover {
+  background: #154f3f;
+  color: white;
+  box-shadow: 0 1px 3px #133c2c14;
+}
+.mg-tabs button[aria-pressed='true'] b {
+  color: #164f40;
+  background: #e4f6ef;
+}
+.mg-tabs button[data-mode='conflict'] b,
+.mg-tabs button[data-mode='risk'] b {
+  background: #fff0db;
+  color: #885124;
+}
+.mg-flags,
+.mg-why,
+.mg-peers {
+  font-size: 12px;
+  border-radius: 8px;
+  padding: 7px 10px;
+  line-height: 1.6;
+}
+.mg-why {
+  color: #155746;
+  background: #e8f5ef;
+}
+.mg-flags {
+  background: #fff1df;
+  color: #88460c;
+}
+.mg-peers {
+  border: 1px solid #e1ddd1;
+  background: #fcfcfa;
+}
+.mg-peers summary {
+  color: #734a1e;
+  cursor: pointer;
+  font-weight: 600;
+}
+.mg-peers > div {
+  padding-top: 8px;
+}
+.mg-peers > div b {
+  display: block;
+  font-size: 14px;
+  margin: 5px 0;
+}
+.mg-dates {
+  gap: 20px;
+  justify-content: space-between;
+}
+.mg-extract,
+.mg-finished {
+  border: 1px solid #c5dfd5;
+  background: #edf6f1;
+  color: #124636;
+  padding: 15px 18px;
+  border-radius: 13px;
+  margin: 10px 0 16px;
+}
+.mg-finished,
+.mg-candidate {
+  justify-content: space-between;
+}
+.mg-finished small,
+.mg-candidate strong {
+  display: block;
+  margin-top: 4px;
+}
+.mg-finished button,
+.mg-candidate button {
+  color: #195e4a;
+  border-color: #b1cfc2;
+}
+.mg-candidate {
+  padding: 14px 15px;
+  background: white;
+  border-radius: 10px;
+  margin-top: 10px;
+  overflow-wrap: anywhere;
+}
+.mg-candidate > div:first-child {
+  flex: 1;
+  min-width: min(210px, 100%);
+}
+.mg-candidate p {
+  margin-top: 4px;
+  white-space: pre-wrap;
+}
+#mg-warning {
+  color: #814a10;
+}
+#mg-risk label {
+  margin-top: 8px;
+}
+.mg-flags button {
+  background: white;
+}
+@media (max-width: 760px) {
+  .mg-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 3px;
+    padding: 4px;
+  }
+  .mg-tabs button {
+    font-size: 12px;
+    gap: 4px;
+    padding: 7px 1px;
+  }
+  .mg-tabs button b {
+    padding: 0 4px;
+  }
+  .mg-dates {
+    gap: 8px;
+  }
+  .mg-finished,
+  .mg-extract {
+    padding: 11px;
+  }
+  .mg-candidate {
+    padding: 10px;
+  }
+  .pm-access button {
+    max-width: 176px;
+  }
+}

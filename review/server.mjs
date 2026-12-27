@@ -26,6 +26,8 @@ import { token, digest, readJSON, ensure, fail } from './contract.mjs';
 
 const assets = new Map([
   ['/', ['index.html', 'text/html']],
+  ['/governance.mjs', ['governance.mjs', 'text/javascript']],
+  ['/governance.css', ['governance.css', 'text/css']],
   ['/memory.mjs', ['memory.mjs', 'text/javascript']],
   ['/memory.css', ['memory.css', 'text/css']],
   ['/conversation.mjs', ['conversation.mjs', 'text/javascript']],
@@ -178,7 +180,7 @@ function dispatch(engine, session, action, b) {
       if (Object.hasOwn(b, key)) ensure(typeof b[key] === 'boolean', 'INPUT', '请明确确认发送范围');
     shape(b, [...required, 'ackContext', 'ackExtensions'], '操作');
   } else if (action === 'savePlanned') {
-    shape(b, [...required, 'memorySeal'], '操作');
+    shape(b, [...required, 'memorySeal', 'warningAck'], '操作');
   } else if (action === 'previewPlan') {
     shape(b, [...required, 'rescan'], '操作');
   } else if (['accept', 'assess', 'manual'].includes(action) && Object.hasOwn(b, 'recordAck')) {
@@ -208,7 +210,7 @@ function dispatch(engine, session, action, b) {
     case 'previewPlan':
       return previewPlan(engine, session, b.spec, b.rescan);
     case 'savePlanned':
-      return savePlanned(engine, session, b.key, b.ack, b.memorySeal);
+      return savePlanned(engine, session, b.key, b.ack, b.memorySeal, b.warningAck);
     case 'learningHints': {
       if (!engine.one("SELECT 1 FROM journal WHERE action='delivery-rating' LIMIT 1")) return [];
       return learning(engine, b.host).signals;

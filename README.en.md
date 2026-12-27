@@ -1,8 +1,12 @@
 # agent-rolecast
 
-[简体中文](./README.md) · English · [Windows download](https://github.com/DrizzleGig/agent-rolecast/releases/download/v0.17.0/agent-rolecast-0.17.0-win.zip) · [npm](https://www.npmjs.com/package/agent-rolecast/v/0.17.0)
+[简体中文](./README.md) · English · [Windows download](https://github.com/DrizzleGig/agent-rolecast/releases/download/v0.18.0/agent-rolecast-0.18.0-win.zip) · [npm](https://www.npmjs.com/package/agent-rolecast/v/0.18.0)
 
 **Review individual assignments for Codex and DSH in a local browser panel.** Check the role, model, reasoning effort, file permissions, handoffs and estimated usage for each task. Approval and execution are separate actions. You can inspect receipts and recorded usage by run ID.
+
+## v0.18.0 · Memory recommendations and review
+
+Review local suggestions for each step, check expiry dates, compare possible conflicts and inspect sensitive information warnings. After acceptance you can review proposed entries from the task. Selecting, saving and sharing remain separate choices. [Guide and dual-host checks](./docs/P18.zh-CN.md)
 
 ## v0.17.0 · Project memory
 
@@ -59,10 +63,10 @@ Suppose you've approved five tasks. You raise the reasoning effort for T3, which
 Use **Node.js 24 or newer**. From an empty directory, run the following command. The first run downloads the package from npm.
 
 ```sh
-npx --yes --registry=https://registry.npmjs.org agent-rolecast@0.17.0 panel --open
+npx --yes --registry=https://registry.npmjs.org agent-rolecast@0.18.0 panel --open
 ```
 
-On Windows you can also extract the [release zip](https://github.com/DrizzleGig/agent-rolecast/releases/download/v0.17.0/agent-rolecast-0.17.0-win.zip) and run `Rolecast.cmd`. Keep the terminal open and the pairing URL private. The interface is in Chinese.
+On Windows you can also extract the [release zip](https://github.com/DrizzleGig/agent-rolecast/releases/download/v0.18.0/agent-rolecast-0.18.0-win.zip) and run `Rolecast.cmd`. Keep the terminal open and the pairing URL private. The interface is in Chinese.
 
 1. Choose **Codex → 打开示例分工** to open the built-in example.
 2. Select **全选可确认项 → 核对所选分工 → 仅确认** to review and approve all five tasks without starting them.
@@ -76,7 +80,7 @@ The default simulation makes no model calls. Starting approved work with a live 
 The [Codex guide](./docs/P3.zh-CN.md) covers the optional plugin and the Codex App Server integration. To submit a draft from an MCP client, configure a local stdio server with an existing absolute project path.
 
 ```sh
-npx --yes --registry=https://registry.npmjs.org agent-rolecast@0.17.0 mcp --project "/absolute/path/to/project"
+npx --yes --registry=https://registry.npmjs.org agent-rolecast@0.18.0 mcp --project "/absolute/path/to/project"
 ```
 
 - `rolecast_prepare` places a draft in the project's inbox and returns an ID and proposed assignments.
