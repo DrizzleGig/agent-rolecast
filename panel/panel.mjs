@@ -1814,9 +1814,11 @@ async function act(action, id) {
       return pilot.grant(scope());
     case 'stopAuto':
       return pilot.stop();
+    case 'projectMemory':
     case 'planner': {
       const origin = sheet.open ? sheet : main;
       return openPlanner({
+        library: action === 'projectMemory',
         api,
         h,
         modal,

@@ -62,7 +62,7 @@ export function conversation({ el, api, h, get, set, lock, compare, active }) {
       const lines = differences(p, next);
       body = `<div class="cv-diff"><div class="cv-bar"><strong>${h(proposal.title)}</strong><span>预计 Token　${num(p.forecast.tokens)} → ${num(next.forecast.tokens)}</span></div>
       <div>预估上沿　${num(p.forecast.high)} → ${num(next.forecast.high)} Token · 暂停线按上沿判断</div>
-      ${proposal.model ? '<p>建议将替换步骤、身份与验收补充，沿用原预算。所有前序默认只等待，不接收正文。可在采用后逐项设置交接。</p>' : ''}
+      ${proposal.model ? '<p>建议将替换步骤、身份与验收补充，清除本次记忆引用，沿用原预算。所有前序默认只等待，不接收正文。可在采用后逐项设置交接。</p>' : ''}
       <ul>${lines.map((x) => '<li>' + h(x) + '</li>').join('') || '<li>分工没有变化</li>'}</ul>
       ${[...next.problems, ...next.notices].map((x) => '<small>' + h(x) + '</small>').join('')}
       <div class="cv-actions">${tag('reject', '保留原方案')}${tag('apply', '采用修改', true)}<small>仅修改预览，不会启动任务</small></div></div>`;
@@ -82,7 +82,7 @@ export function conversation({ el, api, h, get, set, lock, compare, active }) {
       body = !p.live
         ? `<strong>当前为模拟面板</strong><p>本地澄清和调整可免费使用。需要模型建议时，请从真实 Codex 或 DSH 面板进入。</p>`
         : `<div class="cv-bar"><strong>请规划顾问另拟一份分工</strong>${tag('receipts', '规划记录')}</div>
-     <small>仅发送上方目标和固定规划规则。已采纳的澄清包含在目标中。项目文件、技能正文与现有步骤不会发送。与正式任务分开计费。</small>
+     <small>仅发送上方目标和固定规划规则。已采纳的澄清包含在目标中。项目记忆、文件、技能正文与现有步骤不会发送。与正式任务分开计费。</small>
      <div class="cv-actions"><label>单次规划 Token 暂停线 <input type="number" min="1" max="10000000000" id="cv-limit" value="${h(line)}"></label>${tag('quote', '免费估算')}</div>
      ${
        quote

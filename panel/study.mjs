@@ -26,7 +26,7 @@ export const studyFormatV4 = 'agent-rolecast/panel-evaluation-v4';
 export const studyFormatV5 = 'agent-rolecast/panel-evaluation-v5';
 export const studyFormatV6 = formatV6;
 export const studyFormatV7 = currentFormat;
-export const studyBuild = '0.16.0';
+export const studyBuild = '0.17.0';
 const v4Builds = ['0.7.10', '0.0.1-p7.10'];
 export const isStudy = (x) =>
   [
@@ -738,6 +738,7 @@ export function summarizeStudy(data) {
             '0.13.0',
             '0.14.0',
             '0.15.0',
+            '0.16.0',
             studyBuild,
           ]
         : v6
@@ -760,6 +761,7 @@ export function summarizeStudy(data) {
                   '0.13.0',
                   '0.14.0',
                   '0.15.0',
+                  '0.16.0',
                   studyBuild,
                   '0.0.1-p7.9',
                 ]

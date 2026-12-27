@@ -79,7 +79,10 @@ export function clarify(p, q, answer) {
                 : '';
       if (actor) {
         const s = spec.steps[0];
-        if (actor !== s.actor) s.extra = [];
+        if (actor !== s.actor) {
+          s.extra = [];
+          delete s.memory;
+        }
         Object.assign(s, {
           actor,
           name: text.slice(0, 48),
@@ -187,6 +190,7 @@ export function adjust(p, message) {
       if (s.actor !== a) {
         s.actor = a;
         s.extra = [];
+        delete s.memory;
       }
     } else if (
       (m = t.match(/^(.+?)(多写|写|提供|给出|再写|增加|再给)([一二两三四五六七八九十1-9]|10)个?版本$/))
@@ -279,6 +283,12 @@ export function differences(before, after) {
       (p.info[k]?.extensions ?? []).map((e) => e.name ?? '不可用').join('、') || '无';
     if (capabilities(before, j) !== capabilities(after, i))
       lines.push(id(i) + ' 能力 · ' + capabilities(after, i));
+    if (JSON.stringify(x?.memory) !== JSON.stringify(y.memory))
+      lines.push(
+        id(i) +
+          ' 项目记忆 · ' +
+          (after.info[i]?.memory?.map((n) => n.title).join('、') || '移除全部引用'),
+      );
     if ((x?.acceptance ?? '') !== y.acceptance)
       lines.push(id(i) + ' 验收 · ' + (y.acceptance || '按身份标准'));
     if (y.instruction !== x?.instruction) lines.push(id(i) + ' 要求 · ' + y.instruction);

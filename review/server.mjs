@@ -5,6 +5,7 @@ import { spawn } from 'node:child_process';
 import { parseArgs } from 'node:util';
 import { exportTeam, importTeam } from './transfer.mjs';
 import { prepareAuto, grantAuto, advanceAuto, stopAuto } from './autopilot.mjs';
+import { listMemory, changeMemory } from './memory.mjs';
 import { quoteAdvice, askAdvice, adviceHistory } from './adviser.mjs';
 import { previewPlan, savePlanned } from './planning.mjs';
 import { learning, rateDelivery } from './learning.mjs';
@@ -25,6 +26,8 @@ import { token, digest, readJSON, ensure, fail } from './contract.mjs';
 
 const assets = new Map([
   ['/', ['index.html', 'text/html']],
+  ['/memory.mjs', ['memory.mjs', 'text/javascript']],
+  ['/memory.css', ['memory.css', 'text/css']],
   ['/conversation.mjs', ['conversation.mjs', 'text/javascript']],
   ['/dialogue.mjs', ['dialogue.mjs', 'text/javascript']],
   ['/conversation.css', ['conversation.css', 'text/css']],
@@ -78,6 +81,8 @@ const fields = {
   view: ['id'],
   lookup: ['id'],
   outcomes: [],
+  listMemory: ['host'],
+  changeMemory: ['spec', 'ack'],
   quoteAdvice: ['spec'],
   askAdvice: ['key', 'seal', 'ack'],
   adviceHistory: [],
@@ -172,6 +177,8 @@ function dispatch(engine, session, action, b) {
     for (const key of ['ackContext', 'ackExtensions'])
       if (Object.hasOwn(b, key)) ensure(typeof b[key] === 'boolean', 'INPUT', '请明确确认发送范围');
     shape(b, [...required, 'ackContext', 'ackExtensions'], '操作');
+  } else if (action === 'savePlanned') {
+    shape(b, [...required, 'memorySeal'], '操作');
   } else if (action === 'previewPlan') {
     shape(b, [...required, 'rescan'], '操作');
   } else if (['accept', 'assess', 'manual'].includes(action) && Object.hasOwn(b, 'recordAck')) {
@@ -188,6 +195,10 @@ function dispatch(engine, session, action, b) {
   }
   const { id, rev, run, permit } = b;
   switch (action) {
+    case 'listMemory':
+      return listMemory(engine, b.host);
+    case 'changeMemory':
+      return changeMemory(engine, b.spec, b.ack);
     case 'quoteAdvice':
       return quoteAdvice(engine, session, b.spec);
     case 'askAdvice':
@@ -197,7 +208,7 @@ function dispatch(engine, session, action, b) {
     case 'previewPlan':
       return previewPlan(engine, session, b.spec, b.rescan);
     case 'savePlanned':
-      return savePlanned(engine, session, b.key, b.ack);
+      return savePlanned(engine, session, b.key, b.ack, b.memorySeal);
     case 'learningHints': {
       if (!engine.one("SELECT 1 FROM journal WHERE action='delivery-rating' LIMIT 1")) return [];
       return learning(engine, b.host).signals;

@@ -5,6 +5,7 @@ import { shape, str, integer, choose, array } from '../dist/planner/schema.js';
 import { compile, digest, ensure } from './contract.mjs';
 import { financialView } from './budget.mjs';
 import { bases, hosts, recipe, bindSteps, compileWorkflow } from './workflow.mjs';
+import { withMemory, resolveMemory, materializeMemory } from './memory.mjs';
 import { studioItems } from './studio.mjs';
 
 const external =
@@ -216,7 +217,7 @@ function matches(items, step, template, goal, pinned) {
 }
 
 // Edits are data, never a wire-format draft. Rebuild every card and contract on the server.
-function planFor(e, spec, catalog, id) {
+function planFor(e, spec, catalog, id, db) {
   const { host } = spec;
   const goal = str(spec.goal, '目标', 300),
     custom = studioItems(e.roles);
@@ -228,10 +229,15 @@ function planFor(e, spec, catalog, id) {
   const raw =
     generated?.steps ??
     array(spec.steps, '步骤', (v) =>
-      shape(v, ['name', 'instruction', 'acceptance', 'actor', 'deps', 'receiveFrom', 'extra'], '步骤'),
+      shape(
+        v,
+        ['name', 'instruction', 'acceptance', 'actor', 'deps', 'receiveFrom', 'extra', 'memory'],
+        '步骤',
+      ),
     );
   ensure(raw.length >= 1 && raw.length <= 6, 'INPUT', '每次规划支持 1 至 6 步');
   const maxParallel = integer(spec.maxParallel ?? (serial.test(goal) ? 1 : 2), '并发', 1, 6);
+  const attached = [];
   const steps = raw.map((r, i) => {
     const earlier = raw.slice(0, i).map((_, j) => code(j));
     const refs = (v, ids) => {
@@ -243,7 +249,10 @@ function planFor(e, spec, catalog, id) {
       receiveFrom = refs(r.receiveFrom, deps);
     const actor = choose(r.actor, ['', ...members.map((m) => m.id)], '身份已变更，请重新选择。身份');
     const extra = Array.isArray(r.extra) && !r.extra.length ? [] : bindings(r.extra);
+    const notes = r.memory === undefined ? [] : resolveMemory(db, r.memory, actor);
+    attached.push(notes);
     return {
+      ...(notes.length ? { memory: notes.map(({ id, version }) => ({ id, version, actor })) } : {}),
       actor,
       name: r.name,
       instruction: r.instruction,
@@ -257,11 +266,12 @@ function planFor(e, spec, catalog, id) {
     {
       template: 'editor',
       keywords: [],
-      steps: steps.map((s) => ({
+      steps: steps.map((s, i) => ({
         actor: s.actor || 'editor',
         name: s.name,
-        instruction: s.instruction,
-        acceptance: s.acceptance,
+        ...(attached[i].length
+          ? materializeMemory(s, attached[i])
+          : { instruction: s.instruction, acceptance: s.acceptance }),
         carry: false,
       })),
     },
@@ -336,11 +346,12 @@ function planFor(e, spec, catalog, id) {
     doc,
     doc.rows.map((r) => ({ ...r, state: 'pending', run: null, waiting: r.contract.deps })),
   );
-  const info = rows.map((r) => {
+  const info = rows.map((r, i) => {
     const c = r.contract;
     for (const b of c.blocked) problems.push(r.id + ' ' + b);
     return {
       ...details[r.id],
+      ...(attached[i].length ? { memory: attached[i] } : {}),
       id: r.id,
       wave: r.wave,
       route: c.route,
@@ -421,12 +432,18 @@ export async function previewPlan(e, session, value, rescan = false) {
         notices: cached.notices,
       }
     : await e.capabilities.scan(host);
-  const { result, seal } = planFor(e, spec, catalog, id);
+  const { result, seal } = withMemory(e, spec, false, (db) => planFor(e, spec, catalog, id, db));
+  if (result.info.some((r) => r.memory)) entry.memorySeal = digest([session, id, seal]);
   ensure(pending.get(e) === entry, 'STALE', '规划已刷新，请重新试算');
   entry.ready = true;
   entry.until = Date.now() + 300000;
   if (!result.problems.length) Object.assign(entry, { seal, expires: Date.now() + 300000 });
-  return { ...result, revision: id, key: entry.seal ? key : null };
+  return {
+    ...result,
+    revision: id,
+    key: entry.seal ? key : null,
+    ...(entry.memorySeal ? { memorySeal: entry.memorySeal } : {}),
+  };
 }
 export function currentBrief(e, session, revision) {
   const p = pending.get(e);
@@ -437,21 +454,24 @@ export function currentBrief(e, session, revision) {
   );
   return str(p.spec.goal, '目标', 300);
 }
-export async function savePlanned(e, session, key, ack) {
+export async function savePlanned(e, session, key, ack, memorySeal) {
   const p = pending.get(e);
   ensure(
     ack === true && p?.seal && p.session === session && p.key === key && Date.now() < p.expires,
     'STALE',
     '请在当前面板重新试算并确认分工',
   );
+  ensure(memorySeal === p.memorySeal, 'CONSENT', '请先逐步核对本次引用的项目记忆。');
   const saving = {};
   pending.set(e, saving);
   const catalog = await e.capabilities.scan(p.spec.host);
-  const { input, seal, result } = planFor(e, p.spec, catalog, p.id);
-  ensure(
-    seal === p.seal && pending.get(e) === saving && Date.now() < p.expires,
-    'STALE',
-    '身份、能力或预算发生变化，请重新试算',
-  );
-  return result.existing ?? e.create(input);
+  return withMemory(e, p.spec, true, (db) => {
+    const { input, seal, result } = planFor(e, p.spec, catalog, p.id, db);
+    ensure(
+      seal === p.seal && pending.get(e) === saving && Date.now() < p.expires,
+      'STALE',
+      '身份、能力或预算发生变化，请重新试算',
+    );
+    return result.existing ?? e.create(input);
+  });
 }

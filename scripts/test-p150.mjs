@@ -6,7 +6,7 @@ import { chromium } from 'playwright-core';
 import { isolated } from '../p0/process.mjs';
 
 const base = process.argv.includes('--installed')
-  ? '../.p160/package-smoke/node_modules/agent-rolecast/'
+  ? '../.p170/package-smoke/node_modules/agent-rolecast/'
   : '../';
 const { startPanel } = await import(base + 'review/server.mjs');
 const op = (name) => '[data-np="' + name + '"]';

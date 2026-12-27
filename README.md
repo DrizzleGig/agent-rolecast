@@ -1,8 +1,12 @@
 # agent-rolecast
 
-简体中文 · [English](./README.en.md) · [Windows 下载](https://github.com/DrizzleGig/agent-rolecast/releases/download/v0.16.0/agent-rolecast-0.16.0-win.zip) · [npm](https://www.npmjs.com/package/agent-rolecast/v/0.16.0) · [视频演示](https://www.bilibili.com/video/BV11ESczXEuJ/)
+简体中文 · [English](./README.en.md) · [Windows 下载](https://github.com/DrizzleGig/agent-rolecast/releases/download/v0.17.0/agent-rolecast-0.17.0-win.zip) · [npm](https://www.npmjs.com/package/agent-rolecast/v/0.17.0) · [视频演示](https://www.bilibili.com/video/BV11ESczXEuJ/)
 
 **给 Codex 和 DSH 用的本地分工面板。** 逐项核对谁来做、用哪个模型、能读写什么、预计消耗多少。确认和启动分开操作，收到结果后可以按原运行号查回执和用量。可独立使用，无需安装 agent-beat。
+
+## v0.17.0 正式版 · 项目记忆
+
+从 **智能规划 → 项目记忆** 保存项目背景、常用身份、交付偏好和历史决策。每次选择要交给哪个步骤，再核对引用原文和可能接收交付正文的下游身份。本地记忆按项目和宿主隔离，不会自动加入新任务或提供给规划顾问。[使用指南与双宿主验收](./docs/P17.zh-CN.md)
 
 ## v0.16.0 正式版 · 对话式规划
 
@@ -57,10 +61,10 @@ Skill 的正文进入受管工作单，检查插件能由模型实际调用。�
 需要 **Node.js 24 或更新版本**。在空目录运行以下命令，首次使用会从 npm 官方源下载软件包。
 
 ```sh
-npx --yes --registry=https://registry.npmjs.org agent-rolecast@0.16.0 panel --open
+npx --yes --registry=https://registry.npmjs.org agent-rolecast@0.17.0 panel --open
 ```
 
-Windows 也可下载 [v0.16.0 压缩包](https://github.com/DrizzleGig/agent-rolecast/releases/download/v0.16.0/agent-rolecast-0.16.0-win.zip)，完整解压后双击 `Rolecast.cmd`。使用期间保留终端，请勿分享本机配对链接。
+Windows 也可下载 [v0.17.0 压缩包](https://github.com/DrizzleGig/agent-rolecast/releases/download/v0.17.0/agent-rolecast-0.17.0-win.zip)，完整解压后双击 `Rolecast.cmd`。使用期间保留终端，请勿分享本机配对链接。
 
 1. 在默认模拟面板选 **Codex → 打开示例分工**。
 2. 点 **全选可确认项 → 核对所选分工 → 仅确认**。此时五项都已确认，尚未启动。
@@ -74,7 +78,7 @@ Windows 也可下载 [v0.16.0 压缩包](https://github.com/DrizzleGig/agent-rol
 [Codex 接入指南](./docs/P3.zh-CN.md)介绍了如何通过 Codex App Server 启动受管工作线程。只需从对话提交分工草稿时，可用本机 stdio MCP 服务。将下面的路径换成已有项目的绝对路径，Windows 可用 `D:\MyProject`。
 
 ```sh
-npx --yes --registry=https://registry.npmjs.org agent-rolecast@0.16.0 mcp --project "/absolute/path/to/project"
+npx --yes --registry=https://registry.npmjs.org agent-rolecast@0.17.0 mcp --project "/absolute/path/to/project"
 ```
 
 - `rolecast_prepare` 把草稿放进绑定项目的收件箱，返回草稿编号和分工建议。

@@ -1,3 +1,4 @@
+import { projectMemory, memorySummary } from './memory.mjs';
 import { conversation } from './conversation.mjs';
 import { source } from './capabilities.mjs';
 
@@ -9,22 +10,25 @@ const examples = [
 const num = (n) => (n == null ? '待估' : n.toLocaleString('zh-CN'));
 const pin = ({ id, host, hash }) => ({ id, host, hash, required: true });
 const stepId = (i) => 'T' + (i + 1);
-export function openPlanner({ api, modal, h, sheet, host, goal, created }) {
+export function openPlanner({ api, modal, h, sheet, host, goal, created, library = false }) {
   modal(
     '智能分工规划',
     `<div class="np">
- <div class="np-input"><div class="np-context"><strong>想完成什么？</strong><span>${host === 'codex' ? 'Codex' : 'DSH'} · 默认本地免费</span></div>
+ <section class="pm" hidden></section>
+ <div class="np-input"><div class="np-context"><strong>想完成什么？</strong><div class="pm-access"><span>${host === 'codex' ? 'Codex' : 'DSH'} · 默认本地免费</span><button type="button" data-np="memory">项目记忆</button></div></div>
  <div class="np-query"><textarea id="np-goal" rows="2" aria-label="工作目标" maxlength="300" placeholder="描述交付物和先后顺序，例如先梳理发布要点，再并行写公告和文案，最后统一审阅。">${h(goal)}</textarea>
  <button type="button" class="main" data-np="parse">生成分工</button></div>
  <div class="np-examples">试一试 ${examples.map(([name], i) => `<button type="button" data-np="sample" data-i="${i}">${name}</button>`).join('')}</div></div>
  <div class="cv" hidden></div><div id="np-preview"></div></div>`,
-    `<div class="np-footer"><div><div id="np-status" role="status"></div><label><input type="checkbox" id="np-ack" disabled> 已核对分工和预算，本次不授权运行</label></div><div class="np-actions"><button data-np="refresh" disabled>重新试算</button><button data-np="save" class="main" disabled>创建待审草稿</button></div></div>`,
+    `<div class="np-footer"><div><div id="np-status" role="status"></div><label id="pm-approval" hidden><input type="checkbox" id="pm-ack"> 已核对记忆内容与接收步骤，同意写入本次草稿</label><label><input type="checkbox" id="np-ack" disabled> 已核对分工和预算，本次不授权运行</label></div><div class="np-actions"><button data-np="refresh" disabled>重新试算</button><button data-np="save" class="main" disabled>创建待审草稿</button></div></div>`,
   );
   sheet.classList.add('planning-dialog');
   const root = sheet.querySelector('.np'),
     $ = (s) => sheet.querySelector(s),
     preview = $('#np-preview'),
     ack = $('#np-ack'),
+    memoryAck = $('#pm-ack'),
+    shelf = $('.pm'),
     status = $('#np-status'),
     save = $('[data-np=save]'),
     refresh = $('[data-np=refresh]');
@@ -38,7 +42,11 @@ export function openPlanner({ api, modal, h, sheet, host, goal, created }) {
   const active = () => sheet.open && root.isConnected;
   const update = (msg) => {
     const changed = spec && $('#np-goal').value.trim() !== spec.goal;
-    ack.disabled = comparing || working || dirty || changed || !result?.key;
+    const blocked = comparing || working || dirty || changed || !result?.key || !shelf.hidden;
+    $('#pm-approval').hidden = !result?.memorySeal;
+    memoryAck.disabled = blocked;
+    if (blocked) memoryAck.checked = false;
+    ack.disabled = blocked || (!!result?.memorySeal && !memoryAck.checked);
     if (ack.disabled) ack.checked = false;
     save.disabled = ack.disabled || !ack.checked;
     refresh.disabled = comparing || working || !spec || changed;
@@ -87,6 +95,30 @@ export function openPlanner({ api, modal, h, sheet, host, goal, created }) {
       root.inert = on;
       ack.checked = false;
       update(msg);
+    },
+  });
+  const openMemory = projectMemory({
+    el: shelf,
+    h,
+    api,
+    host,
+    active,
+    get: () => ($('#np-goal').value.trim() !== spec?.goal ? null : { ...result, spec }),
+    leave(next) {
+      shelf.hidden = true;
+      shelf.replaceChildren();
+      root.classList.remove('pm-open');
+      sheet.querySelector('footer').hidden = false;
+      if (next) {
+        result = next;
+        spec = structuredClone(next.spec);
+        dirty = false;
+        edited = true;
+        render();
+        chat.render(false);
+      }
+      sheet.querySelector('.content').scrollTop = 0;
+      update();
     },
   });
   function graph() {
@@ -163,10 +195,11 @@ export function openPlanner({ api, modal, h, sheet, host, goal, created }) {
     $('#np-detail').caps = caps;
   }
   function render() {
+    memoryAck.checked = false;
     const f = result.forecast;
     const field = (label, k, n, max) =>
       `<label>${label}<input type="number" min="1" max="${max}" placeholder="未设置" data-limit="${k}" value="${h(n)}"></label>`;
-    preview.innerHTML = `<div class="np-summary"><div><small>分工</small><strong>${spec.steps.length} 步 · ${new Set(spec.steps.map((x) => x.actor).filter(Boolean)).size} 个身份</strong></div>
+    preview.innerHTML = `${memorySummary(h, result)}<div class="np-summary"><div><small>分工</small><strong>${spec.steps.length} 步 · ${new Set(spec.steps.map((x) => x.actor).filter(Boolean)).size} 个身份</strong></div>
  <div><small>${f.requests == null ? '预计启动' : '预计启动 / 请求'}</small><strong>${num(f.starts)}${f.requests == null ? ' 次' : ' / ' + num(f.requests)}</strong></div>
  <div><small>预计 Token</small><strong>${num(f.tokens)}</strong></div>
  <div><small>Token 预估上沿</small><strong>${num(f.high)}</strong></div></div>
@@ -195,7 +228,7 @@ export function openPlanner({ api, modal, h, sheet, host, goal, created }) {
     if (!active() || working) return;
     const el = e.target,
       { edit, from, extra, limit } = el.dataset;
-    if (cv.contains(el)) return;
+    if (cv.contains(el) || shelf.contains(el)) return;
     if (el.id === 'np-goal') {
       if (result) {
         chat.changed();
@@ -210,6 +243,7 @@ export function openPlanner({ api, modal, h, sheet, host, goal, created }) {
       s[edit] = el.value;
       if (edit === 'actor') {
         s.extra = [];
+        delete s.memory;
         inspector();
       }
     } else if (from) {
@@ -234,6 +268,27 @@ export function openPlanner({ api, modal, h, sheet, host, goal, created }) {
   }
   async function action(op, index, button) {
     if (!active() || working) return;
+    if (op === 'memory') {
+      if (comparing || !shelf.hidden) return;
+      working = true;
+      root.inert = true;
+      update('正在打开本地记忆…');
+      try {
+        await openMemory(selected);
+        if (!active()) return;
+        shelf.hidden = false;
+        sheet.querySelector('footer').hidden = true;
+        root.classList.add('pm-open');
+        sheet.querySelector('.content').scrollTop = 0;
+      } catch (err) {
+        if (active()) update(err.message);
+      } finally {
+        working = false;
+        root.inert = false;
+        if (active() && !shelf.hidden) update();
+      }
+      return;
+    }
     if (op === 'sample') {
       $('#np-goal').value = examples[index][1];
       if (result) chat.changed();
@@ -308,13 +363,14 @@ export function openPlanner({ api, modal, h, sheet, host, goal, created }) {
       return update('请先描述要完成的任务');
     }
     if (op === 'parse' && spec && edited && !confirm('重新拆解将替换已编辑的步骤，继续吗？')) return;
+    const memorySeal = memoryAck.checked ? result?.memorySeal : undefined;
     working = true;
     root.inert = true;
     update(op === 'save' ? '核对身份与能力版本…' : '正在匹配本机能力并试算预算…');
     let message;
     try {
       if (op === 'save') {
-        const id = await api('savePlanned', { key: result.key, ack: true });
+        const id = await api('savePlanned', { key: result.key, ack: true, memorySeal });
         if (active()) await created(id);
         return;
       }
@@ -347,6 +403,7 @@ export function openPlanner({ api, modal, h, sheet, host, goal, created }) {
       if (active()) update(message);
     }
   }
+  memoryAck.onchange = () => update();
   ack.onchange = () => update();
   root.oninput = change;
   const click = (e) => {
@@ -355,7 +412,8 @@ export function openPlanner({ api, modal, h, sheet, host, goal, created }) {
   };
   root.onclick = click;
   $('.np-footer').onclick = click;
-  if (goal.trim()) void action('parse');
+  if (library) void action('memory');
+  else if (goal.trim()) void action('parse');
   else {
     $('#np-goal').focus();
     update('填入目标，或点选一个示例');
