@@ -5,6 +5,7 @@ import { spawn } from 'node:child_process';
 import { parseArgs } from 'node:util';
 import { exportTeam, importTeam } from './transfer.mjs';
 import { prepareAuto, grantAuto, advanceAuto, stopAuto } from './autopilot.mjs';
+import { previewPlan, savePlanned } from './planning.mjs';
 import { learning, rateDelivery } from './learning.mjs';
 import { outcomes } from './outcomes.mjs';
 import { teamItems, saveTeam, archiveTeam } from './teams.mjs';
@@ -23,6 +24,8 @@ import { token, digest, readJSON, ensure, fail } from './contract.mjs';
 
 const assets = new Map([
   ['/', ['index.html', 'text/html']],
+  ['/planning.mjs', ['planning.mjs', 'text/javascript']],
+  ['/planning.css', ['planning.css', 'text/css']],
   ['/learning.mjs', ['learning.mjs', 'text/javascript']],
   ['/learning.css', ['learning.css', 'text/css']],
   ['/pilot.mjs', ['pilot.mjs', 'text/javascript']],
@@ -71,6 +74,8 @@ const fields = {
   view: ['id'],
   lookup: ['id'],
   outcomes: [],
+  previewPlan: ['spec'],
+  savePlanned: ['key', 'ack'],
   learning: ['host'],
   learningHints: ['host'],
   rateDelivery: [...common, 'spec'],
@@ -174,6 +179,10 @@ function dispatch(engine, session, action, b) {
   }
   const { id, rev, run, permit } = b;
   switch (action) {
+    case 'previewPlan':
+      return previewPlan(engine, session, b.spec);
+    case 'savePlanned':
+      return savePlanned(engine, session, b.key, b.ack);
     case 'learningHints': {
       if (!engine.one("SELECT 1 FROM journal WHERE action='delivery-rating' LIMIT 1")) return [];
       return learning(engine, b.host).signals;

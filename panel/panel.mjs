@@ -9,6 +9,7 @@ import {
 } from './quick.mjs';
 import { capabilityPicker, extensionSummary } from './capabilities.mjs';
 import { board, returned, reworkUI } from './console.mjs';
+import { openPlanner } from './planning.mjs';
 import { openLearning } from './learning.mjs';
 import { openTeams } from './teams.mjs';
 import { openStudio } from './studio.mjs';
@@ -214,7 +215,7 @@ function tip(s) {
 }
 function modal(title, body, actions = '') {
   if (sheet.open) sheet.close();
-  sheet.classList.remove('studio-dialog', 'teams-dialog', 'learning-dialog');
+  sheet.classList.remove('studio-dialog', 'teams-dialog', 'learning-dialog', 'planning-dialog');
   sheet.innerHTML = `<div class="row spread dialog-head"><h2 id="sheet-title">${h(title)}</h2>${btn('close', '关闭', 'ghost')}</div><div class="content stack">${body}<div id="error" hidden></div></div>${actions ? '<footer class="row">' + actions + '</footer>' : ''}`;
   if ($('#decision-error')) $('#decision-error').append($('#error'));
   exercise?.modal();
@@ -1003,7 +1004,7 @@ function render() {
     picker = rolePicker({ catalog, plan, h, btn, api });
     main.innerHTML = `<section class="role-home"><div class="caption">ROLECAST　/　新分工</div>
     <h1>这次要完成什么？</h1>
-    <p class="sub">选好身份，模型和思考档位会随身份确定。开始前仍可核对任务和权限。</p>
+    <p class="sub">写下目标，先看分工和预算。也可以直接选身份，沿用它的模型、档位与能力。</p>
     ${picker.html}
     <div class="row spread role-extra"><span>已有方案或想先体验完整流程？</span><div class="row">${btn('demo', '打开示例分工', 'ghost')}${btn('import', '导入草稿', 'ghost')}${catalog.live ? btn('inbox', '待审草稿') : ''}</div></div>
     <small>${catalog.live ? '只发送经确认的任务和材料。' : '模拟不读取项目文件。'}请勿粘贴密钥或原始日志。</small></section>`;
@@ -1021,7 +1022,7 @@ function render() {
       p.host.toUpperCase() + ' · ' + p.goal + ' · ' + brief(p.id).slice(0, 5),
     ]),
     plan.id,
-  )}</select>${exercise ? '' : btn('roles', '按身份分工', 'main') + btn('studio', '身份工作室', 'studio-link') + btn('teams', '团队工作流', 'team-link')}${!exercise && plan.rows.length === 1 ? btn('learning', '学习中心', 'lc-entry') : ''}${btn('new', '新建分工')}${catalog.live ? btn('inbox', '待审草稿') : ''}</div><div class="row">${readOnly() ? '' : btn('advanced', '编辑方案与宿主', 'ghost')}${btn('refresh', '刷新记录')}</div></div>
+  )}</select>${exercise ? '' : btn('planner', '智能规划', 'main') + btn('roles', '按身份分工') + btn('studio', '身份工作室', 'studio-link') + btn('teams', '团队工作流', 'team-link')}${!exercise && plan.rows.length === 1 ? btn('learning', '学习中心', 'lc-entry') : ''}${btn('new', '新建分工')}${catalog.live ? btn('inbox', '待审草稿') : ''}</div><div class="row">${readOnly() ? '' : btn('advanced', '编辑方案与宿主', 'ghost')}${btn('refresh', '刷新记录')}</div></div>
  <div class="intro"><div class="row"><h1>${h(plan.goal)}</h1>${tag('版本 ' + plan.revision, 'good')}</div>
  <p class="sub">主会话　${h(plan.main ?? '未声明')}　·　${h(host.host.toUpperCase())} / ${h(host.name)}　·　最多并发 ${plan.parallel} 项</p></div>
  ${!exercise && tab === 'tasks' && (plan.rows.length > 1 || plan.automation) ? pilot.bar(plan, readOnly()) : ''}
@@ -1813,6 +1814,21 @@ async function act(action, id) {
       return pilot.grant(scope());
     case 'stopAuto':
       return pilot.stop();
+    case 'planner': {
+      const origin = sheet.open ? sheet : main;
+      return openPlanner({
+        api,
+        h,
+        modal,
+        sheet,
+        host: catalog.host ?? origin.querySelector('#host')?.value ?? plan?.host.host ?? 'codex',
+        goal: origin.querySelector('#role-title')?.value ?? '',
+        created: async (id) => {
+          tab = 'tasks';
+          await load(id);
+        },
+      });
+    }
     case 'learning':
       return openLearning({
         api,

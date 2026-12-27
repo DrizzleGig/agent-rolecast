@@ -5,7 +5,7 @@ import { chromium } from 'playwright-core';
 import { isolated } from '../p0/process.mjs';
 import { pathToFileURL } from 'node:url';
 const base = process.argv.includes('--installed')
-  ? '../.p140/package-smoke/node_modules/agent-rolecast/'
+  ? '../.p150/package-smoke/node_modules/agent-rolecast/'
   : '../';
 const { startPanel } = await import(base + 'review/server.mjs');
 const { levels } = await import(base + 'panel/console.mjs');
@@ -20,6 +20,7 @@ export async function exerciseConsole({
   onStart,
   verifyRun,
   afterApproval,
+  buildPlan,
 }) {
   const response = async (op, fn) => {
     const expected = page.waitForResponse((r) => r.url() === server.origin + '/api/' + op);
@@ -49,7 +50,7 @@ export async function exerciseConsole({
     }));
     assert.ok(box.width <= box.inner + 1 && box.body <= box.screen + 1, JSON.stringify(box));
     await node.screenshot({
-      path: join('.p140', host + (live ? '-live-' : '-console-') + name + '.png'),
+      path: join('.p150', host + (live ? '-live-' : '-console-') + name + '.png'),
     });
   };
   const setStage = async (i, actor, name, instruction) => {
@@ -59,68 +60,73 @@ export async function exerciseConsole({
     await page.fill('#team-instruction', instruction);
     await page.fill('#team-acceptance', '仅交付本步指定内容');
   };
-  report.stage = 'library';
-  await page.fill('#role-title', '为虚构写作工具制作一条春季标语，严格按本步要求交付。');
-  await response('teamList', () => click('teams'));
-  if (!live) {
-    await page.locator('[data-template-id="team/parallel"]').waitFor();
-    await page.screenshot({ path: '.p140/' + host + '-team-gallery.png' });
+  let view, used;
+  if (buildPlan) {
+    view = await buildPlan({ page, host, click, response, firstRef, secondRef, report });
+  } else {
+    report.stage = 'library';
+    await page.fill('#role-title', '为虚构写作工具制作一条春季标语，严格按本步要求交付。');
+    await response('teamList', () => click('teams'));
+    if (!live) {
+      await page.locator('[data-template-id="team/parallel"]').waitFor();
+      await page.screenshot({ path: '.p150/' + host + '-team-gallery.png' });
+    }
+    await team('edit', 'team/copy');
+    await page.fill('#team-name', '春季品牌策划组');
+    await page.fill('#team-keys', '春季标语');
+    await team('step', '3');
+    await team('remove');
+    await setStage(
+      0,
+      firstRef || 'editor',
+      '提取受众代号',
+      '阅读指定的 audience-key Skill。首次使用第一期的两个汉字，有本轮修订要求时按新要求选择代号。调用 rolecast_check，plugin 填 P1，text 填两个汉字，检查通过后只回复这两个汉字。',
+    );
+    await setStage(
+      1,
+      secondRef || 'writer',
+      '撰写品牌正文',
+      '按指定的 rolecast-proof Skill 提取固定正文，保留标点，不加前缀。调用 rolecast_check，plugin 填 P1，text 填完整正文，通过后只回复检查过的正文。',
+    );
+    await page.check('#team-parallel');
+    await setStage(
+      2,
+      'editor',
+      '汇总成稿',
+      '将 T1 已验收的两字代号与 T2 已验收的完整正文拼接，中间加一个全角冒号。保留所有原有标点。只回复拼接后的一行，不加任何其他内容。',
+    );
+    await page.check('#team-carry');
+    await page.locator('#sheet .content').evaluate((n) => (n.scrollTop = 0));
+    if (!live) await page.screenshot({ path: '.p150/' + host + '-team-edit.png' });
+    const ref = await response('saveTeam', () => team('save'));
+    await page.locator('[data-template-id="' + ref + '"]').waitFor();
+    const downloaded = page.waitForEvent('download');
+    page.once('dialog', (d) => d.accept());
+    await team('export', ref);
+    const file = await downloaded,
+      path = await file.path();
+    const body = readFileSync(path, 'utf8');
+    assert.ok(!/project\/studio|bindings|permissions|agent-rolecast\/panel|rolecast-bindings/.test(body));
+    assert.equal(JSON.parse(body).team.steps[1].parallel, true);
+    await team('import');
+    await response('importTeam', () => page.setInputFiles('#team-file', path));
+    await page.locator('.tl-import').waitFor();
+    if (live) {
+      assert.equal(await page.locator('#team-actor').inputValue(), '');
+      await page.selectOption('#team-actor', firstRef);
+      await team('step', '1');
+      await page.selectOption('#team-actor', secondRef);
+    }
+    await page.fill('#team-name', '春季协作 · 已导入');
+    await page.fill('#team-keys', '');
+    used = await response('saveTeam', () => team('apply'));
+    await close();
+    assert.notEqual(ref, used);
+    assert.match(await page.innerText('#role-detail'), /同组并行/);
+    report.imported = true;
+    report.stage = 'create';
+    view = await response('view', () => click('assignRole'));
   }
-  await team('edit', 'team/copy');
-  await page.fill('#team-name', '春季品牌策划组');
-  await page.fill('#team-keys', '春季标语');
-  await team('step', '3');
-  await team('remove');
-  await setStage(
-    0,
-    firstRef || 'editor',
-    '提取受众代号',
-    '阅读指定的 audience-key Skill。首次使用第一期的两个汉字，有本轮修订要求时按新要求选择代号。调用 rolecast_check，plugin 填 P1，text 填两个汉字，检查通过后只回复这两个汉字。',
-  );
-  await setStage(
-    1,
-    secondRef || 'writer',
-    '撰写品牌正文',
-    '按指定的 rolecast-proof Skill 提取固定正文，保留标点，不加前缀。调用 rolecast_check，plugin 填 P1，text 填完整正文，通过后只回复检查过的正文。',
-  );
-  await page.check('#team-parallel');
-  await setStage(
-    2,
-    'editor',
-    '汇总成稿',
-    '将 T1 已验收的两字代号与 T2 已验收的完整正文拼接，中间加一个全角冒号。保留所有原有标点。只回复拼接后的一行，不加任何其他内容。',
-  );
-  await page.check('#team-carry');
-  await page.locator('#sheet .content').evaluate((n) => (n.scrollTop = 0));
-  if (!live) await page.screenshot({ path: '.p140/' + host + '-team-edit.png' });
-  const ref = await response('saveTeam', () => team('save'));
-  await page.locator('[data-template-id="' + ref + '"]').waitFor();
-  const downloaded = page.waitForEvent('download');
-  page.once('dialog', (d) => d.accept());
-  await team('export', ref);
-  const file = await downloaded,
-    path = await file.path();
-  const body = readFileSync(path, 'utf8');
-  assert.ok(!/project\/studio|bindings|permissions|agent-rolecast\/panel|rolecast-bindings/.test(body));
-  assert.equal(JSON.parse(body).team.steps[1].parallel, true);
-  await team('import');
-  await response('importTeam', () => page.setInputFiles('#team-file', path));
-  await page.locator('.tl-import').waitFor();
-  if (live) {
-    assert.equal(await page.locator('#team-actor').inputValue(), '');
-    await page.selectOption('#team-actor', firstRef);
-    await team('step', '1');
-    await page.selectOption('#team-actor', secondRef);
-  }
-  await page.fill('#team-name', '春季协作 · 已导入');
-  await page.fill('#team-keys', '');
-  const used = await response('saveTeam', () => team('apply'));
-  await close();
-  assert.notEqual(ref, used);
-  assert.match(await page.innerText('#role-detail'), /同组并行/);
-  report.imported = true;
-  report.stage = 'create';
-  const view = await response('view', () => click('assignRole'));
   const rows = view.rows;
   assert.deepEqual(
     levels(rows).map((g) => g.length),
@@ -240,7 +246,7 @@ export async function exerciseConsole({
   const preview = await response('previewRework', () => click('checkFix'));
   assert.deepEqual(preview.affected, ['T1', 'T3']);
   assert.deepEqual(preview.preserved, ['T2']);
-  if (!live) await page.screenshot({ path: '.p140/' + host + '-impact.png' });
+  if (!live) await page.screenshot({ path: '.p150/' + host + '-impact.png' });
   await response('rework', () => click('commitFix'));
   await close();
   const next = await get();
@@ -273,7 +279,7 @@ export async function exerciseConsole({
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  mkdirSync('.p140', { recursive: true });
+  mkdirSync('.p150', { recursive: true });
   const browser = await chromium.launch({ channel: 'msedge', headless: true });
   try {
     for (const host of ['codex', 'dsh']) {
@@ -312,7 +318,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
             err.message.slice(0, 260),
             (await page.innerText('body')).slice(-160),
           );
-          await page.screenshot({ path: '.p140/' + host + '-failure.png' });
+          await page.screenshot({ path: '.p150/' + host + '-failure.png' });
           throw err;
         } finally {
           await page.close();

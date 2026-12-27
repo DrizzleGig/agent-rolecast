@@ -15,8 +15,9 @@ function reserveIssue(row, approved) {
   const quote = estimate(
     row,
     materialSize(row),
-    approved?.rule === 'p7.1' ? approved.history : {},
+    ['p7.1', 'p15'].includes(approved?.rule) ? approved.history : {},
     c.budget?.rates?.[c.route.model],
+    approved?.rule,
   );
   if (
     !Number.isFinite(approved?.high) ||

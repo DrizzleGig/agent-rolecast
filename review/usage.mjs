@@ -268,10 +268,11 @@ export function materialSize(row) {
 
 // No history in this calculation. The upper estimate also covers full-sized
 // unaccepted inputs on a later DSH step. This is not a tokenizer or a hard cap.
-function envelope(row, materials, rate, steps) {
+function envelope(row, materials, rate, steps, needsCheck) {
   const c = row.contract;
   const { bytes, handoffBytes, pending, inherited } = materials;
-  const requests = c.mode === 'dsh-worker' ? Math.max(c.work?.targets.length ? 2 : 1, steps ?? 1) : null;
+  const requests =
+    c.mode === 'dsh-worker' ? Math.max(c.work?.targets.length || needsCheck ? 2 : 1, steps ?? 1) : null;
   const size = bytes + handoffBytes;
   const largest = size + pending * HANDOFF.maxBytes;
   const output =
@@ -294,11 +295,23 @@ function envelope(row, materials, rate, steps) {
     highCost: calc(upperInput, 2 * output),
   };
 }
-export function estimate(row, materials, h, rate) {
+export function estimate(row, materials, h, rate, priorRule) {
+  // A required check needs a tool turn and a continuation. Legacy permits
+  // keep their signed estimate and are still bound by the original request cap.
+  const needsCheck =
+    priorRule !== 'p7.1' &&
+    row.contract.mode === 'dsh-worker' &&
+    row.contract.extensions?.items.some((x) => x.kind === 'tool' && x.required && !x.skipped);
   const fixed = row.contract.budget?.task?.estimate;
   const useHistory = !fixed && h.reliable;
-  const planning = envelope(row, materials, rate, useHistory ? Math.ceil(h.requestMedian ?? 0) : null);
-  const meta = { rule: 'p7.1', materials, planning, requests: planning.requests };
+  const planning = envelope(
+    row,
+    materials,
+    rate,
+    useHistory ? Math.ceil(h.requestMedian ?? 0) : null,
+    needsCheck,
+  );
+  const meta = { rule: needsCheck ? 'p15' : 'p7.1', materials, planning, requests: planning.requests };
   if (fixed) {
     const tokens = fixed.input + fixed.output;
     const cost = price({ ...fixed, cacheRead: 0, cacheWrite: 0 }, rate);

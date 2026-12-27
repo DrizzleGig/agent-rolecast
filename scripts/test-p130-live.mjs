@@ -1,4 +1,5 @@
 // Explicit opt-in only. Uses account quota. Never called by the default, package or offline tests.
+import { buildNatural } from './test-p150.mjs';
 import { exerciseLearning } from './test-p140.mjs';
 import { exercisePilot } from '../scripts/test-p130.mjs';
 import { mkdirSync, writeFileSync, existsSync } from 'node:fs';
@@ -8,7 +9,7 @@ import { startPanel } from '../review/server.mjs';
 
 const answer = '墨页，陪每份草稿长大。';
 function fixture(host) {
-  const root = join(import.meta.dirname, '..', '.p140', 'real-' + host),
+  const root = join(import.meta.dirname, '..', '.p150', 'real-' + host),
     project = join(root, 'project'),
     home = join(root, 'ledger');
   const skillDir = join(project, host === 'codex' ? '.agents' : '.dsh', 'skills', 'rolecast-proof');
@@ -62,7 +63,8 @@ const title = '为虚构的写作工具拟一条春季新品标语，按各自�
 const verify = (ok, reason) => {
   if (!ok) throw Object.assign(new Error(reason), { safe: true });
 };
-const hosts = process.argv.slice(3);
+const planning = process.argv.includes('--plan');
+const hosts = process.argv.slice(3).filter((x) => x !== '--plan');
 if (
   process.argv[2] !== '--live' ||
   !hosts.length ||
@@ -78,7 +80,7 @@ try {
     let server,
       page,
       step = 'discovery';
-    const dir = join(import.meta.dirname, '..', '.p140', 'real-' + host);
+    const dir = join(import.meta.dirname, '..', '.p150', 'real-' + host);
     const project = join(dir, 'project'),
       home = join(dir, 'ledger');
     const report = {
@@ -111,7 +113,7 @@ try {
       fixture(host);
       server = await startPanel(opts);
       page = await browser.newPage({ viewport: { width: 1440, height: 960 } });
-      page.setDefaultTimeout(30000);
+      page.setDefaultTimeout(60000);
       await page.route('**/*', (route) =>
         new URL(route.request().url()).origin === server.origin ? route.continue() : route.abort(),
       );
@@ -224,7 +226,7 @@ try {
       const prefixByRev = ['', '云雀', '海燕'];
       const capsByTask = [[key, code], [skill, checker], []];
       await exercisePilot({
-        learning: exerciseLearning,
+        ...(planning ? { buildPlan: buildNatural } : { learning: exerciseLearning }),
         host,
         server,
         page,
@@ -324,9 +326,10 @@ try {
     } catch (error) {
       if (page) await page.screenshot({ path: join(dir, 'failure.png') }).catch(() => {});
       report.beforeFailure = report.stage;
+
       report.line = error.stack
         ?.split('\n')
-        .filter((v) => v.includes('test-p130'))
+        .filter((v) => /test-p1[235]0/.test(v))
         .slice(0, 3);
       report.error = error.safe ? error.message : String(error.code ?? error.name);
       if (error.name === 'TimeoutError') report.location = error.stack.split('\n').at(-1).slice(-65);

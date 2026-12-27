@@ -20,7 +20,7 @@ export function rolePicker({ catalog, plan, h, btn, api, selection, text = '', p
   const roles = [...custom, ...catalog.assignments];
   const caps = capabilityPicker({ api, h, catalog });
   const html = `<div class="role-picker">
-    <div class="row spread"><label for="role-title">想交给谁做？</label>
+    <div class="row spread"><label for="role-title">任务描述</label>
     <label class="row">宿主<select id="host">${['codex', 'dsh']
       .filter((x) => !catalog.live || x === host)
       .map(
@@ -35,6 +35,7 @@ export function rolePicker({ catalog, plan, h, btn, api, selection, text = '', p
       )
       .join('')}</select></label></div>
     <textarea id="role-title" maxlength="300" rows="2" placeholder="例如，给写作工具写一段面向新作者的首页文案，80 字以内。"></textarea>
+    ${catalog.exercise ? '' : `<div class="np-entry"><span><b>多人协作</b> 拆解步骤、推荐成员、估算预算</span>${btn('planner', '智能规划', 'main')}</div>`}
     <div class="row spread"><span id="match" role="status">描述任务后会推荐身份，也可以直接选择</span><button type="button" class="ghost" id="auto-role" hidden>恢复自动推荐</button></div>
     <div class="rc-recommend" hidden></div><div class="lc-hints" hidden></div><div class="row spread studio-entry"><b>${custom.length ? '项目身份与模板' : '身份模板'}</b><div class="row">${btn('studio', '身份工作室', 'studio-link')}${btn('teams', '团队工作流', 'team-link')}${catalog.exercise ? '' : btn('outcomes', '团队效果', 'ghost') + (plan ? '' : btn('learning', '学习中心', 'lc-entry'))}</div></div>
     <div class="roles" role="group" aria-label="选择身份">${roles.map((r) => `<button type="button" data-role="${h(r.id)}" class="${r.custom ? 'project-role' : ''}" aria-pressed="false"><span class="role-icon">${icon(r.template ?? r.id)}</span><span><strong>${h(r.name)}</strong><small>${r.custom ? h(r.steps.length + ' 步 · v' + r.revision + ' · ' + r.summary.slice(0, 22)) : h(r.summary)}</small></span></button>`).join('')}</div>
@@ -148,10 +149,10 @@ export function rolePicker({ catalog, plan, h, btn, api, selection, text = '', p
     active = roles.find((r) => r.id === id) ?? teams.find((t) => t.id === id);
     get('#auto-role').hidden = !chosen;
     get('#match').textContent = active
-      ? (chosen ? '已指定 · ' : '根据任务推荐 · ') + active.name
+      ? (chosen ? '已指定 · ' : '直接分工推荐 · ') + active.name
       : title
         ? match === null
-          ? '多个身份或团队匹配，请手动选择'
+          ? '有多个匹配项，可用智能规划拆分，或手动指定身份'
           : '请为这项工作选一个身份或团队'
         : '描述任务后会推荐身份，也可以直接选择';
     for (const node of root.querySelectorAll('[data-role]'))
