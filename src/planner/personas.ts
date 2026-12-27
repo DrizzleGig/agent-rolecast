@@ -203,8 +203,11 @@ export function describe(card: Persona) {
     card.exclusions && '职责边界为' + card.exclusions,
     card.escalation && '需要退回的情形包括' + card.escalation,
   ]
-    .filter(Boolean)
-    .join('。\n');
+    .filter((part): part is string => !!part)
+    .map((part, index, parts) =>
+      index === parts.length - 1 || /[。！？.!?]$/u.test(part) ? part : part + '。',
+    )
+    .join('\n');
 }
 export function draftFromBrief(brief: string, name?: string): Persona {
   return persona({

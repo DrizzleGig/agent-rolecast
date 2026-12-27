@@ -1,3 +1,4 @@
+import { conversation } from './conversation.mjs';
 import { source } from './capabilities.mjs';
 
 const examples = [
@@ -12,11 +13,11 @@ export function openPlanner({ api, modal, h, sheet, host, goal, created }) {
   modal(
     '智能分工规划',
     `<div class="np">
- <div class="np-input"><div class="np-context"><strong>想完成什么？</strong><span>${host === 'codex' ? 'Codex' : 'DSH'} · 本地规则规划 · 不调用模型</span></div>
+ <div class="np-input"><div class="np-context"><strong>想完成什么？</strong><span>${host === 'codex' ? 'Codex' : 'DSH'} · 默认本地免费</span></div>
  <div class="np-query"><textarea id="np-goal" rows="2" aria-label="工作目标" maxlength="300" placeholder="描述交付物和先后顺序，例如先梳理发布要点，再并行写公告和文案，最后统一审阅。">${h(goal)}</textarea>
  <button type="button" class="main" data-np="parse">生成分工</button></div>
  <div class="np-examples">试一试 ${examples.map(([name], i) => `<button type="button" data-np="sample" data-i="${i}">${name}</button>`).join('')}</div></div>
- <div id="np-preview"></div></div>`,
+ <div class="cv" hidden></div><div id="np-preview"></div></div>`,
     `<div class="np-footer"><div><div id="np-status" role="status"></div><label><input type="checkbox" id="np-ack" disabled> 已核对分工和预算，本次不授权运行</label></div><div class="np-actions"><button data-np="refresh" disabled>重新试算</button><button data-np="save" class="main" disabled>创建待审草稿</button></div></div>`,
   );
   sheet.classList.add('planning-dialog');
@@ -32,17 +33,19 @@ export function openPlanner({ api, modal, h, sheet, host, goal, created }) {
     selected = 0,
     dirty = false,
     edited = false,
-    working = false;
+    working = false,
+    comparing = false;
   const active = () => sheet.open && root.isConnected;
   const update = (msg) => {
     const changed = spec && $('#np-goal').value.trim() !== spec.goal;
-    ack.disabled = working || dirty || changed || !result?.key;
+    ack.disabled = comparing || working || dirty || changed || !result?.key;
     if (ack.disabled) ack.checked = false;
     save.disabled = ack.disabled || !ack.checked;
-    refresh.disabled = working || !spec || changed;
+    refresh.disabled = comparing || working || !spec || changed;
     save.textContent = result?.existing ? '查看既有记录' : '创建待审草稿';
     status.textContent =
       msg ??
+      (comparing ? '对比中，请先采用修改或保留原方案' : null) ??
       (changed
         ? '目标已改，请重新拆解'
         : dirty
@@ -54,6 +57,38 @@ export function openPlanner({ api, modal, h, sheet, host, goal, created }) {
               : '仅保存草稿 · 启动和自动推进须单独授权');
     preview.classList.toggle('np-dirty', dirty || !!changed);
   };
+  const cv = $('.cv');
+  const chat = conversation({
+    el: cv,
+    api,
+    h,
+    active,
+    get: () => result,
+    set(next) {
+      result = next;
+      spec = structuredClone(next.spec);
+      selected = 0;
+      dirty = false;
+      edited = true;
+      $('#np-goal').value = spec.goal;
+      ack.checked = false;
+      render();
+      $('[data-np=add]').disabled = spec.steps.length >= 6;
+    },
+    compare(on) {
+      comparing = on;
+      preview.inert = on;
+      $('.np-input').inert = on;
+      ack.checked = false;
+      update();
+    },
+    lock(on, msg) {
+      working = on;
+      root.inert = on;
+      ack.checked = false;
+      update(msg);
+    },
+  });
   function graph() {
     const groups = new Map();
     spec.steps.forEach((step, i) => {
@@ -149,6 +184,7 @@ export function openPlanner({ api, modal, h, sheet, host, goal, created }) {
     update();
   }
   function invalidate() {
+    chat.changed();
     edited = true;
     dirty = true;
     update();
@@ -159,7 +195,12 @@ export function openPlanner({ api, modal, h, sheet, host, goal, created }) {
     if (!active() || working) return;
     const el = e.target,
       { edit, from, extra, limit } = el.dataset;
+    if (cv.contains(el)) return;
     if (el.id === 'np-goal') {
+      if (result) {
+        chat.changed();
+        if (el.value.trim() === spec.goal && !dirty) chat.render(false);
+      }
       ack.checked = false;
       return update();
     }
@@ -195,6 +236,7 @@ export function openPlanner({ api, modal, h, sheet, host, goal, created }) {
     if (!active() || working) return;
     if (op === 'sample') {
       $('#np-goal').value = examples[index][1];
+      if (result) chat.changed();
       ack.checked = false;
       update();
       $('#np-goal').focus();
@@ -276,7 +318,10 @@ export function openPlanner({ api, modal, h, sheet, host, goal, created }) {
         if (active()) await created(id);
         return;
       }
-      const next = await api('previewPlan', { spec: op === 'refresh' ? spec : { goal, host } });
+      const next = await api(
+        'previewPlan',
+        op === 'refresh' ? { spec, rescan: true } : { spec: { goal, host } },
+      );
       if (!active()) return;
       result = next;
       spec = structuredClone(next.spec);
@@ -287,10 +332,15 @@ export function openPlanner({ api, modal, h, sheet, host, goal, created }) {
         edited = false;
       }
       render();
+      cv.hidden = false;
+      chat.render(op === 'parse');
       $('[data-np=add]').disabled = spec.steps.length >= 6;
     } catch (e) {
       message = e.message;
-      if (spec) dirty = true;
+      if (spec) {
+        dirty = true;
+        chat.changed();
+      }
     } finally {
       working = false;
       root.inert = false;

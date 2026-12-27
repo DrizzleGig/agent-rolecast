@@ -1,8 +1,12 @@
 # agent-rolecast
 
-简体中文 · [English](./README.en.md) · [Windows 下载](https://github.com/DrizzleGig/agent-rolecast/releases/download/v0.15.0/agent-rolecast-0.15.0-win.zip) · [npm](https://www.npmjs.com/package/agent-rolecast/v/0.15.0) · [视频演示](https://www.bilibili.com/video/BV11ESczXEuJ/)
+简体中文 · [English](./README.en.md) · [Windows 下载](https://github.com/DrizzleGig/agent-rolecast/releases/download/v0.16.0/agent-rolecast-0.16.0-win.zip) · [npm](https://www.npmjs.com/package/agent-rolecast/v/0.16.0) · [视频演示](https://www.bilibili.com/video/BV11ESczXEuJ/)
 
 **给 Codex 和 DSH 用的本地分工面板。** 逐项核对谁来做、用哪个模型、能读写什么、预计消耗多少。确认和启动分开操作，收到结果后可以按原运行号查回执和用量。可独立使用，无需安装 agent-beat。
+
+## v0.16.0 正式版 · 对话式规划
+
+打开 **智能规划**，回答面板提出的问题，或直接说“去掉运营，让文案作者多写两个版本，预算改为 1 万”。先看分工和用量的变化，再决定是否采用。默认使用免费的本地规则。真实宿主另有 **模型建议**，可核对发送内容、单独设置规划预算，并按次授权。正式任务仍需独立批准和启动。[操作指南与双宿主实测](./docs/P16.zh-CN.md)
 
 ## v0.15.0 正式版 · 智能分工规划
 
@@ -53,10 +57,10 @@ Skill 的正文进入受管工作单，检查插件能由模型实际调用。�
 需要 **Node.js 24 或更新版本**。在空目录运行以下命令，首次使用会从 npm 官方源下载软件包。
 
 ```sh
-npx --yes --registry=https://registry.npmjs.org agent-rolecast@0.15.0 panel --open
+npx --yes --registry=https://registry.npmjs.org agent-rolecast@0.16.0 panel --open
 ```
 
-Windows 也可下载 [v0.15.0 压缩包](https://github.com/DrizzleGig/agent-rolecast/releases/download/v0.15.0/agent-rolecast-0.15.0-win.zip)，完整解压后双击 `Rolecast.cmd`。使用期间保留终端，请勿分享本机配对链接。
+Windows 也可下载 [v0.16.0 压缩包](https://github.com/DrizzleGig/agent-rolecast/releases/download/v0.16.0/agent-rolecast-0.16.0-win.zip)，完整解压后双击 `Rolecast.cmd`。使用期间保留终端，请勿分享本机配对链接。
 
 1. 在默认模拟面板选 **Codex → 打开示例分工**。
 2. 点 **全选可确认项 → 核对所选分工 → 仅确认**。此时五项都已确认，尚未启动。
@@ -70,7 +74,7 @@ Windows 也可下载 [v0.15.0 压缩包](https://github.com/DrizzleGig/agent-rol
 [Codex 接入指南](./docs/P3.zh-CN.md)介绍了如何通过 Codex App Server 启动受管工作线程。只需从对话提交分工草稿时，可用本机 stdio MCP 服务。将下面的路径换成已有项目的绝对路径，Windows 可用 `D:\MyProject`。
 
 ```sh
-npx --yes --registry=https://registry.npmjs.org agent-rolecast@0.15.0 mcp --project "/absolute/path/to/project"
+npx --yes --registry=https://registry.npmjs.org agent-rolecast@0.16.0 mcp --project "/absolute/path/to/project"
 ```
 
 - `rolecast_prepare` 把草稿放进绑定项目的收件箱，返回草稿编号和分工建议。

@@ -194,7 +194,11 @@ export function compileWorkflow(lib, row, steps, goal) {
     const key = ref.startsWith('project/') ? ref.slice(8).replace('@', '-v') : 'studio-' + ref;
     const draftId = 'draft/' + key + '-s' + (i + 1);
     const card = structuredClone(source);
-    card.duty = card.duty + '。本步要求为' + step.instruction;
+    card.duty =
+      card.duty +
+      (/[。！？.!?]$/u.test(card.duty) ? '' : '。') +
+      (step.instruction.startsWith('为') ? '本步要求\n' : '本步要求为') +
+      step.instruction;
     if (prepare) {
       delete card.delivery;
       delete card.bindings;

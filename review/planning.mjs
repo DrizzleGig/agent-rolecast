@@ -401,7 +401,8 @@ function planFor(e, spec, catalog, id) {
 
 // One short-lived, single-use preview per panel session. No ledger records until explicit save.
 const pending = new WeakMap();
-export async function previewPlan(e, session, value) {
+export async function previewPlan(e, session, value, rescan = false) {
+  ensure(typeof rescan === 'boolean', 'INPUT', '重新发现能力需要布尔值');
   const spec = structuredClone(
     shape(value, ['host', 'goal', 'steps', 'maxParallel', 'budget', 'requestLimit'], '智能规划'),
   );
@@ -410,7 +411,9 @@ export async function previewPlan(e, session, value) {
     key = randomUUID();
   const entry = { session, id, key, spec };
   pending.set(e, entry);
-  const cached = spec.steps && e.capabilities.catalogs.get(host);
+  // An explicit recalculation can recover after a temporarily missing plugin.
+  // Keep the selected hashes intact, even when the catalog has new versions.
+  const cached = !rescan && spec.steps && e.capabilities.catalogs.get(host);
   const catalog = cached
     ? {
         items: [...cached.entries.values()].map((x) => x.meta),
@@ -420,8 +423,19 @@ export async function previewPlan(e, session, value) {
     : await e.capabilities.scan(host);
   const { result, seal } = planFor(e, spec, catalog, id);
   ensure(pending.get(e) === entry, 'STALE', '规划已刷新，请重新试算');
+  entry.ready = true;
+  entry.until = Date.now() + 300000;
   if (!result.problems.length) Object.assign(entry, { seal, expires: Date.now() + 300000 });
-  return { ...result, key: entry.seal ? key : null };
+  return { ...result, revision: id, key: entry.seal ? key : null };
+}
+export function currentBrief(e, session, revision) {
+  const p = pending.get(e);
+  ensure(
+    p?.session === session && p.id === revision && p.ready && Date.now() < p.until,
+    'STALE',
+    '规划已改变，请重新试算后再请求建议',
+  );
+  return str(p.spec.goal, '目标', 300);
 }
 export async function savePlanned(e, session, key, ack) {
   const p = pending.get(e);

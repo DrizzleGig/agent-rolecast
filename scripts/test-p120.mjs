@@ -5,7 +5,7 @@ import { chromium } from 'playwright-core';
 import { isolated } from '../p0/process.mjs';
 import { pathToFileURL } from 'node:url';
 const base = process.argv.includes('--installed')
-  ? '../.p150/package-smoke/node_modules/agent-rolecast/'
+  ? '../.p160/package-smoke/node_modules/agent-rolecast/'
   : '../';
 const { startPanel } = await import(base + 'review/server.mjs');
 const { levels } = await import(base + 'panel/console.mjs');
@@ -50,7 +50,7 @@ export async function exerciseConsole({
     }));
     assert.ok(box.width <= box.inner + 1 && box.body <= box.screen + 1, JSON.stringify(box));
     await node.screenshot({
-      path: join('.p150', host + (live ? '-live-' : '-console-') + name + '.png'),
+      path: join('.p160', host + (live ? '-live-' : '-console-') + name + '.png'),
     });
   };
   const setStage = async (i, actor, name, instruction) => {
@@ -69,7 +69,7 @@ export async function exerciseConsole({
     await response('teamList', () => click('teams'));
     if (!live) {
       await page.locator('[data-template-id="team/parallel"]').waitFor();
-      await page.screenshot({ path: '.p150/' + host + '-team-gallery.png' });
+      await page.screenshot({ path: '.p160/' + host + '-team-gallery.png' });
     }
     await team('edit', 'team/copy');
     await page.fill('#team-name', '春季品牌策划组');
@@ -97,7 +97,7 @@ export async function exerciseConsole({
     );
     await page.check('#team-carry');
     await page.locator('#sheet .content').evaluate((n) => (n.scrollTop = 0));
-    if (!live) await page.screenshot({ path: '.p150/' + host + '-team-edit.png' });
+    if (!live) await page.screenshot({ path: '.p160/' + host + '-team-edit.png' });
     const ref = await response('saveTeam', () => team('save'));
     await page.locator('[data-template-id="' + ref + '"]').waitFor();
     const downloaded = page.waitForEvent('download');
@@ -246,7 +246,7 @@ export async function exerciseConsole({
   const preview = await response('previewRework', () => click('checkFix'));
   assert.deepEqual(preview.affected, ['T1', 'T3']);
   assert.deepEqual(preview.preserved, ['T2']);
-  if (!live) await page.screenshot({ path: '.p150/' + host + '-impact.png' });
+  if (!live) await page.screenshot({ path: '.p160/' + host + '-impact.png' });
   await response('rework', () => click('commitFix'));
   await close();
   const next = await get();
@@ -279,7 +279,7 @@ export async function exerciseConsole({
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  mkdirSync('.p150', { recursive: true });
+  mkdirSync('.p160', { recursive: true });
   const browser = await chromium.launch({ channel: 'msedge', headless: true });
   try {
     for (const host of ['codex', 'dsh']) {
@@ -318,7 +318,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
             err.message.slice(0, 260),
             (await page.innerText('body')).slice(-160),
           );
-          await page.screenshot({ path: '.p150/' + host + '-failure.png' });
+          await page.screenshot({ path: '.p160/' + host + '-failure.png' });
           throw err;
         } finally {
           await page.close();

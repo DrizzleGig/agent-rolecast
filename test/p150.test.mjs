@@ -185,7 +185,8 @@ test('capability suggestions are optional, local, versioned and scoped to the as
     writeFileSync(path, value);
   };
   const path = join(project, '.agents', 'skills', 'sample', 'SKILL.md');
-  write(path, '---\nname: brand-guide\ndescription: 文案示例\n---\nPRIVATE_SKILL_TEXT');
+  const originalSkill = '---\nname: brand-guide\ndescription: 文案示例\n---\nPRIVATE_SKILL_TEXT';
+  write(path, originalSkill);
   write(
     join(home, 'plugins', 'sample', 'rolecast.plugin.json'),
     JSON.stringify({
@@ -215,6 +216,12 @@ test('capability suggestions are optional, local, versioned and scoped to the as
   assert.deepEqual(e.capabilities.defaults(host), {});
   const stale = await forecast(e, p.spec);
   write(path, 'new version');
+  await assert.rejects(savePlanned(e, session, stale.key, true));
+  await assert.rejects(previewPlan(e, session, p.spec, true), { code: 'EXTENSION_CHANGED' });
+  write(path, originalSkill);
+  const restored = await previewPlan(e, session, p.spec, true);
+  assert.ok(restored.key && restored.key !== stale.key);
+  assert.deepEqual(restored.spec.steps[0].extra, step.extra);
   await assert.rejects(savePlanned(e, session, stale.key, true));
   step.actor = 'engineer';
   step.extra = [pin(tool)];

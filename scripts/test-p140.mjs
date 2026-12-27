@@ -129,7 +129,7 @@ export async function exerciseLearning({
 }
 async function checkPicks() {
   const base = process.argv.includes('--installed')
-    ? '../.p150/package-smoke/node_modules/agent-rolecast/'
+    ? '../.p160/package-smoke/node_modules/agent-rolecast/'
     : '../';
   const { startPanel } = await import(base + 'review/server.mjs');
   const { Engine } = await import(base + 'review/engine.mjs');
@@ -178,7 +178,7 @@ async function checkPicks() {
       await hint.waitFor();
       assert.equal(await hint.count(), 1);
       assert.match(await page.innerText('#match'), /文案作者/);
-      await page.screenshot({ path: '.p150/recommend.png' });
+      await page.screenshot({ path: '.p160/recommend.png' });
       await hint.click();
       assert.match(await page.innerText('#match'), /已指定.*品牌双人组/);
       await page.fill('#role-title', '写一本安装教程');

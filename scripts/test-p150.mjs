@@ -6,11 +6,11 @@ import { chromium } from 'playwright-core';
 import { isolated } from '../p0/process.mjs';
 
 const base = process.argv.includes('--installed')
-  ? '../.p150/package-smoke/node_modules/agent-rolecast/'
+  ? '../.p160/package-smoke/node_modules/agent-rolecast/'
   : '../';
 const { startPanel } = await import(base + 'review/server.mjs');
 const op = (name) => '[data-np="' + name + '"]';
-const shot = (page, name) => page.screenshot({ path: join('.p150', name + '.png') });
+const shot = (page, name) => page.screenshot({ path: join('.p160', name + '.png') });
 const waitFor = (page, action, fn) =>
   Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/' + action)), fn()]).then(
     async ([r]) => {
@@ -91,7 +91,7 @@ export async function buildNatural({
 }
 // Reopen only the completed fictional fixture. The browser allows preview and reads only.
 async function recheck(browser, host) {
-  const dir = join(import.meta.dirname, '..', '.p150', 'real-' + host);
+  const dir = join(import.meta.dirname, '..', '.p160', 'real-team-' + host);
   const prior = JSON.parse(readFileSync(join(dir, 'summary.json'), 'utf8'));
   assert.equal(prior.stage, 'done');
   assert.equal(prior.results.length, 3);
@@ -149,7 +149,7 @@ async function recheck(browser, host) {
   }
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  mkdirSync('.p150', { recursive: true });
+  mkdirSync('.p160', { recursive: true });
   const browser = await chromium.launch({ channel: 'msedge', headless: true });
   try {
     for (const host of ['codex', 'dsh']) {
@@ -158,7 +158,34 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
         continue;
       }
       await isolated('p150-' + host, async (ctx) => {
-        const panel = await startPanel({ home: join(ctx.home, 'ledger'), project: ctx.cwd });
+        // Use a controlled attachment so user plugin churn cannot change the assertion.
+        const home = join(ctx.home, 'ledger');
+        const dir = join(home, 'plugins', 'planning-check');
+        mkdirSync(dir, { recursive: true });
+        const plugin = join(dir, 'rolecast.plugin.json');
+        const revision = (version) =>
+          writeFileSync(
+            plugin,
+            JSON.stringify({
+              format: 'rolecast/check-v1',
+              name: '规划文档校验',
+              description: '仅用于本地更新日志测试',
+              roles: ['editor'],
+              version,
+              rules: { minChars: 2 },
+            }),
+          );
+        revision('1');
+        const panel = await startPanel({
+          home,
+          project: ctx.cwd,
+          capabilityOptions: {
+            fixture: ctx,
+            userHome: ctx.home,
+            dshHome: ctx.env.DSH_HOME,
+            agentsHome: join(ctx.home, 'agents'),
+          },
+        });
         const page = await browser.newPage({
           viewport: { width: host === 'codex' ? 1380 : 390, height: 940 },
         });
@@ -202,9 +229,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
           assert.equal(await page.isChecked('#np-ack'), false);
           await page.fill('[data-limit=maxParallel]', '1');
           await page.fill('[data-limit=tokenLine]', '1');
-          await page.click(op('inspect'));
-          await page.waitForSelector('.np-cap pre');
-          await page.locator('[data-extra]').first().check();
+          const check = page.locator('.np-cap').filter({ hasText: '规划文档校验' });
+          await check.locator(op('inspect')).click();
+          await check.locator('pre').waitFor();
+          await check.locator('[data-extra]').check();
           const adjusted = await waitFor(page, 'previewPlan', () => page.click(op('refresh')));
           assert.equal(adjusted.spec.steps[1].extra.length, 1);
           assert.ok(adjusted.notices.some((v) => v.includes('暂停') || v.includes('Token')));
@@ -218,7 +246,23 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
           const ready = await waitFor(page, 'previewPlan', () => page.click(op('refresh')));
           assert.equal(ready.forecast.starts, 4);
           await page.check('#np-ack');
-          const view = await waitFor(page, 'view', () => page.click(op('save')));
+          revision('2');
+          const [blocked] = await Promise.all([
+            page.waitForResponse((r) => r.url().endsWith('/api/savePlanned')),
+            page.click(op('save')),
+          ]);
+          assert.equal(blocked.status(), 409);
+          assert.equal((await blocked.json()).code, 'EXTENSION_CHANGED');
+          await page.locator('#np-status').filter({ hasText: '能力缺失' }).waitFor();
+          assert.ok(await page.isDisabled(op('save')));
+          assert.equal(await page.isChecked('#np-ack'), false);
+          assert.ok(!requests.includes('view'));
+          revision('1');
+          await waitFor(page, 'previewPlan', () => page.click(op('refresh')));
+          await page.check('#np-ack');
+          const view = await waitFor(page, 'view', () =>
+            waitFor(page, 'savePlanned', () => page.click(op('save'))),
+          );
           assert.deepEqual(view.rows[1].contract.receiveFrom, []);
           assert.equal(view.rows[1].contract.extensions.items.length, 1);
           assert.equal(view.runs.length, 0);
@@ -232,7 +276,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
           console.log(
             'PASS',
             host,
-            'Edge plan, edit, capability preview, budget guard, draft without grants',
+            'Edge plan, edit, capability preview, budget guard, changed plugin blocked, draft without grants',
           );
         } catch (e) {
           console.error(errors, requests.slice(-8));

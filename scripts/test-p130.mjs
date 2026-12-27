@@ -6,7 +6,7 @@ import { isolated } from '../p0/process.mjs';
 import { pathToFileURL } from 'node:url';
 import { exerciseConsole } from './test-p120.mjs';
 const base = process.argv.includes('--installed')
-  ? '../.p150/package-smoke/node_modules/agent-rolecast/'
+  ? '../.p160/package-smoke/node_modules/agent-rolecast/'
   : '../';
 const { startPanel } = await import(base + 'review/server.mjs');
 export async function exercisePilot(options) {
@@ -14,7 +14,7 @@ export async function exercisePilot(options) {
   const screenshot = async (name) => {
     const outside = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     assert.ok(outside <= 1, 'overflow ' + outside);
-    await page.screenshot({ path: '.p150/' + host + (live ? '-live-' : '-pilot-') + name + '.png' });
+    await page.screenshot({ path: '.p160/' + host + (live ? '-live-' : '-pilot-') + name + '.png' });
   };
   if (!live) {
     await page.fill('#role-title', '面向学生，先写文案再核查事实和定稿');
@@ -171,7 +171,7 @@ export async function exercisePilot(options) {
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await runPanelTests();
 export async function runPanelTests(learning) {
-  mkdirSync('.p150', { recursive: true });
+  mkdirSync('.p160', { recursive: true });
   const browser = await chromium.launch({ channel: 'msedge', headless: true });
   try {
     for (const host of ['codex', 'dsh'])
@@ -194,7 +194,7 @@ export async function runPanelTests(learning) {
           assert.deepEqual(errors, []);
           console.log('PASS Edge', host, report.stage, report.group.firstPass);
         } catch (e) {
-          await page.screenshot({ path: '.p150/' + host + '-pilot-failure.png' });
+          await page.screenshot({ path: '.p160/' + host + '-pilot-failure.png' });
           console.log('FAIL', report.stage, errors, e.message.slice(0, 280));
           throw e;
         } finally {

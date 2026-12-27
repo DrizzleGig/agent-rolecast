@@ -5,6 +5,7 @@ import { spawn } from 'node:child_process';
 import { parseArgs } from 'node:util';
 import { exportTeam, importTeam } from './transfer.mjs';
 import { prepareAuto, grantAuto, advanceAuto, stopAuto } from './autopilot.mjs';
+import { quoteAdvice, askAdvice, adviceHistory } from './adviser.mjs';
 import { previewPlan, savePlanned } from './planning.mjs';
 import { learning, rateDelivery } from './learning.mjs';
 import { outcomes } from './outcomes.mjs';
@@ -24,6 +25,9 @@ import { token, digest, readJSON, ensure, fail } from './contract.mjs';
 
 const assets = new Map([
   ['/', ['index.html', 'text/html']],
+  ['/conversation.mjs', ['conversation.mjs', 'text/javascript']],
+  ['/dialogue.mjs', ['dialogue.mjs', 'text/javascript']],
+  ['/conversation.css', ['conversation.css', 'text/css']],
   ['/planning.mjs', ['planning.mjs', 'text/javascript']],
   ['/planning.css', ['planning.css', 'text/css']],
   ['/learning.mjs', ['learning.mjs', 'text/javascript']],
@@ -74,6 +78,9 @@ const fields = {
   view: ['id'],
   lookup: ['id'],
   outcomes: [],
+  quoteAdvice: ['spec'],
+  askAdvice: ['key', 'seal', 'ack'],
+  adviceHistory: [],
   previewPlan: ['spec'],
   savePlanned: ['key', 'ack'],
   learning: ['host'],
@@ -165,6 +172,8 @@ function dispatch(engine, session, action, b) {
     for (const key of ['ackContext', 'ackExtensions'])
       if (Object.hasOwn(b, key)) ensure(typeof b[key] === 'boolean', 'INPUT', '请明确确认发送范围');
     shape(b, [...required, 'ackContext', 'ackExtensions'], '操作');
+  } else if (action === 'previewPlan') {
+    shape(b, [...required, 'rescan'], '操作');
   } else if (['accept', 'assess', 'manual'].includes(action) && Object.hasOwn(b, 'recordAck')) {
     shape(b, [...required, 'recordAck'], '操作');
     str(b.recordAck, '原稿复核摘要', 64);
@@ -179,8 +188,14 @@ function dispatch(engine, session, action, b) {
   }
   const { id, rev, run, permit } = b;
   switch (action) {
+    case 'quoteAdvice':
+      return quoteAdvice(engine, session, b.spec);
+    case 'askAdvice':
+      return askAdvice(engine, session, b.key, b.seal, b.ack);
+    case 'adviceHistory':
+      return adviceHistory(engine);
     case 'previewPlan':
-      return previewPlan(engine, session, b.spec);
+      return previewPlan(engine, session, b.spec, b.rescan);
     case 'savePlanned':
       return savePlanned(engine, session, b.key, b.ack);
     case 'learningHints': {

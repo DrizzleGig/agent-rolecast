@@ -9,7 +9,7 @@ import { startPanel } from '../review/server.mjs';
 
 const answer = '墨页，陪每份草稿长大。';
 function fixture(host) {
-  const root = join(import.meta.dirname, '..', '.p150', 'real-' + host),
+  const root = join(import.meta.dirname, '..', '.p160', 'real-team-' + host),
     project = join(root, 'project'),
     home = join(root, 'ledger');
   const skillDir = join(project, host === 'codex' ? '.agents' : '.dsh', 'skills', 'rolecast-proof');
@@ -80,7 +80,7 @@ try {
     let server,
       page,
       step = 'discovery';
-    const dir = join(import.meta.dirname, '..', '.p150', 'real-' + host);
+    const dir = join(import.meta.dirname, '..', '.p160', 'real-team-' + host);
     const project = join(dir, 'project'),
       home = join(dir, 'ledger');
     const report = {
