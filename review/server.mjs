@@ -1,3 +1,4 @@
+import { outputAction } from './outputs.mjs';
 import { createServer } from 'node:http';
 import { fileURLToPath } from 'node:url';
 import { readFileSync } from 'node:fs';
@@ -26,6 +27,9 @@ import { token, digest, readJSON, ensure, fail } from './contract.mjs';
 
 const assets = new Map([
   ['/', ['index.html', 'text/html']],
+  ['/outputs.mjs', ['outputs.mjs', 'text/javascript']],
+  ['/output-text.mjs', ['output-text.mjs', 'text/javascript']],
+  ['/outputs.css', ['outputs.css', 'text/css']],
   ['/workbench.mjs', ['workbench.mjs', 'text/javascript']],
   ['/workbench.css', ['workbench.css', 'text/css']],
   ['/governance.mjs', ['governance.mjs', 'text/javascript']],
@@ -69,6 +73,7 @@ const assets = new Map([
 const common = ['id', 'rev'];
 const fields = {
   list: [],
+  outputs: ['spec'],
   assignment: ['spec'],
   exportTeam: ['ref'],
   importTeam: ['text'],
@@ -199,6 +204,8 @@ function dispatch(engine, session, action, b) {
   }
   const { id, rev, run, permit } = b;
   switch (action) {
+    case 'outputs':
+      return outputAction(engine, b.spec);
     case 'listMemory':
       return listMemory(engine, b.host);
     case 'changeMemory':

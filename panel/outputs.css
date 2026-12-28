@@ -1,0 +1,345 @@
+.outputs-dialog {
+  width: min(1180px, 96vw);
+  max-width: 96vw;
+}
+.outputs-dialog .content {
+  padding: 0;
+  background: #f5f8f5;
+  overflow: auto;
+}
+.oc {
+  --oc-line: #dce6df;
+  padding: 18px 22px 13px;
+  color: #16392d;
+  overflow-wrap: anywhere;
+}
+.oc [hidden] {
+  display: none !important;
+}
+.oc-top,
+.oc-find,
+.oc-line,
+.oc-actions,
+.oc-count {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px;
+  justify-content: space-between;
+  min-width: 0;
+}
+.oc-top span,
+.oc-foot,
+.oc small,
+.oc-count {
+  font-size: 12px;
+  color: #52695d;
+}
+.oc-top strong {
+  font-size: 16px;
+}
+.oc-top button b {
+  display: inline-block;
+  background: #e9f3eb;
+  color: #136147;
+  min-width: 23px;
+  padding: 1px 6px;
+  border-radius: 7px;
+  margin-left: 5px;
+}
+.oc-top button:enabled {
+  border-color: #197953;
+  color: #12503a;
+}
+.oc-find {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  margin: 14px 0;
+}
+.oc input,
+.oc select,
+.oc button {
+  font: inherit;
+  border-radius: 9px;
+  max-width: 100%;
+  min-width: 0;
+}
+.oc input[type='search'],
+.oc select {
+  height: 39px;
+  padding: 6px 10px;
+  background: white;
+  border: 1px solid #cfdcd3;
+}
+.oc button {
+  font-size: 13px;
+  font-weight: 550;
+  padding: 8px 13px;
+}
+.oc select {
+  font-size: 13px;
+}
+.oc-grid {
+  display: grid;
+  grid-template-columns: minmax(264px, 31%) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.oc-library,
+.oc-pane {
+  min-width: 0;
+  border: 1px solid var(--oc-line);
+  border-radius: 15px;
+  overflow: hidden;
+  background: white;
+}
+.oc-count {
+  background: #fcfdfb;
+  padding: 13px 15px;
+  border-bottom: 1px solid var(--oc-line);
+  font-size: 13px;
+}
+.oc-count button,
+.oc-parts button {
+  font-size: 12px;
+  padding: 4px 7px;
+}
+.oc-list {
+  max-height: 52vh;
+  overflow: auto;
+  padding: 6px;
+}
+.oc-list button {
+  display: grid;
+  gap: 7px;
+  width: 100%;
+  text-align: left;
+  padding: 14px;
+  border: 1px solid transparent;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  margin: 0;
+  background: white;
+}
+.oc-list button + button {
+  margin-top: 4px;
+}
+.oc-list button:hover {
+  background: #f4f8f5;
+}
+.oc-list button[aria-pressed='true'] {
+  background: #eaf4ee;
+  border-color: #a1c6b1;
+  box-shadow: inset 3px 0 #17735a;
+}
+.oc-list b {
+  font-size: 12px;
+  color: #28614a;
+}
+.oc-list strong {
+  font-size: 14px;
+  line-height: 1.5;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.oc-state {
+  font-weight: 600;
+  font-size: 12px;
+  display: inline-block;
+  padding: 3px 8px;
+  color: #196647;
+  background: #d6eee1;
+  border-radius: 6px;
+}
+.oc-returned,
+.oc-completed,
+.oc-draft {
+  background: #fff1d9;
+  color: #905215;
+}
+.oc-delivered {
+  color: #275992;
+  background: #e1efff;
+}
+.oc-pane {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  padding: 23px;
+  max-height: 67vh;
+  overflow: auto;
+  box-shadow: 0 5px 25px #0b3e2205;
+}
+.oc-pane h2 {
+  font-size: 20px;
+  line-height: 1.45;
+  letter-spacing: -0.02em;
+}
+.oc-pane .oc-document {
+  background: #f7f9f6;
+  border: 1px solid #e6ede8;
+  border-radius: 10px;
+  color: #152f25;
+  white-space: pre-wrap;
+  word-break: break-word;
+  padding: 18px;
+  font:
+    15px/1.85 'Segoe UI',
+    'Microsoft YaHei UI',
+    sans-serif;
+  max-height: 33vh;
+  overflow: auto;
+  min-height: 150px;
+  margin: 0;
+}
+.oc-pane .oc-diff {
+  padding: 10px 0;
+}
+.oc-diff span {
+  display: block;
+  min-height: 1.7em;
+  padding: 0 14px;
+}
+.oc-removed {
+  background: #fce8e3;
+  color: #8d2f23;
+}
+.oc-added {
+  background: #dcf1e1;
+  color: #08593c;
+}
+.oc-actions {
+  justify-content: end;
+  border-top: 1px solid #e6ebe7;
+  padding-top: 14px;
+}
+.oc-pane .warn {
+  justify-self: start;
+  padding: 4px 0;
+  color: #90442b;
+}
+.oc-pane textarea {
+  width: 100%;
+  resize: vertical;
+  padding: 14px;
+  line-height: 1.7;
+  font-size: 15px;
+  min-height: 170px;
+}
+.oc-pane label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  line-height: 1.6;
+  font-size: 13px;
+}
+.oc-pane label input {
+  flex: 0 0 auto;
+}
+.oc-empty {
+  text-align: center;
+  padding: 45px 10px;
+  color: var(--muted);
+}
+.oc-empty h3 {
+  margin-bottom: 8px;
+}
+.oc-parts + .oc-document {
+  min-height: 110px;
+  max-height: 21vh;
+  font:
+    14px/1.7 'Segoe UI',
+    'Microsoft YaHei UI',
+    sans-serif;
+}
+.oc-parts small,
+#oc-filename {
+  overflow-wrap: anywhere;
+}
+.oc-parts {
+  display: grid;
+  gap: 7px;
+}
+.oc-parts .oc-line {
+  border-radius: 8px;
+  padding: 5px 9px;
+  background: #eff4f0;
+}
+.oc-warning,
+.oc-risk,
+.oc-alert {
+  padding: 11px 14px;
+  background: #fff6e3;
+  color: #784115;
+  border-radius: 10px;
+  font-size: 13px;
+}
+.oc-warning button {
+  margin-left: 10px;
+}
+.oc-alert {
+  margin-bottom: 13px;
+}
+.oc-riskbox:empty {
+  display: none;
+}
+.oc-foot {
+  padding-top: 14px;
+}
+@media (max-width: 790px) {
+  .oc {
+    padding: 11px;
+  }
+  .oc-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .oc-list {
+    max-height: 190px;
+  }
+  .oc-list button {
+    padding: 9px 12px;
+    gap: 4px;
+  }
+  .oc-pane {
+    padding: 14px;
+    gap: 10px;
+    max-height: none;
+  }
+  .oc-find {
+    grid-template-columns: 1fr auto;
+    gap: 7px;
+  }
+  .oc-find select {
+    grid-column: 1/-1;
+  }
+  .oc-count {
+    padding: 8px 12px;
+  }
+  .oc-pane .oc-document {
+    min-height: 95px;
+    padding: 11px;
+    font-size: 14px;
+  }
+  .oc-actions button {
+    flex: auto;
+  }
+  .oc-top > div {
+    flex: 1;
+    min-width: 100px;
+  }
+  .oc-top span {
+    display: block;
+  }
+  .oc-top button {
+    padding: 7px 10px;
+  }
+  .oc-pane h2 {
+    font-size: 17px;
+  }
+  .oc-pane .oc-line select {
+    max-width: 100%;
+  }
+}

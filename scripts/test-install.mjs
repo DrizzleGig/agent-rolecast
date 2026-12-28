@@ -9,12 +9,17 @@ import pkg from '../package.json' with { type: 'json' };
 
 const cli =
   process.env.npm_execpath ?? join(dirname(process.execPath), 'node_modules/npm/bin/npm-cli.js');
-const out = join(repo, '.p190'),
+const out = join(repo, '.p200'),
   old = join(repo, '.p6', 'agent-rolecast-0.0.1-p6.0.tgz');
 const prev = '0.0.1-p6.0';
 const released = join(repo, 'releases', '0.7.12', 'agent-rolecast-0.7.12.tgz');
 const preview = join(repo, '.p714', 'agent-rolecast-0.7.14.tgz');
 const include714 = existsSync(preview);
+const stable190 = join(repo, 'releases', '0.19.0', 'agent-rolecast-0.19.0.tgz');
+assert.equal(
+  createHash('sha256').update(readFileSync(stable190)).digest('hex'),
+  'b9bc0046311966135ddb4024aabfe1d293f78c2925be190275ac2c61f637333d',
+);
 const stable180 = join(repo, 'releases', '0.18.0', 'agent-rolecast-0.18.0.tgz');
 assert.equal(
   createHash('sha256').update(readFileSync(stable180)).digest('hex'),
@@ -115,12 +120,17 @@ for (const f of [
   'docs/P9.zh-CN.md',
   'docs/P10.zh-CN.md',
   'docs/P11.zh-CN.md',
+  'docs/P20.zh-CN.md',
   'docs/P12.zh-CN.md',
   'docs/P13.zh-CN.md',
   'review/learning.mjs',
   'review/planning.mjs',
   'review/adviser.mjs',
   'review/memory.mjs',
+  'panel/outputs.mjs',
+  'panel/outputs.css',
+  'panel/output-text.mjs',
+  'review/outputs.mjs',
   'panel/workbench.mjs',
   'panel/workbench.css',
   'panel/governance.mjs',
@@ -380,6 +390,8 @@ for (const beat of hasBeat ? [false, true] : [false]) {
     assert.equal(rc('--version').trim(), '0.17.0');
     install(stable180);
     assert.equal(rc('--version').trim(), '0.18.0');
+    install(stable190);
+    assert.equal(rc('--version').trim(), '0.19.0');
     install(artifact);
     assert.equal(
       probe(
@@ -482,11 +494,25 @@ for (const beat of hasBeat ? [false, true] : [false]) {
     assert.equal(training.trim(), 'ok');
     console.log('PASS packaged offline panels codex and dsh, agent-beat =', beat);
     assert.match(rc('ledger', '--help'), /rehearse/);
+    // The v0.13 parallel team executed T1 only. T4 is approved even while it waits on T2 and T3.
+    const unspent = [
+      id + '/R',
+      format12 + '/T1',
+      ...['T2', 'T3', 'T4'].map((t) => originPlan + '/' + t),
+    ].sort();
+    assert.deepEqual(
+      JSON.parse(
+        probe(
+          `console.log(JSON.stringify(e.all("SELECT plan,task FROM permits WHERE state='approved'").map(x=>x.plan+'/'+x.task).sort()))`,
+        ),
+      ),
+      unspent,
+    );
     const archive = join(home, 'rolecast-backup');
     assert.equal(JSON.parse(rc('ledger', 'backup', '--json', '--out', archive)).verified, true);
     assert.equal(
       JSON.parse(rc('ledger', 'verify', '--from', archive, '--json')).report.counts.validPermits,
-      2, // Original preview and v0.8.0 approvals are both still unused.
+      unspent.length,
     );
     assert.equal(JSON.parse(rc('compare', '--template')).format, 'agent-rolecast/trials-v1');
     assert.equal(JSON.parse(rc('compare', '--template-v2')).format, 'agent-rolecast/trials-v2');
@@ -592,6 +618,7 @@ for (const beat of hasBeat ? [false, true] : [false]) {
         '0.16.0',
         '0.17.0',
         '0.18.0',
+        '0.19.0',
       ],
       version: pkg.version,
       savedRoles: true,

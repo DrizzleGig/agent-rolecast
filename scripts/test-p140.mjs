@@ -129,7 +129,7 @@ export async function exerciseLearning({
 }
 async function checkPicks() {
   const base = process.argv.includes('--installed')
-    ? '../.p190/package-smoke/node_modules/agent-rolecast/'
+    ? '../.p200/package-smoke/node_modules/agent-rolecast/'
     : '../';
   const { startPanel } = await import(base + 'review/server.mjs');
   const { Engine } = await import(base + 'review/engine.mjs');

@@ -4,12 +4,13 @@ import assert from 'node:assert/strict';
 import { chromium } from 'playwright-core';
 import { isolated } from '../p0/process.mjs';
 const installed = process.argv.includes('--installed');
-const base = installed ? '../.p190/package-smoke/node_modules/agent-rolecast/' : '../';
+const base = installed ? '../.p200/package-smoke/node_modules/agent-rolecast/' : '../';
 const { startPanel } = await import(base + 'review/server.mjs');
-const output = join(import.meta.dirname, '..', '.p190');
+const outputs = process.argv.includes('--outputs');
+const output = join(import.meta.dirname, '..', outputs ? '.p200' : '.p190');
 mkdirSync(output, { recursive: true });
 const live = process.argv[2] === '--live';
-const hosts = live ? process.argv.slice(3) : ['codex', 'dsh'];
+const hosts = live ? process.argv.slice(3).filter((x) => x !== '--outputs') : ['codex', 'dsh'];
 assert.ok(
   hosts.length &&
     hosts.every((x) => ['codex', 'dsh'].includes(x)) &&
@@ -55,7 +56,7 @@ async function exercise(host, root, project, home, fixture) {
           [
             document.documentElement,
             ...document.querySelectorAll(
-              '#sheet,#sheet .content,.wb-desk,.wb-title,.wb-path,.wb-home,.wb-actions,.wb-focus,.pm,.np-grid',
+              '#sheet,#sheet .content,.wb-desk,.wb-title,.wb-path,.wb-home,.wb-actions,.wb-focus,.pm,.np-grid,.oc,.oc-pane,.oc-top,.oc-actions,.oc-list',
             ),
           ].every((n) => n.scrollWidth <= n.clientWidth + 1),
         ),
@@ -129,7 +130,7 @@ async function exercise(host, root, project, home, fixture) {
         .click();
 
     const goal = '为虚构的星屿便签工具写一句官网首页文案。',
-      headline = '星屿，记下今天的灵感。';
+      headline = outputs ? '星屿，把今天写进明天。' : '星屿，记下今天的灵感。';
     const phase = async (value) => {
       await page.waitForFunction(
         (v) => document.querySelector('.wb-desk [aria-current]')?.textContent.includes(v),
@@ -253,6 +254,12 @@ async function exercise(host, root, project, home, fixture) {
       requests: run.dsh?.allowed ?? null,
       accepted: true,
     };
+    if (outputs) {
+      report.stage = 'outputs';
+      save();
+      const { checkOutputs } = await import('./check-outputs.mjs');
+      report.outputs = await checkOutputs({ host, page, output, run, view, live, click, shot, rpc });
+    }
     report.stage = 'memory';
     save();
     if (!live) {
@@ -315,7 +322,6 @@ async function exercise(host, root, project, home, fixture) {
     ]);
     report.stage = 'done';
     assert.deepEqual(errors, []);
-    report.stage = 'done';
     console.log('PASS', JSON.stringify(report));
   } catch (e) {
     await shot('failure').catch(() => {});

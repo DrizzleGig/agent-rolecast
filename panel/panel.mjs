@@ -1,3 +1,4 @@
+import { openOutputs } from './outputs.mjs';
 import {
   recoveryMeter,
   reviewOrder,
@@ -216,7 +217,13 @@ function tip(s) {
 }
 function modal(title, body, actions = '') {
   if (sheet.open) sheet.close();
-  sheet.classList.remove('studio-dialog', 'teams-dialog', 'learning-dialog', 'planning-dialog');
+  sheet.classList.remove(
+    'studio-dialog',
+    'teams-dialog',
+    'learning-dialog',
+    'planning-dialog',
+    'outputs-dialog',
+  );
   sheet.innerHTML = `<div class="row spread dialog-head"><h2 id="sheet-title">${h(title)}</h2>${btn('close', '关闭', 'ghost')}</div><div class="content stack">${body}<div id="error" hidden></div></div>${actions ? '<footer class="row">' + actions + '</footer>' : ''}`;
   if ($('#decision-error')) $('#decision-error').append($('#error'));
   exercise?.modal();
@@ -1015,7 +1022,7 @@ function render() {
     <p class="sub">写下目标，先看推荐的分工和预算。核对后由你决定是否启动。</p>
     ${pathbar(0)}
     ${picker.html}
-    <div class="row spread role-extra"><span>已有方案或想先体验完整流程？</span><div class="row">${btn('demo', '打开示例分工', 'ghost')}${btn('import', '导入草稿', 'ghost')}${catalog.live ? btn('inbox', '待审草稿') : ''}</div></div>
+    <div class="row spread role-extra"><span>已有方案或想先体验完整流程？</span><div class="row">${btn('outputs', '交付成果') + btn('demo', '打开示例分工', 'ghost')}${btn('import', '导入草稿', 'ghost')}${catalog.live ? btn('inbox', '待审草稿') : ''}</div></div>
     <small>${catalog.live ? '只发送经确认的任务和材料。' : '模拟不读取项目文件。'}请勿粘贴密钥或原始日志。</small></section>`;
     picker.mount(main);
     return;
@@ -1031,7 +1038,7 @@ function render() {
       p.host.toUpperCase() + ' · ' + p.goal + ' · ' + brief(p.id).slice(0, 5),
     ]),
     plan.id,
-  )}</select>${exercise ? '' : btn('planner', '＋ 新任务', 'main') + btn('roles', '按身份分工')}${btn('refresh', '刷新', 'ghost')}</div><div class="row wb-utils">${exercise ? '' : btn('studio', '身份工作室', 'studio-link') + btn('teams', '团队工作流', 'team-link')}${!exercise && plan.rows.length === 1 ? btn('learning', '学习中心', 'lc-entry') : ''}${btn('new', exercise ? '新建分工' : '导入草稿')}${catalog.live ? btn('inbox', '待审草稿') : ''}${readOnly() ? '' : btn('advanced', '方案设置', 'ghost')}</div></div>
+  )}</select>${exercise ? '' : btn('planner', '＋ 新任务', 'main') + btn('roles', '按身份分工') + btn('outputs', '交付成果')}${btn('refresh', '刷新', 'ghost')}</div><div class="row wb-utils">${exercise ? '' : btn('studio', '身份工作室', 'studio-link') + btn('teams', '团队工作流', 'team-link')}${!exercise && plan.rows.length === 1 ? btn('learning', '学习中心', 'lc-entry') : ''}${btn('new', exercise ? '新建分工' : '导入草稿')}${catalog.live ? btn('inbox', '待审草稿') : ''}${readOnly() ? '' : btn('advanced', '方案设置', 'ghost')}</div></div>
  ${
    !exercise && tab === 'tasks'
      ? workbench(plan, workOptions(), { h, btn, statuses })
@@ -1842,6 +1849,19 @@ async function act(action, id) {
       return pilot.grant(scope());
     case 'stopAuto':
       return pilot.stop();
+    case 'outputs': {
+      if (exercise) return;
+      return openOutputs({
+        sheet,
+        api,
+        h,
+        modal,
+        host: catalog.host ?? plan?.host.host ?? $('#host')?.value ?? 'codex',
+        live: catalog.live,
+        plan: plan?.id,
+        project: catalog.project,
+      });
+    }
     case 'memoryCandidates':
     case 'projectMemory':
     case 'planner': {
