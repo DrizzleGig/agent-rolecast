@@ -9,7 +9,7 @@ import pkg from '../package.json' with { type: 'json' };
 
 const cli =
   process.env.npm_execpath ?? join(dirname(process.execPath), 'node_modules/npm/bin/npm-cli.js');
-const out = join(repo, '.p220'),
+const out = join(repo, '.p230'),
   old = join(repo, '.p6', 'agent-rolecast-0.0.1-p6.0.tgz');
 const prev = '0.0.1-p6.0';
 const released = join(repo, 'releases', '0.7.12', 'agent-rolecast-0.7.12.tgz');
@@ -133,6 +133,7 @@ for (const f of [
   'docs/P20.zh-CN.md',
   'docs/P21.zh-CN.md',
   'docs/P22.zh-CN.md',
+  'docs/P23.zh-CN.md',
   'docs/P12.zh-CN.md',
   'docs/P13.zh-CN.md',
   'review/learning.mjs',
@@ -144,6 +145,7 @@ for (const f of [
   'review/change-sets.mjs',
   'review/project-checks.mjs',
   'review/hunks.mjs',
+  'review/repair-cycles.mjs',
   'panel/project-flow.mjs',
   'panel/project-flow.css',
   'review/project-flow.mjs',

@@ -9,6 +9,15 @@ import { risks } from '../panel/output-text.mjs';
 import { hunks, compose } from './hunks.mjs';
 import { kinds, manifest, runCheck, running, stopChecks } from './project-checks.mjs';
 
+import {
+  repairCard,
+  nextRound,
+  candidate,
+  edition,
+  checkState,
+  historyOf,
+  lastCheck,
+} from './repair-cycles.mjs';
 const conflict = '变更集或文件已变化，请重新核对整组。';
 const read = (e, host, fn) => outputStore(e, host, false, fn);
 const write = (e, host, b) => outputStore(e, host, true, (db) => putBatch(db, b));
@@ -37,6 +46,136 @@ function report(b) {
     expected: want,
   }));
   return { format: 'rolecast-project-report-1', id, at, plan, state, items, events, runs, decision };
+}
+function progress(b) {
+  const checks = checkState(b);
+  const manual = b.decision === 'accepted' ? (b.manual ?? checks.missing) : [];
+  const latest = kinds.map((kind) => {
+    const r = lastCheck(b, kind),
+      prior = b.runs.findLast((x) => x.kind === kind);
+    return {
+      kind,
+      status: r?.status ?? (prior ? 'stale' : 'missing'),
+      lastResult: prior?.status ?? null,
+      lastEdition: prior ? (prior.edition ?? 0) : null,
+    };
+  });
+  const outcome =
+    b.state !== 'applied' ? b.state : b.decision === 'accepted' && manual.length ? 'manual' : b.decision;
+  return { manual, outcome, checks, latest };
+}
+function detail(e, host, b) {
+  const { rounds, budget } = historyOf(e, b);
+  const latest = rounds.at(-1);
+  const versions = candidate(e, host, b, latest);
+  const result = progress(b);
+  const issues = b.runs.flatMap((r, i) => {
+    if (r.status === 'passed') return [];
+    const next = b.runs.findIndex((v, j) => j > i && v.kind === r.kind && v.status === 'passed');
+    return [
+      {
+        check: r.kind,
+        run: i + 1,
+        edition: r.edition ?? 0,
+        location: r.location,
+        clearedAtRun: next < 0 ? null : next + 1,
+      },
+    ];
+  });
+  const base = report(b);
+  const reportData = {
+    format: 'rolecast-project-report-2',
+    host,
+    id: b.id,
+    plan: b.plan,
+    at: b.at,
+    state: b.state,
+    decision: b.decision,
+    edition: edition(b),
+    ...result,
+    issues,
+    rounds,
+    budget,
+    items: base.items.map((m, i) => ({
+      ...m,
+      initialExpected: b.patches?.find((p) => p.file === i)?.previous ?? m.expected,
+    })),
+    patches: (b.patches ?? []).map(
+      ({ plan, edition, file, seq, previous, expected, kept, total, at }) => ({
+        plan,
+        edition,
+        file,
+        seq,
+        previous,
+        expected,
+        kept,
+        total,
+        at,
+      }),
+    ),
+    runs: base.runs,
+    events: b.events,
+  };
+  return { report: reportData, versions, seal: digest([b, rounds]) };
+}
+function verifyRound(e, host, q) {
+  const b = get(e, host, q.id);
+  const { rounds } = historyOf(e, b);
+  const latest = rounds.at(-1);
+  ensure(
+    latest?.plan === q.plan &&
+      candidate(e, host, b, latest).some((v) => v.id === q.source && v.ref === q.ref),
+    'STALE',
+    '请使用最新一轮、已验收的原身份交付版本。',
+  );
+  const seal = digest([b, rounds]);
+  ensure(!q.seal || q.seal === seal, 'STALE', conflict);
+  baseline(e, b);
+  return { b, latest, seal };
+}
+// Save the round's exact preimage before replacing one target. The group's first
+// preimages are immutable: a group rollback always returns to the pre-project state.
+function revise(e, host, q) {
+  const { b, latest } = verifyRound(e, host, q.round);
+  const [row] = q.chosen;
+  const m = b.items[latest.file];
+  ensure(q.chosen.length === 1 && m.path === row.path && m.post === row.before.token, 'STALE', conflict);
+  preflight(e, host, q.chosen);
+  const patch = {
+    edition: edition(b) + 1,
+    file: latest.file,
+    plan: latest.plan,
+    seq: row.seq,
+    source: row.pin.id,
+    ref: row.pin.ref,
+    at: e.now(),
+    before: row.before,
+    previous: m.want,
+    expected: hashText(row.after),
+    kept: row.kept,
+    total: row.total,
+  };
+  b.pendingPatch = patch;
+  b.state = 'patching';
+  event(e, b, 'patching');
+  write(e, host, b);
+  try {
+    const saved = replaceChecked(e, m.path, row.before, row.after, row.mode);
+    m.want = patch.expected;
+    m.post = saved.token;
+    baseline(e, b);
+  } catch {
+    // External edits and interrupted writes must never be silently overwritten.
+    ensure(false, 'VERIFY', '本轮写入未能验证，请核对项目现场及整组备份。');
+  }
+  (b.patches ??= []).push(patch);
+  delete b.pendingPatch;
+  b.state = 'applied';
+  b.decision = 'pending';
+  b.manual = [];
+  event(e, b, 'patched');
+  write(e, host, b);
+  return report(b);
 }
 function source(e, db, host, row) {
   const pin = shape(row.pin, ['id', 'ref', 'plan', 'riskAck'], '成果选择');
@@ -99,7 +238,7 @@ function baseline(e, b) {
 }
 function undoTargets(e, b) {
   ensure(
-    ['applied', 'partial', 'applying', 'undoing'].includes(b.state),
+    ['applied', 'partial', 'applying', 'undoing', 'patching'].includes(b.state),
     'SCOPE',
     '该组不需要再次回滚。',
   );
@@ -107,9 +246,11 @@ function undoTargets(e, b) {
   for (const m of b.items) {
     const now = snapshot(e, m.path);
     if (b.state !== 'applied' && now.sha === m.before.sha) continue;
+    const patch = b.pendingPatch;
+    const patched = patch && b.items[patch.file] === m && now.sha === patch.expected;
     const interrupted = b.state !== 'applied' && now.text === null && m.before.text !== null;
     ensure(
-      interrupted || (now.sha === m.want && (!m.post || m.post === now.token)),
+      patched || interrupted || (now.sha === m.want && (!m.post || m.post === now.token)),
       'STALE',
       m.path + ' · ' + conflict,
     );
@@ -194,10 +335,14 @@ function repair(e, db, host, b, q) {
   const failure = b.runs.findLast(
     (r) =>
       r.status === 'failed' &&
-      b.runs.findLast((v) => v.kind === r.kind) === r &&
+      lastCheck(b, r.kind) === r &&
       (!r.location || r.location.index === q.index),
   );
-  ensure(failure && b.state === 'applied', 'SCOPE', '此文件没有匹配的检查失败记录。');
+  ensure(
+    failure && b.state === 'applied' && b.decision !== 'accepted',
+    'SCOPE',
+    '此文件没有匹配的检查失败记录。',
+  );
   const src = source(e, db, host, { pin: { plan: b.plan, id: m.source, ref: m.ref, riskAck: true } });
   const original = e.item(e.doc(b.plan, src.meta.revision), src.meta.task).contract;
   ensure(
@@ -205,6 +350,7 @@ function repair(e, db, host, b, q) {
     'SCOPE',
     '人工或脚本任务没有可返工的模型身份。',
   );
+  const link = nextRound(e, b, q);
   const note = str(q.note, '返工要求', 500);
   const facts = {
     type: 'accepted-facts',
@@ -230,12 +376,12 @@ function repair(e, db, host, b, q) {
   const goal = '返工 ' + src.meta.task + ' · ' + src.meta.actor + ' · ' + q.nonce;
   const draft = {
     goal,
-    roles: { 'draft/repair': structuredClone(original.persona.card) },
+    roles: { 'draft/repair': repairCard(original.persona, e.roles) },
     tasks: [
       { id: 'T0', title: '确认返工范围', kind: 'document', method: 'continue' },
       {
         id: 'T1',
-        title: '根据交接的失败位置和要求提交修订建议',
+        title: '按交接中的返工要求提交完整修订稿，只输出修订正文，保留换行，不加说明或代码围栏',
         role: 'draft/repair@1',
         method: 'agent',
         kind: original.task.kind ?? 'document',
@@ -264,6 +410,7 @@ function repair(e, db, host, b, q) {
     '原身份配置或能力已不可用，请回到工作台重新核对。',
   );
   const info = {
+    link,
     actor: src.meta.actor,
     model: c.route.model,
     effort: c.route.effort,
@@ -281,6 +428,7 @@ const fields = {
   list: [],
   details: ['id'],
   compare: ['rows', 'readAck'],
+  recompare: ['id', 'plan', 'source', 'ref', 'readAck'],
   prepare: ['key', 'choices'],
   apply: ['key', 'writeAck', 'riskAck'],
   inspect: ['id', 'readAck'],
@@ -288,7 +436,7 @@ const fields = {
   script: ['id', 'kind', 'readAck'],
   execute: ['key', 'runAck', 'riskAck'],
   review: ['id', 'decision', 'reviewAck', 'skipAck', 'seal'],
-  fix: ['id', 'index', 'note', 'limit', 'excerpt'],
+  fix: ['id', 'index', 'note', 'limit', 'excerpt', 'total', 'max'],
   draft: ['key', 'draftAck', 'riskAck'],
   forget: ['id', 'forgetAck'],
 };
@@ -320,6 +468,9 @@ export async function changeSet(e, session, raw) {
             state: b.state,
             count: b.items.length,
             decision: b.decision,
+            ...progress(b),
+            edition: edition(b),
+            roundCount: historyOf(e, b).rounds.length,
           })),
         })),
       false,
@@ -327,15 +478,29 @@ export async function changeSet(e, session, raw) {
   if (op === 'details')
     return e.tx(() => {
       const b = get(e, host, s.id);
-      return { report: report(b), seal: digest(b) };
+      return detail(e, host, b);
     }, false);
   ensure(!running(e), 'BUSY', '请等当前命令结束。');
-  if (['compare', 'script', 'inspect', 'fix'].includes(op)) discard(e);
-  if (op === 'compare') {
+  if (['compare', 'recompare', 'script', 'inspect', 'fix'].includes(op)) discard(e);
+  if (op === 'compare' || op === 'recompare') {
     check(s.readAck);
-    const rows = e.tx(() => read(e, host, (db) => compare(e, db, host, s.rows)), false);
+    let round = null;
+    const rows = e.tx(() => {
+      let inputs = s.rows;
+      if (op === 'recompare') {
+        const { b, latest, seal } = verifyRound(e, host, s);
+        round = { id: b.id, plan: latest.plan, source: s.source, ref: s.ref, seal };
+        inputs = [
+          {
+            path: b.items[latest.file].path,
+            pin: { id: s.source, ref: s.ref, plan: latest.plan, riskAck: true },
+          },
+        ];
+      }
+      return read(e, host, (db) => compare(e, db, host, inputs));
+    }, false);
     return {
-      key: ticket('prepare', { rows }),
+      key: ticket('prepare', { rows, round }),
       rows: rows.map(({ path, actor, task, seq, parts, sensitive, before }) => ({
         path,
         actor,
@@ -348,7 +513,7 @@ export async function changeSet(e, session, raw) {
     };
   }
   if (op === 'prepare') {
-    const { rows } = take();
+    const { rows, round } = take();
     ensure(Array.isArray(s.choices) && s.choices.length === rows.length, 'INPUT', '请逐项核对选择。');
     const chosen = [];
     for (const [i, r] of rows.entries()) {
@@ -358,10 +523,13 @@ export async function changeSet(e, session, raw) {
       chosen.push({ ...r, after, kept: s.choices[i].length, total: r.parts.length, mode: r.before.mode });
     }
     ensure(chosen.length, 'INPUT', '至少采纳一个有效差异块。');
-    e.tx(() => preflight(e, host, chosen), false);
+    e.tx(() => {
+      if (round) verifyRound(e, host, round);
+      preflight(e, host, chosen);
+    }, false);
     const sensitive = chosen.some((x) => x.sensitive || risks(x.after).length);
     return {
-      key: ticket('apply', { chosen, sensitive }),
+      key: ticket('apply', { chosen, sensitive, round }),
       sensitive,
       rows: chosen.map((m) => ({
         path: m.path,
@@ -376,7 +544,7 @@ export async function changeSet(e, session, raw) {
     check(s.writeAck);
     const q = take();
     safe(q);
-    return e.tx(() => start(e, host, q));
+    return e.tx(() => (q.round ? revise(e, host, q) : start(e, host, q)));
   }
   if (op === 'inspect') {
     check(s.readAck);
@@ -441,10 +609,12 @@ export async function changeSet(e, session, raw) {
       ensure(digest([b, job]) === q.seal, 'STALE', conflict);
       baseline(e, b);
       b.decision = 'pending';
+      b.manual = [];
       event(e, b, 'start-' + job.kind);
       b.runs.push({
         kind: job.kind,
         status: 'unknown',
+        edition: edition(b),
         at: e.now(),
         manifestHash: job.token,
         location: null,
@@ -462,6 +632,7 @@ export async function changeSet(e, session, raw) {
       } catch {
         run.status = 'changed';
       }
+      run.edition = edition(b);
       b.runs[b.runs.length - 1] = run;
       event(e, b, run.status + '-' + run.kind);
       write(e, host, b);
@@ -472,12 +643,17 @@ export async function changeSet(e, session, raw) {
     check(s.reviewAck);
     return e.tx(() => {
       const b = get(e, host, s.id);
-      ensure(s.seal === digest(b) && b.state === 'applied', 'STALE', conflict);
+      ensure(s.seal === digest([b, historyOf(e, b).rounds]) && b.state === 'applied', 'STALE', conflict);
       const decision = choose(s.decision, ['accepted', 'rejected'], '验收');
       if (decision === 'accepted') {
         baseline(e, b);
         for (const kind of kinds) {
-          const last = b.runs.findLast((r) => r.kind === kind);
+          const last = lastCheck(b, kind);
+          ensure(
+            last || !b.runs.some((r) => r.kind === kind),
+            'VERIFY',
+            '文件已修订，请重新核对先前执行过的检查。',
+          );
           if (!last) {
             check(s.skipAck);
             continue;
@@ -489,6 +665,7 @@ export async function changeSet(e, session, raw) {
           );
         }
       }
+      b.manual = decision === 'accepted' ? checkState(b).missing : [];
       b.decision = decision;
       event(e, b, decision);
       write(e, host, b);
@@ -516,7 +693,7 @@ export async function changeSet(e, session, raw) {
     ensure(t.seal === next.seal, 'STALE', conflict);
     const id = e.createInTransaction(next.input, true);
     e.acceptManualInTransaction(id, 1, 'T0', e.item(e.doc(id, 1), 'T0').stamp, next.facts, true);
-    e.audit(id, 'project-repair', { set: b.id, file: t.q.index, from: b.plan });
+    e.audit(id, 'project-repair', next.info.link);
     event(e, b, 'repair-draft');
     write(e, host, b);
     return { id };

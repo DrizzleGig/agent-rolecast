@@ -1038,14 +1038,14 @@ function render() {
       p.host.toUpperCase() + ' · ' + p.goal + ' · ' + brief(p.id).slice(0, 5),
     ]),
     plan.id,
-  )}</select>${exercise ? '' : btn('planner', '＋ 新任务', 'main') + btn('roles', '按身份分工') + btn('outputs', '交付成果')}${btn('refresh', '刷新', 'ghost')}</div><div class="row wb-utils">${exercise ? '' : btn('studio', '身份工作室', 'studio-link') + btn('teams', '团队工作流', 'team-link')}${!exercise && plan.rows.length === 1 ? btn('learning', '学习中心', 'lc-entry') : ''}${btn('new', exercise ? '新建分工' : '导入草稿')}${catalog.live ? btn('inbox', '待审草稿') : ''}${readOnly() ? '' : btn('advanced', '方案设置', 'ghost')}</div></div>
+  )}</select>${exercise ? '' : btn('planner', '＋ 新任务', 'main') + btn('roles', '按身份分工') + btn('outputs', '交付成果') + (plan.repairOrigin && !plan.rows.every((r) => r.state === 'accepted') ? btn('repairSet', '返回原变更集', 'main') : '')}${btn('refresh', '刷新', 'ghost')}</div><div class="row wb-utils">${exercise ? '' : btn('studio', '身份工作室', 'studio-link') + btn('teams', '团队工作流', 'team-link')}${!exercise && plan.rows.length === 1 ? btn('learning', '学习中心', 'lc-entry') : ''}${btn('new', exercise ? '新建分工' : '导入草稿')}${catalog.live ? btn('inbox', '待审草稿') : ''}${readOnly() ? '' : btn('advanced', '方案设置', 'ghost')}</div></div>
  ${
    !exercise && tab === 'tasks'
      ? workbench(plan, workOptions(), { h, btn, statuses })
      : `<div class="intro"><div class="row"><h1>${h(plan.goal)}</h1>${tag('版本 ' + plan.revision, 'good')}</div>
  <p class="sub">主会话　${h(plan.main ?? '未声明')}　·　${h(host.host.toUpperCase())} / ${h(host.name)}　·　最多并发 ${plan.parallel} 项</p></div>`
  }
- ${!exercise && tab === 'tasks' && (plan.rows.length > 1 || plan.automation) ? pilot.bar(plan, readOnly()) : ''}
+ ${!exercise && !plan.repairOrigin && tab === 'tasks' && (plan.rows.length > 1 || plan.automation) ? pilot.bar(plan, readOnly()) : ''}
  ${!exercise && tab === 'tasks' && (plan.rows.length > 1 || plan.rows.some(returned)) ? board(plan, { h, btn, statuses, active, live: catalog.live, readonly: readOnly() }) : ''}
  ${decisions.banner(plan)}
  <div class="layout"><div>
@@ -1849,6 +1849,7 @@ async function act(action, id) {
       return pilot.grant(scope());
     case 'stopAuto':
       return pilot.stop();
+    case 'repairSet':
     case 'outputs': {
       if (exercise) return;
       return openOutputs({
@@ -1858,10 +1859,11 @@ async function act(action, id) {
         modal,
         host: catalog.host ?? plan?.host.host ?? $('#host')?.value ?? 'codex',
         live: catalog.live,
-        created: async (id) => {
+        initialSet: action === 'repairSet' ? plan.repairOrigin.set : null,
+        created: async (id, opened) => {
           tab = 'tasks';
           await load(id);
-          tip('已创建独立交接草稿。接收身份尚未授权或启动。');
+          tip(opened ? '已打开关联任务。' : '已创建独立交接草稿。接收身份尚未授权或启动。');
         },
         plan: plan?.id,
         project: catalog.project,

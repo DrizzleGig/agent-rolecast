@@ -299,3 +299,135 @@
     grid-template-columns: 1fr 1fr;
   }
 }
+
+.cs-cycle {
+  border: 1px solid #cfdfd6;
+  background: linear-gradient(135deg, #f4faf7, #f9fcfb);
+  border-radius: 15px;
+  padding: 16px 19px;
+  min-width: 0;
+  display: grid;
+  gap: 8px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.cs-cycle progress {
+  accent-color: #128160;
+  width: 100%;
+  height: 8px;
+  border: 0;
+}
+.cs-cycle progress::-webkit-progress-bar {
+  background: #dcebe4;
+  border-radius: 8px;
+}
+.cs-cycle progress::-webkit-progress-value {
+  background: #168061;
+  border-radius: 8px;
+}
+.cs-step {
+  padding-top: 12px;
+  border-top: 1px solid #dbe8e0;
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+}
+.cs-step > span {
+  color: white;
+  background: #126849;
+  border-radius: 50%;
+  text-align: center;
+  font-weight: 700;
+  line-height: 28px;
+}
+.cs-step small {
+  display: block;
+  margin-top: 3px;
+}
+.cs-step > div:last-child,
+.cs-resume {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.cs-resume select {
+  flex: 1;
+  min-width: 0;
+}
+.cs-step strong {
+  font-size: 13px;
+  color: #0c674d;
+}
+.cs-quota {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.cs-quota input {
+  width: 100%;
+  min-width: 0;
+  margin-top: 6px;
+}
+.cs-quota input[readonly] {
+  background: #f2f6f4;
+  color: #54675b;
+}
+@media (max-width: 650px) {
+  .cs-quota {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 7px;
+  }
+  .cs-step {
+    grid-template-columns: 28px minmax(0, 1fr);
+  }
+  .cs-step > div:last-child {
+    grid-column: 2;
+  }
+  .cs-cycle {
+    padding: 12px;
+  }
+  .cs-resume {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cs-resume select {
+    width: 100%;
+  }
+}
+.cs-audit {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.cs-audit button {
+  margin-left: auto;
+}
+.cs-chip {
+  padding: 5px 10px;
+  border: 1px solid #ecdfc7;
+  color: #815018;
+  border-radius: 8px;
+  background: #fffaee;
+  font-size: 13px;
+}
+.cs-chip.verified {
+  color: #146148;
+  background: #eef9f2;
+  border-color: #d3eadd;
+}
+.cs-chip.needs-fix {
+  color: #98322a;
+  background: #ffede9;
+  border-color: #f3cec7;
+}
+@media (max-width: 650px) {
+  .cs-chip {
+    font-size: 12px;
+    padding: 5px 6px;
+  }
+  .cs-audit {
+    gap: 5px;
+  }
+}

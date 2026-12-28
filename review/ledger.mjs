@@ -1,3 +1,4 @@
+import { origin as repairOrigin } from './repair-cycles.mjs';
 import { bindingStatus, recoverDraft } from './recovery.mjs';
 import { autoStatus } from './autopilot.mjs';
 import { identifyTeam } from './outcomes.mjs';
@@ -354,6 +355,7 @@ export class Ledger {
         ...doc,
         tick,
         automation: autoStatus(this, id),
+        repairOrigin: repairOrigin(this, id),
         bindingStatus: bindingStatus(this, doc, rows, runs),
         rows: finance.rows,
         launch: dispatchPreview(

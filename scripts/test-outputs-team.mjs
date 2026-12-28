@@ -5,12 +5,12 @@ import { chromium } from 'playwright-core';
 import { isolated } from '../p0/process.mjs';
 import { accept, authorize } from '../test/review-helpers.mjs';
 const base = process.argv.includes('--installed')
-  ? '../.p220/package-smoke/node_modules/agent-rolecast/'
+  ? '../.p230/package-smoke/node_modules/agent-rolecast/'
   : '../';
 const { Engine } = await import(base + 'review/engine.mjs');
 const { startPanel } = await import(base + 'review/server.mjs');
 const { example } = await import(base + 'dist/planner/index.js');
-const out = join(import.meta.dirname, '..', '.p220');
+const out = join(import.meta.dirname, '..', '.p230');
 mkdirSync(out, { recursive: true });
 await isolated('outputs-team', async (ctx) => {
   const options = {

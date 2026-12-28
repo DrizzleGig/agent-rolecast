@@ -5,7 +5,7 @@ import { chromium } from 'playwright-core';
 import { isolated } from '../p0/process.mjs';
 import { pathToFileURL } from 'node:url';
 const base = process.argv.includes('--installed')
-  ? '../.p220/package-smoke/node_modules/agent-rolecast/'
+  ? '../.p230/package-smoke/node_modules/agent-rolecast/'
   : '../';
 const { startPanel } = await import(base + 'review/server.mjs');
 const { levels } = await import(base + 'panel/console.mjs');

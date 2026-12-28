@@ -55,6 +55,11 @@ export function autoStatus(e, id) {
   return null;
 }
 export function prepareAuto(e, session, id, rev) {
+  ensure(
+    !e.one("SELECT 1 FROM journal WHERE plan=? AND action='project-repair'", id),
+    'AUTO',
+    '返工身份必须逐轮手动核准和启动。',
+  );
   const p = e.view(id);
   e.editable(id, rev);
   ensure(p.revision === rev, 'STALE', '请刷新方案');

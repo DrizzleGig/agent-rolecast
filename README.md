@@ -1,10 +1,14 @@
 # agent-rolecast
 
-简体中文 · [English](./README.en.md) · [Windows 下载](https://github.com/DrizzleGig/agent-rolecast/releases/download/v0.22.0/agent-rolecast-0.22.0-win.zip) · [npm](https://www.npmjs.com/package/agent-rolecast/v/0.22.0) · [视频演示](https://www.bilibili.com/video/BV11ESczXEuJ/)
+简体中文 · [English](./README.en.md) · [Windows 下载](https://github.com/DrizzleGig/agent-rolecast/releases/download/v0.23.0/agent-rolecast-0.23.0-win.zip) · [npm](https://www.npmjs.com/package/agent-rolecast/v/0.23.0) · [视频演示](https://www.bilibili.com/video/BV11ESczXEuJ/)
 
 **给 Codex 和 DSH 用的本地分工面板。** 逐项核对谁来做、用哪个模型、能读写什么、预计消耗多少。确认和启动分开操作，收到结果后可以按原运行号查回执和用量。可独立使用，无需安装 agent-beat。
 
-## v0.22.0 正式版 · 多文件变更集与项目验收
+## v0.23.0 正式版 · 返工闭环与持续验收
+
+从项目验收发起返工，在原变更集和身份任务之间切换。对比返工稿后逐块采纳，重新核对失败项与过期检查，汇总轮次预算和最终验收记录。每次派遣、写入、检查和回滚均独立授权。脚本以本机用户权限运行，请先核对目录及命令。[操作指南与实测范围](./docs/P23.zh-CN.md)
+
+## v0.22.0 · 多文件变更集与项目验收
 
 在 **交付成果** 中新建变更集，逐文件核对和采纳差异块。应用前核对全组，保存原文并复读校验。**项目验收** 支持分别确认构建、测试与质量检查，记录验收决定、导出报告，按失败位置交给原身份返工。写入、命令和返工分别确认。检查脚本拥有本机用户权限，模拟面板也会实际写入并运行用户确认的脚本，请只在可信项目操作。[操作指南与实测范围](./docs/P22.zh-CN.md)
 
@@ -81,10 +85,10 @@ Skill 的正文进入受管工作单，检查插件能由模型实际调用。�
 需要 **Node.js 24 或更新版本**。在空目录运行以下命令，首次使用会从 npm 官方源下载软件包。
 
 ```sh
-npx --yes --registry=https://registry.npmjs.org agent-rolecast@0.22.0 panel --open
+npx --yes --registry=https://registry.npmjs.org agent-rolecast@0.23.0 panel --open
 ```
 
-Windows 也可下载 [v0.22.0 压缩包](https://github.com/DrizzleGig/agent-rolecast/releases/download/v0.22.0/agent-rolecast-0.22.0-win.zip)，完整解压后双击 `Rolecast.cmd`。使用期间保留终端，请勿分享本机配对链接。
+Windows 也可下载 [v0.23.0 压缩包](https://github.com/DrizzleGig/agent-rolecast/releases/download/v0.23.0/agent-rolecast-0.23.0-win.zip)，完整解压后双击 `Rolecast.cmd`。使用期间保留终端，请勿分享本机配对链接。
 
 1. 在默认模拟面板选 **Codex → 打开示例分工**。
 2. 点 **全选可确认项 → 核对所选分工 → 仅确认**。此时五项都已确认，尚未启动。
@@ -98,7 +102,7 @@ Windows 也可下载 [v0.22.0 压缩包](https://github.com/DrizzleGig/agent-rol
 [Codex 接入指南](./docs/P3.zh-CN.md)介绍了如何通过 Codex App Server 启动受管工作线程。只需从对话提交分工草稿时，可用本机 stdio MCP 服务。将下面的路径换成已有项目的绝对路径，Windows 可用 `D:\MyProject`。
 
 ```sh
-npx --yes --registry=https://registry.npmjs.org agent-rolecast@0.22.0 mcp --project "/absolute/path/to/project"
+npx --yes --registry=https://registry.npmjs.org agent-rolecast@0.23.0 mcp --project "/absolute/path/to/project"
 ```
 
 - `rolecast_prepare` 把草稿放进绑定项目的收件箱，返回草稿编号和分工建议。

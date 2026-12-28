@@ -9,7 +9,7 @@ import { lab } from '../p0/wire.mjs';
 import { configure, exe } from '../p0/codex.mjs';
 const automatic = process.argv.includes('--auto');
 const root = process.argv.includes('--installed')
-  ? '../.p220/package-smoke/node_modules/agent-rolecast/'
+  ? '../.p230/package-smoke/node_modules/agent-rolecast/'
   : '../';
 const { startPanel } = await import(root + 'review/server.mjs');
 mkdirSync('.p160', { recursive: true });

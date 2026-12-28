@@ -4,20 +4,34 @@ import assert from 'node:assert/strict';
 import { chromium } from 'playwright-core';
 import { isolated } from '../p0/process.mjs';
 const installed = process.argv.includes('--installed');
-const base = installed ? '../.p220/package-smoke/node_modules/agent-rolecast/' : '../';
+const base = installed ? '../.p230/package-smoke/node_modules/agent-rolecast/' : '../';
 const { startPanel } = await import(base + 'review/server.mjs');
-const sets = process.argv.includes('--sets');
+const probe = process.argv.includes('--probe');
+const cycles = process.argv.includes('--cycles');
+const sets = cycles || process.argv.includes('--sets');
 const projectFlow = sets || process.argv.includes('--project-flow');
-const outputs = projectFlow || process.argv.includes('--outputs');
+const outputs = probe || projectFlow || process.argv.includes('--outputs');
 const output = join(
   import.meta.dirname,
   '..',
-  sets ? '.p220' : projectFlow ? '.p210' : outputs ? '.p200' : '.p190',
+  cycles || probe ? '.p230' : sets ? '.p220' : projectFlow ? '.p210' : outputs ? '.p200' : '.p190',
 );
 mkdirSync(output, { recursive: true });
 const live = process.argv[2] === '--live';
+if (live && cycles)
+  assert(process.argv.includes('--authorize-repair'), 'Live repair requires separate approval');
 const hosts = live
-  ? process.argv.slice(3).filter((x) => x !== '--outputs' && x !== '--project-flow' && x !== '--sets')
+  ? process.argv
+      .slice(3)
+      .filter(
+        (x) =>
+          x !== '--outputs' &&
+          x !== '--project-flow' &&
+          x !== '--sets' &&
+          x !== '--cycles' &&
+          x !== '--probe' &&
+          x !== '--authorize-repair',
+      )
   : ['codex', 'dsh'];
 assert.ok(
   hosts.length &&
@@ -51,6 +65,7 @@ async function exercise(host, root, project, home, fixture) {
   page.setDefaultTimeout(95000);
   const errors = [],
     ops = [];
+  let repairPlan = null;
   const report = { host, stage: 'open' };
   const save = () => {
     if (live) writeFileSync(join(root, 'summary.json'), JSON.stringify(report, null, 2));
@@ -116,7 +131,8 @@ async function exercise(host, root, project, home, fixture) {
         if (
           op === 'askAdvice' ||
           op === 'grantAuto' ||
-          (['confirm', 'start', 'assess'].includes(op) && ops.includes(op))
+          (['confirm', 'start', 'assess'].includes(op) &&
+            ops.filter((x) => x === op).length >= (repairPlan ? 2 : 1))
         )
           return route.abort();
         ops.push(op);
@@ -328,6 +344,16 @@ async function exercise(host, root, project, home, fixture) {
       'assess',
       'changeMemory',
     ]);
+    if (probe) {
+      assert(!projectFlow);
+      const v = await rpc('changeSet', { spec: { host, op: 'list' } });
+      assert.equal(v.items.length, 0);
+      report.beforeRepair = {
+        plans: 1,
+        starts: ops.filter((k) => k === 'start').length,
+        changes: v.items.length,
+      };
+    }
     if (projectFlow) {
       report.stage = 'project-flow';
       save();
@@ -345,8 +371,15 @@ async function exercise(host, root, project, home, fixture) {
         rpc,
         response,
         id: view.id,
+        cycles,
+        approveRepair: (plan) => {
+          assert(cycles && !repairPlan && plan !== view.id);
+          if (live) writeFileSync(join(root, 'repair-started'), plan, { flag: 'wx' });
+          repairPlan = plan;
+        },
       });
-      assert.equal(ops.filter((x) => x === 'start').length, 1);
+      for (const op of ['start', 'assess', 'confirm'])
+        assert.equal(ops.filter((x) => x === op).length, cycles ? 2 : 1);
     }
     report.stage = 'done';
     assert.deepEqual(errors, []);

@@ -217,6 +217,47 @@ export function merge(e, host, db, data, save = false) {
       }
       ensure(m.before.sha === hashText(m.before.text), 'INPUT', fail);
     }
+    const patches = b.patches ?? [];
+    ensure(Array.isArray(patches) && patches.length <= 20, 'INPUT', fail);
+    const last = new Map();
+    for (const [i, p] of [...patches, ...(b.pendingPatch ? [b.pendingPatch] : [])].entries()) {
+      const journal = e.one(
+        "SELECT detail FROM journal WHERE plan=? AND action='project-repair'",
+        p.plan,
+      );
+      const info = journal && JSON.parse(journal.detail);
+      const src = rows.get(p.source);
+      ensure(
+        info &&
+          info.set === b.id &&
+          info.file === p.file &&
+          info.from === b.plan &&
+          b.items[p.file] &&
+          p.edition === i + 1 &&
+          (info.base ?? 0) === i &&
+          incoming.has(p.source) &&
+          src?.plan === p.plan &&
+          src.task === 'T1' &&
+          /^[0-9a-f]{64}$/.test(p.expected) &&
+          /^[0-9a-f]{64}$/.test(p.previous) &&
+          (!last.has(p.file) || last.get(p.file) === p.previous) &&
+          p.before?.sha === p.previous &&
+          hashText(p.before.text) === p.previous,
+        'INPUT',
+        fail,
+      );
+      validateContent(p.before.text, b.items[p.file].path, true);
+      if (i < patches.length) last.set(p.file, p.expected);
+    }
+    for (const [index, sha] of last) ensure(b.items[index].want === sha, 'INPUT', fail);
+    for (const r of b.runs)
+      ensure(
+        Number.isSafeInteger(r.edition ?? 0) &&
+          (r.edition ?? 0) >= 0 &&
+          (r.edition ?? 0) <= patches.length,
+        'INPUT',
+        fail,
+      );
     const prior = existing.sets.find((x) => x.id === b.id);
     if (prior) ensure(digest(prior) === digest(b), 'CONFLICT', '变更集历史有分叉。');
     else fresh.push(b);

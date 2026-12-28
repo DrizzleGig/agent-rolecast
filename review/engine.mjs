@@ -1,3 +1,4 @@
+import { allowRepair } from './repair-cycles.mjs';
 import { passIssue } from './proof.mjs';
 import { extensionIssues } from './capabilities.mjs';
 import { requireScope, sources, verifyTransfer } from './context.mjs';
@@ -205,6 +206,7 @@ export class Engine extends Ledger {
       const { grant, row, contract, estimate, reservation } = this.approved(doc, permitId);
       const prior = this.one('SELECT id FROM attempts WHERE permit=?', grant.id);
       if (prior) return { id: prior.id, fresh: false };
+      allowRepair(this, doc);
       ensure(
         grant.state === 'approved' && grant.expires > this.now(),
         'NO_PERMISSION',
@@ -268,6 +270,7 @@ export class Engine extends Ledger {
         '领取已失效或已发送',
       );
       const { doc } = this.current(run.plan);
+      allowRepair(this, doc, run.id);
       const { grant, row, contract, estimate } = this.approved(doc, run.permit);
       this.checkHost(doc, contract);
       ensure(

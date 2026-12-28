@@ -17,7 +17,18 @@ const date = (at) =>
     minute: '2-digit',
   });
 const ref = (v) => ({ id: v.id, ref: v.ref });
-export async function openOutputs({ sheet, api, h, modal, plan, host, project, live, created }) {
+export async function openOutputs({
+  sheet,
+  api,
+  h,
+  modal,
+  plan,
+  host,
+  project,
+  live,
+  created,
+  initialSet,
+}) {
   modal(
     '交付成果中心',
     `<div class="oc">
@@ -294,9 +305,9 @@ export async function openOutputs({ sheet, api, h, modal, plan, host, project, l
     focus,
     notice,
     diffPane,
-    created: async (id) => {
+    created: async (id, opened) => {
       sheet.close();
-      await created(id);
+      await created(id, opened);
     },
   });
   const flow = projectTools({
@@ -519,7 +530,10 @@ export async function openOutputs({ sheet, api, h, modal, plan, host, project, l
   root.inert = true;
   try {
     await refresh();
-    if (scope && entries.length) await open(entries[0]);
+    if (initialSet) {
+      mode = 'sets';
+      await sets.detail(initialSet);
+    } else if (scope && entries.length) await open(entries[0]);
     else empty();
   } catch (e) {
     notice(e.message);

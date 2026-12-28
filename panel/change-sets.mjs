@@ -1,5 +1,6 @@
 const names = { build: '构建', test: '测试', lint: '质量检查' };
 const labels = {
+  patching: '修订中断',
   applying: '写入中断',
   undoing: '回滚中断',
   applied: '已应用',
@@ -17,12 +18,15 @@ const labels = {
   changed: '检查期间有变化',
   cancelled: '已停止',
 };
-const summary = (b) =>
-  b.state === 'applied' &&
-  b.decision === 'pending' &&
-  Object.keys(names).some((k) => b.runs.findLast((r) => r.kind === k)?.status === 'failed')
-    ? '检查失败'
-    : labels[b.state === 'applied' ? b.decision : b.state];
+function summary(b) {
+  if (b.state !== 'applied') return labels[b.state];
+  if (b.outcome === 'manual') return '人工验收 · 有未查项';
+  if (b.decision !== 'pending') return labels[b.decision];
+  if (b.latest.some((r) => r.status === 'failed')) return '检查失败';
+  if (b.latest.some((r) => r.status === 'stale')) return '待复查';
+  if (b.checks.failed.length) return '检查未完成';
+  return '待验收';
+}
 export function setUI({ api, host, root, pane, project, h, button, focus, notice, diffPane, created }) {
   const $ = (s) => pane.querySelector(s),
     all = (s) => [...pane.querySelectorAll(s)];
@@ -48,7 +52,8 @@ export function setUI({ api, host, root, pane, project, h, button, focus, notice
     preview,
     records = [],
     current,
-    index = 0;
+    index = 0,
+    revising = false;
   function check() {
     const b = $('.cs-foot .main') ?? $('[data-oc=cs-accept]');
     const reject = $('[data-oc=cs-reject]');
@@ -91,7 +96,7 @@ export function setUI({ api, host, root, pane, project, h, button, focus, notice
   }
   function compare() {
     render(
-      '选择要应用的差异',
+      revising ? '对比项目原文与返工稿' : '选择要应用的差异',
       '逐块采纳',
       `<small>默认保留项目原文。勾选采纳，取消勾选即拒绝。未选中的文件不会写入。</small>
  <div class="cs-blocks">${rows
@@ -113,14 +118,14 @@ export function setUI({ api, host, root, pane, project, h, button, focus, notice
  </section>`,
    )
    .join('')}</div>
- ${footer(btn('setup', '返回路径'), '<span id="cs-selected"></span>' + btn('prepare', '核对所选修改', true))}`,
+ ${footer(revising ? btn('detail', '返回记录') : btn('setup', '返回路径'), '<span id="cs-selected"></span>' + btn('prepare', '核对所选修改', true))}`,
     );
     check();
   }
   function confirmFiles(undo) {
     const v = preview;
     render(
-      undo ? '整组回滚' : '确认变更集',
+      undo ? '整组回滚' : revising ? '确认本轮修订' : '确认变更集',
       v.rows.length + ' 个文件',
       `<div class="cs-note">${h(project)}<small>${undo ? '将恢复写入前内容，移除本组新建文件。' : '先备份再写入，复读验证后仍需独立验收。模拟面板也会真实写入。'}</small></div>
  ${
@@ -135,7 +140,7 @@ export function setUI({ api, host, root, pane, project, h, button, focus, notice
      .join('') || '<small>文件内容均已还原，确认后仅结束中断记录。</small>'
  }
  ${riskField(v.sensitive)}${ack(undo ? '单独授权整组回滚，仅处理上述文件' : '确认将所选修改写入上述文件，不执行任何检查命令')}
- ${footer(undo ? btn('detail', '返回记录') : btn('setup', '重新对比'), consent(undo ? 'undo' : 'apply', undo ? '确认整组回滚' : '备份并应用'))}`,
+ ${footer(undo || revising ? btn('detail', '返回记录') : btn('setup', '重新对比'), consent(undo ? 'undo' : 'apply', undo ? '确认整组回滚' : revising ? '备份并应用修订' : '备份并应用'))}`,
     );
   }
   async function list() {
@@ -143,7 +148,7 @@ export function setUI({ api, host, root, pane, project, h, button, focus, notice
     render(
       '项目验收与变更记录',
       records.length + ' 组',
-      `<p>${h(project)}</p>${records.map((b, i) => `<div class="cs-file"><div><strong>${h(summary(b))} · ${b.count} 个文件</strong><small>${when(b.at)}　#${h(b.id.slice(0, 8))}</small></div>${btn('open', '查看详情', false, i)}</div>`).join('') || '<p>暂无记录。在已验收成果下选择「新建变更集」开始。</p>'}${footer(back(), btn('new', '新建变更集', true))}`,
+      `<p>${h(project)}</p>${records.map((b, i) => `<div class="cs-file"><div><strong>${h(summary(b))} · ${b.count} 个文件${b.roundCount ? ' · ' + b.roundCount + ' 轮返工 · R' + b.edition : ''}</strong><small>${when(b.at)}　#${h(b.id.slice(0, 8))}</small></div>${btn('open', '查看详情', false, i)}</div>`).join('') || '<p>暂无记录。在已验收成果下选择「新建变更集」开始。</p>'}${footer(back(), btn('new', '新建变更集', true))}`,
     );
   }
   const location = (r, b) =>
@@ -154,33 +159,71 @@ export function setUI({ api, host, root, pane, project, h, button, focus, notice
         ' 行' +
         (r.location.column ? '，第 ' + r.location.column + ' 列' : '')
       : '未定位到本组文件';
+
+  function timeline(b, active) {
+    if (!b.rounds.length) return '';
+    const { policy, allocated, remaining, spent, unmeasured, starts } = b.budget;
+    const latest = b.rounds.at(-1);
+    const status = {
+      pending: '待授权',
+      approved: '等候启动',
+      completed: '待验收',
+      claimed: '已领取',
+      running: '运行中',
+      failed: '未完成',
+      accepted: '返工稿已验收',
+      expired: '许可到期',
+      revoked: '已撤销',
+      invalidated: '已失效',
+      changed: '已改动',
+    };
+    return `<section class="cs-cycle">
+ <div class="cs-line"><strong>返工进度　${b.rounds.length} / ${policy?.max ?? '—'} 轮</strong><small>${starts} 次派遣 · ${spent === null ? '模拟运行' : unmeasured ? '用量待核对' : '实际用量 ' + spent.toLocaleString() + ' Token'}</small></div>
+ <progress aria-label="已分配 Token 比例" max="${policy?.total ?? allocated}" value="${allocated}"></progress>
+ <small>已分配 ${allocated.toLocaleString()}${policy ? ' / ' + policy.total.toLocaleString() + ' Token　·　可再分配 ' + remaining.toLocaleString() : ' Token · 旧版草稿'}</small>
+ ${b.rounds.map((r, i) => `<div class="cs-step"><span>${r.number}</span><div><b>${h(b.items[r.file].actor)}　·　${h(b.items[r.file].path)}</b><small>${h(r.model)} · ${h(r.effort)} · ${r.limit.toLocaleString()} Token 暂停线</small></div><div><strong>${r.applied ? '已应用 R' + r.applied : r !== latest ? (r.state === 'completed' ? '未验收' : '已结束') : h(status[r.state] ?? r.state)}</strong>${btn('visit', '打开任务', false, i)}</div></div>`).join('')}
+ ${active && current.versions.length ? `<div class="cs-resume"><select aria-label="选择返工版本" id="cs-result">${current.versions.map((v, i) => `<option value="${i}">${h(v.file || '正文')} · V${v.seq} · ${v.seq === 1 ? '验收原件' : '本地交付'}${v.risk ? ' · 敏感提示' : ''}</option>`).join('')}</select>${btn('recompare', '对比返工稿', true)}</div><small>仅读取本组项目文件并对比所选版本。默认不采纳，写入另行确认。</small>` : ''}
+ ${b.patches.length ? `<details><summary>修订轨迹 · ${b.patches.length} 次写入</summary>${b.patches.map((p) => `<p>R${p.edition}　${h(b.items[p.file].path)} · V${p.seq} · 采纳 ${p.kept}/${p.total} 块　${h(p.previous.slice(0, 8))} → ${h(p.expected.slice(0, 8))}</p>`).join('')}</details>` : ''}
+ </section>`;
+  }
+
   async function detail(id = current.report.id) {
     current = await call('details', { id });
     const b = current.report,
       active = b.state === 'applied';
-    const last = (k) => b.runs.findLast((r) => r.kind === k),
+    const last = (k) => b.runs.findLast((r) => r.kind === k && (r.edition ?? 0) === b.edition),
       runs = Object.keys(names).map(last);
-    const open = runs.some((r) => !r),
-      failed = runs.some((r) => r && r.status !== 'passed');
+    const atLimit =
+      b.budget.policy && (b.rounds.length >= b.budget.policy.max || b.budget.remaining === 0);
+    const open = b.checks.missing.length > 0,
+      failed = b.checks.failed.length > 0 || b.checks.stale.length > 0;
     render(
-      '项目验收',
+      b.edition ? '持续验收 · R' + b.edition : '项目验收',
       summary(b),
       `<div class="cs-line"><small>${when(b.at)} · #${h(b.id.slice(0, 8))} · ${b.items.length} 个文件</small>${btn('report', '导出交付报告')}</div>
+ ${b.rounds.length ? `<div class="cs-audit">${b.latest.map((x) => `<span class="cs-chip ${x.status === 'passed' ? 'verified' : x.status === 'failed' ? 'needs-fix' : ''}">${h(names[x.kind])}　<b>${h(labels[x.status] ?? (x.status === 'stale' ? '待复查' : '未执行'))}</b></span>`).join('')}${btn('jump', active && failed ? '前往复查 ↓' : '核对检查 ↓')}</div>` : ''}
+ ${timeline(b, active)}
  <div>${b.items
    .map(
      (
        m,
        i,
-     ) => `<div class="cs-file"><div><strong>${h(m.path)}</strong><small>${h(m.actor)} · V${m.seq} · 已采纳 ${m.kept}/${m.total} 块</small></div>
- ${active && runs.some((r) => r?.status === 'failed' && (!r.location || r.location.index === i)) ? btn('fix', '原身份返工', false, i) : '<small>' + h(m.expected.slice(0, 12)) + '</small>'}</div>`,
+     ) => `<div class="cs-file"><div><strong>${h(m.path)}</strong><small>${h(m.actor)} · 首次 V${m.seq} · 已采纳 ${m.kept}/${m.total} 块${b.patches
+       .filter((p) => p.file === i)
+       .map((p) => ' → R' + p.edition + ' · ' + p.kept + '/' + p.total + ' 块')
+       .join('')}</small></div>
+ ${active && b.decision !== 'accepted' && runs.some((r) => r?.status === 'failed' && (!r.location || r.location.index === i)) ? (atLimit ? '<small>已达返工上限</small>' : btn('fix', '原身份返工', false, i)) : '<small>' + h(m.expected.slice(0, 12)) + '</small>'}</div>`,
    )
    .join('')}</div>
- <div class="cs-checks">${Object.entries(names)
+ <div class="cs-checks cs-rechecks">${Object.entries(names)
    .map(([k, title], i) => {
-     const r = last(k);
-     return `<section><strong>${title}</strong><b class="cs-${h(r?.status ?? 'pending')}">${h(labels[r?.status] ?? '未执行')}</b><small>${k}${r ? ' · ' + r.ms + ' ms' : ''}</small>${active ? btn('script', '核对命令', false, i) : ''}</section>`;
+     const r = last(k),
+       retry = b.checks.failed.includes(k),
+       stale = b.checks.stale.includes(k);
+     return `<section><strong>${title}</strong><b class="cs-${h(r?.status ?? 'pending')}">${h(labels[r?.status] ?? (retry ? '失败待复查' : stale ? '待复查' : '未执行'))}</b><small>${k}${r ? ' · ' + r.ms + ' ms' : ''}</small>${active ? btn('script', retry ? '复查失败项' : stale ? '重新核对' : '核对命令', false, i) : ''}</section>`;
    })
    .join('')}</div>
+ ${active && b.edition && failed ? '<small>修订后，旧检查只作历史记录。请单独核准需要复查的命令。</small>' : ''}
  ${runs
    .filter((r) => r?.status === 'failed')
    .map(
@@ -195,12 +238,14 @@ export function setUI({ api, host, root, pane, project, h, button, focus, notice
  <div class="cs-line">${btn('reject', '驳回交付')}${failed ? '<small>请先处理失败或未完成的检查</small>' : btn('accept', '验收通过', true, 0, true)}</div>`
      : ''
  }
- ${footer(btn('list', '全部记录'), btn('forget', '移除记录') + (['applied', 'partial', 'applying', 'undoing'].includes(b.state) ? btn('inspect', '核对整组回滚') : ''))}`,
+ ${footer(btn('list', '全部记录'), btn('forget', '移除记录') + (['applied', 'partial', 'applying', 'undoing', 'patching'].includes(b.state) ? btn('inspect', '核对整组回滚') : ''))}`,
     );
     check();
   }
   const eventLabel = (a) =>
     ({
+      patched: '已应用修订，原检查转为历史',
+      patching: '开始修订',
       applying: '开始写入',
       applied: '已应用并复读',
       undoing: '开始回滚',
@@ -262,14 +307,19 @@ export function setUI({ api, host, root, pane, project, h, button, focus, notice
     return detail();
   }
   function fixForm() {
-    const m = current.report.items[index];
+    const m = current.report.items[index],
+      b = current.report,
+      policy = b.budget.policy;
     render(
       '交给原身份返工',
       m.actor,
-      `<div class="cs-note">${h(m.path)}<small>原身份、模型与档位将重新核对。只交接失败位置、说明与自选摘录。</small></div>
+      `<div class="cs-note">${h(m.path)}<small>保留身份、模型和档位，去除旧流程指令和记忆。只交接失败位置、说明与自选摘录。</small></div>
  <label>返工要求<textarea id="cs-note" maxlength="500" rows="3" placeholder="说明要修正的内容和通过标准"></textarea></label>
  <label>可选的文件原文摘录<textarea id="cs-excerpt" rows="3" placeholder="留空时不附带文件正文"></textarea></label>
- <label>Token 暂停线<input id="cs-limit" type="number" min="1" value="10000"></label>
+ <div class="cs-quota"><label>本轮 Token 暂停线<input id="cs-limit" type="number" min="1" max="10000000" value="${Math.min(10000, b.budget.remaining ?? 10000)}"></label>
+ <label>总分配额 · Token<input id="cs-total" type="number" min="1" max="10000000" value="${policy?.total ?? 30000}" ${policy ? 'readonly' : ''}></label>
+ <label>最多返工轮数<input id="cs-max" type="number" min="1" max="20" value="${policy?.max ?? 3}" ${policy ? 'readonly' : ''}></label></div>
+ <small>第 ${b.rounds.length + 1} 轮。首次确认后锁定整组上限。草稿占用一次及本轮额度，旧草稿将停止派遣。暂停线用于启动前估算，实际用量可能超出。</small>
  ${footer(btn('detail', '取消'), btn('quote', '核对原身份', true))}`,
     );
   }
@@ -278,7 +328,8 @@ export function setUI({ api, host, root, pane, project, h, button, focus, notice
       '返工授权范围',
       v.actor,
       `<div class="cs-note">${h(v.model)} · ${h(v.effort)}　/　${v.limit} Token<small>插件与 Skill　${h(v.extensions.join('、') || '无')}</small></div>
- <pre class="cs-command">${h(v.text)}</pre><details open><summary>原身份工作说明</summary><pre class="cs-command">${h(v.brief)}</pre></details>
+ <small>第 ${v.link.number} / ${v.link.policy.max} 轮　·　总额 ${v.link.policy.total}　·　确认后可再分配 ${v.link.remaining} Token。只允许最新一轮启动一次。</small>
+ <pre class="cs-command">${h(v.text)}</pre><details open><summary>本轮身份工作说明</summary><pre class="cs-command">${h(v.brief)}</pre></details>
  <small>确认只会保存返工草稿及交接快照，执行需在工作台重新授权和启动。</small>
  ${riskField(v.risk.length)}${ack('同意为原身份创建这份独立返工草稿')}
  ${footer(btn('detail', '取消'), consent('draft', '创建返工草稿'))}`,
@@ -289,10 +340,12 @@ export function setUI({ api, host, root, pane, project, h, button, focus, notice
     render(
       '导出交付报告',
       'JSON',
-      `<small>包含相对文件名、身份、版本、校验值、历史检查结果和验收记录。请核对后保存，下载文件没有加密。</small><pre class="cs-command">${h(JSON.stringify(b, null, 2))}</pre>${ack('确认将以上报告下载到本机')}${footer(btn('detail', '返回'), consent('download', '下载报告'))}`,
+      `<div class="cs-note"><b>${h(summary(b))} · R${b.edition}</b>　${b.items.length} 个文件 · ${b.rounds.length} 轮返工 · ${b.patches.length} 次修订
+ <small>${b.latest.map((v) => names[v.kind] + ' ' + (labels[v.status] ?? (v.status === 'stale' ? '待复查' : '未执行'))).join('　/　')}</small><small>历史异常 ${b.issues.length} 次，后续检查已通过 ${b.issues.filter((x) => x.clearedAtRun !== null).length} 次。报告反映上次核对的状态，不会重新读盘或启动命令。</small></div><small>包含相对文件名、身份、版本、校验值、历史检查结果和验收记录。请核对后保存，下载文件没有加密。</small><pre class="cs-command">${h(JSON.stringify(b, null, 2))}</pre>${ack('确认将以上报告下载到本机')}${footer(btn('detail', '返回'), consent('download', '下载报告'))}`,
     );
   }
   function change(t) {
+    if (t.id === 'cs-result') return;
     if (t.hasAttribute('data-src'))
       $('[data-path="' + t.dataset.src + '"]').value = available[Number(t.value)].file;
     if (t.hasAttribute('data-src') || t.hasAttribute('data-path')) $('#cs-ack').checked = false;
@@ -301,6 +354,7 @@ export function setUI({ api, host, root, pane, project, h, button, focus, notice
   async function handle(op, i, { item, entries, picks }) {
     switch (op) {
       case 'new': {
+        revising = false;
         const valid = (v) => v && ['accepted', 'delivered'].includes(v.status);
         const picked = [...picks.values()];
         const seed = valid(item) ? item : (picked[0] ?? entries.find(valid));
@@ -337,6 +391,27 @@ export function setUI({ api, host, root, pane, project, h, button, focus, notice
           return { path: x.path, pin: { id: v.id, ref: v.ref, plan: v.plan, riskAck: ok() } };
         });
         preview = await call('compare', { readAck: ok(), rows: inputs });
+        rows = preview.rows;
+        return compare();
+      }
+      case 'jump':
+        $('.cs-rechecks').scrollIntoView({ block: 'center' });
+        $('.cs-rechecks button')?.focus({ preventScroll: true });
+        return;
+      case 'visit':
+        return created(current.report.rounds[i].plan, true);
+      case 'recompare': {
+        const b = current.report,
+          r = b.rounds.at(-1),
+          v = current.versions[Number($('#cs-result').value)];
+        preview = await call('recompare', {
+          id: b.id,
+          plan: r.plan,
+          source: v.id,
+          ref: v.ref,
+          readAck: true,
+        });
+        revising = true;
         rows = preview.rows;
         return compare();
       }
@@ -395,6 +470,8 @@ export function setUI({ api, host, root, pane, project, h, button, focus, notice
           index,
           note: $('#cs-note').value,
           limit: Number($('#cs-limit').value),
+          max: Number($('#cs-max').value),
+          total: Number($('#cs-total').value),
           excerpt: $('#cs-excerpt').value,
         });
         return fixPreview(preview);
@@ -424,5 +501,5 @@ export function setUI({ api, host, root, pane, project, h, button, focus, notice
         return;
     }
   }
-  return { handle, change };
+  return { handle, change, detail };
 }

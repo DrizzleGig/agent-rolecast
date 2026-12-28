@@ -91,6 +91,7 @@ export async function doctor(args) {
     'review/change-sets.mjs',
     'review/project-checks.mjs',
     'review/hunks.mjs',
+    'review/repair-cycles.mjs',
     'panel/project-flow.mjs',
     'panel/project-flow.css',
     'review/project-flow.mjs',

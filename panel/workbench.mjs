@@ -64,6 +64,14 @@ export function focusTask(plan, { readOnly, ready, selectable, live, decision })
     );
   if (!rows.length) return one(0, '还没有步骤', '从目标重新规划。', 'planner', '新建任务');
   if (rows.every((r) => r.state === 'accepted')) {
+    if (plan.repairOrigin)
+      return one(
+        4,
+        '返工稿已验收',
+        '返回原变更集，逐块对比修订。写入和复查都需单独授权。',
+        'repairSet',
+        '对比返工稿',
+      );
     if (decision)
       return one(
         5,
@@ -172,14 +180,14 @@ export function workbench(plan, params, { h, btn, statuses }) {
   const tokens = r?.contract.budget?.tokenLine;
   const launch = f.action === 'start';
   const id = launch ? r.permit.id : (r?.id ?? '');
-  const action = f.action === 'memoryCandidates' ? f.action : 'wb-' + f.action;
+  const action = ['memoryCandidates', 'repairSet'].includes(f.action) ? f.action : 'wb-' + f.action;
   return `<section class="wb-desk" aria-label="任务工作台">
  <div class="wb-title"><div><small>${h(plan.host.host.toUpperCase())}　/　方案 v${h(plan.revision)}　·　最多并发 ${h(plan.parallel)} 项${plan.main ? '　·　主会话 ' + h(plan.main) : ''}</small><h1>${h(plan.goal)}</h1></div><div class="wb-progress"><span>已验收 <b>${done} / ${total}</b></span><progress value="${done}" max="${Math.max(1, total)}" aria-label="验收进度"></progress></div></div>
  ${pathbar(f.phase)}
  <div class="wb-focus" tabindex="-1"><div><small>${r ? h([r.id, roles, statuses[r.state]].filter(Boolean).join('　·　')) : '当前任务'}${tokens ? '　·　Token 暂停线 ' + h(tokens.toLocaleString('zh-CN')) : ''}</small>
  <h2>${h(f.title)}</h2><p>${h(f.description)}</p></div><div class="wb-actions">
  ${r && f.action !== 'locateTask' ? btn('wb-locateTask', '查看步骤', 'ghost', r.id) : ''}
- ${end ? (params.decision ? btn('memoryCandidates', '再看建议') : btn('wb-skip', '跳过此次整理', 'ghost')) : ''}
+ ${end && !plan.repairOrigin ? (params.decision ? btn('memoryCandidates', '再看建议') : btn('wb-skip', '跳过此次整理', 'ghost')) : ''}
  ${btn(action, f.label, 'main', id)}</div></div>
  ${total > 1 ? `<div class="wb-queue" aria-label="定位步骤">${plan.rows.map((x) => btn('wb-locateTask', x.id + ' · ' + (x.contract.persona?.card?.name ?? '步骤') + ' · ' + (statuses[x.state] ?? x.state), x.id === r?.id ? 'wb-current' : '', x.id)).join('')}</div>` : ''}
  </section>`;
