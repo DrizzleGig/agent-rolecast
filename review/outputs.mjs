@@ -7,7 +7,8 @@ import { connect, transact } from './storage.mjs';
 import { risks } from '../panel/output-text.mjs';
 
 // Keep user revisions separate from the receipt and its accepted hash. The host never reads this database.
-const schema = `CREATE TABLE IF NOT EXISTS changes(id TEXT PRIMARY KEY,body TEXT NOT NULL,seal TEXT NOT NULL) STRICT;
+const schema = `CREATE TABLE IF NOT EXISTS change_sets(id TEXT PRIMARY KEY,body TEXT NOT NULL,seal TEXT NOT NULL) STRICT;
+CREATE TABLE IF NOT EXISTS changes(id TEXT PRIMARY KEY,body TEXT NOT NULL,seal TEXT NOT NULL) STRICT;
 CREATE TABLE IF NOT EXISTS editions(
  source TEXT NOT NULL, seq INTEGER NOT NULL, body TEXT NOT NULL, seal TEXT NOT NULL,
  PRIMARY KEY(source,seq)

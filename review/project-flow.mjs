@@ -8,6 +8,7 @@ import { risks } from '../panel/output-text.mjs';
 import { snapshot, hashText, validateContent, replaceChecked } from './project-files.mjs';
 import { backup, unpack, merge, journal, put } from './output-archive.mjs';
 
+export { offer, consume, discard, selected, check };
 const tickets = new WeakMap();
 function discard(e) {
   const entry = tickets.get(e);

@@ -9,12 +9,17 @@ import pkg from '../package.json' with { type: 'json' };
 
 const cli =
   process.env.npm_execpath ?? join(dirname(process.execPath), 'node_modules/npm/bin/npm-cli.js');
-const out = join(repo, '.p210'),
+const out = join(repo, '.p220'),
   old = join(repo, '.p6', 'agent-rolecast-0.0.1-p6.0.tgz');
 const prev = '0.0.1-p6.0';
 const released = join(repo, 'releases', '0.7.12', 'agent-rolecast-0.7.12.tgz');
 const preview = join(repo, '.p714', 'agent-rolecast-0.7.14.tgz');
 const include714 = existsSync(preview);
+const stable210 = join(repo, 'releases', '0.21.0', 'agent-rolecast-0.21.0.tgz');
+assert.equal(
+  createHash('sha256').update(readFileSync(stable210)).digest('hex'),
+  '3c54d1915184f1b118b869c562d950020173606a5e59b840cc142152fee69ba3',
+);
 const stable200 = join(repo, 'releases', '0.20.0', 'agent-rolecast-0.20.0.tgz');
 assert.equal(
   createHash('sha256').update(readFileSync(stable200)).digest('hex'),
@@ -127,12 +132,18 @@ for (const f of [
   'docs/P11.zh-CN.md',
   'docs/P20.zh-CN.md',
   'docs/P21.zh-CN.md',
+  'docs/P22.zh-CN.md',
   'docs/P12.zh-CN.md',
   'docs/P13.zh-CN.md',
   'review/learning.mjs',
   'review/planning.mjs',
   'review/adviser.mjs',
   'review/memory.mjs',
+  'panel/change-sets.mjs',
+  'panel/change-sets.css',
+  'review/change-sets.mjs',
+  'review/project-checks.mjs',
+  'review/hunks.mjs',
   'panel/project-flow.mjs',
   'panel/project-flow.css',
   'review/project-flow.mjs',
@@ -405,6 +416,8 @@ for (const beat of hasBeat ? [false, true] : [false]) {
     assert.equal(rc('--version').trim(), '0.19.0');
     install(stable200);
     assert.equal(rc('--version').trim(), '0.20.0');
+    install(stable210);
+    assert.equal(rc('--version').trim(), '0.21.0');
     install(artifact);
     assert.equal(
       probe(
@@ -633,6 +646,7 @@ for (const beat of hasBeat ? [false, true] : [false]) {
         '0.18.0',
         '0.19.0',
         '0.20.0',
+        '0.21.0',
       ],
       version: pkg.version,
       savedRoles: true,

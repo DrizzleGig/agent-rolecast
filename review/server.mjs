@@ -1,3 +1,5 @@
+import { stopChecks, running } from './project-checks.mjs';
+import { changeSet } from './change-sets.mjs';
 import { projectFlow } from './project-flow.mjs';
 import { outputAction } from './outputs.mjs';
 import { createServer } from 'node:http';
@@ -30,6 +32,8 @@ const assets = new Map([
   ['/', ['index.html', 'text/html']],
   ['/project-flow.mjs', ['project-flow.mjs', 'text/javascript']],
   ['/project-flow.css', ['project-flow.css', 'text/css']],
+  ['/change-sets.mjs', ['change-sets.mjs', 'text/javascript']],
+  ['/change-sets.css', ['change-sets.css', 'text/css']],
   ['/outputs.mjs', ['outputs.mjs', 'text/javascript']],
   ['/output-text.mjs', ['output-text.mjs', 'text/javascript']],
   ['/outputs.css', ['outputs.css', 'text/css']],
@@ -77,6 +81,7 @@ const common = ['id', 'rev'];
 const fields = {
   list: [],
   projectFlow: ['spec'],
+  changeSet: ['spec'],
   outputs: ['spec'],
   assignment: ['spec'],
   exportTeam: ['ref'],
@@ -138,6 +143,12 @@ const fields = {
   abandon: [...common, 'run', 'ack'],
 };
 async function inProject(engine, session, action, b) {
+  if (
+    action === 'projectFlow' &&
+    running(engine) &&
+    ['apply', 'rollback', 'restore'].includes(b?.spec?.op)
+  )
+    ensure(false, 'BUSY', '请等待项目检查结束。');
   const caps = engine.capabilities;
   let host;
   if (
@@ -210,6 +221,8 @@ function dispatch(engine, session, action, b) {
   switch (action) {
     case 'projectFlow':
       return projectFlow(engine, session, b.spec);
+    case 'changeSet':
+      return changeSet(engine, session, b.spec);
     case 'outputs':
       return outputAction(engine, b.spec);
     case 'listMemory':
@@ -545,14 +558,16 @@ export async function startPanel({ port = 0, ...options } = {}) {
     throw error;
   }
   origin = 'http://127.0.0.1:' + server.address().port;
-  const close = () =>
-    new Promise((resolve) => {
+  const close = () => {
+    stopChecks(engine);
+    return new Promise((resolve) => {
       server.close(async () => {
         await shutdown();
         resolve();
       });
       server.closeAllConnections();
     });
+  };
   return { origin, url: origin + '/#' + pairKey, close };
 }
 

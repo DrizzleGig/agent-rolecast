@@ -32,6 +32,14 @@ export function put(db, v) {
     'INSERT INTO changes VALUES (?,?,?) ON CONFLICT(id) DO UPDATE SET body=excluded.body,seal=excluded.seal',
   ).run(v.id, JSON.stringify(v), digest(v));
 }
+export function batches(db) {
+  return db ? db.prepare('SELECT * FROM change_sets ORDER BY rowid DESC').all().map(record) : [];
+}
+export function putBatch(db, v) {
+  db.prepare(
+    'INSERT INTO change_sets VALUES (?,?,?) ON CONFLICT(id) DO UPDATE SET body=excluded.body,seal=excluded.seal',
+  ).run(v.id, JSON.stringify(v), digest(v));
+}
 function inventory(e, host, db) {
   const all = [];
   for (const src of sources(e, host)) {
@@ -48,13 +56,14 @@ function inventory(e, host, db) {
   }
   const ids = new Set(all.map((x) => x.id));
   const files = journal(db).filter((c) => ids.has(c.source));
-  return { all, files };
+  const sets = batches(db).filter((x) => x.items.every((m) => ids.has(m.source)));
+  return { all, files, sets };
 }
 function counts(data) {
   return {
     originals: data.all.length,
     revisions: data.all.reduce((n, x) => n + x.later.length, 0),
-    files: data.files.length,
+    files: data.files.length + (data.sets ?? []).reduce((n, b) => n + b.items.length, 0),
   };
 }
 export function backup(e, host, db, pass) {
@@ -171,7 +180,49 @@ export function merge(e, host, db, data, save = false) {
       ensure(digest(files.get(c.id)) === digest(c), 'CONFLICT', '项目写入记录已变化，未覆盖现有记录。');
     else newFiles.push(c);
   }
+  const fresh = [];
+  const seenSets = new Set();
+  for (const b of data.sets ?? []) {
+    ensure(
+      typeof b.id === 'string' &&
+        !seenSets.has(b.id) &&
+        Array.isArray(b.items) &&
+        b.items.length > 0 &&
+        b.items.length <= 12 &&
+        Array.isArray(b.runs) &&
+        Array.isArray(b.events),
+      'INPUT',
+      fail,
+    );
+    seenSets.add(b.id);
+    const paths = new Set();
+    for (const m of b.items) {
+      const key = validPath(m.path).normalize('NFKC').toLowerCase();
+      ensure(
+        !paths.has(key) &&
+          incoming.has(m.source) &&
+          rows.get(m.source)?.plan === b.plan &&
+          /^[0-9a-f]{64}$/.test(m.want),
+        'INPUT',
+        fail,
+      );
+      paths.add(key);
+      if (m.before.text !== null) {
+        validateContent(m.before.text, m.path, true);
+        ensure(
+          Number.isInteger(m.before.mode) && m.before.mode >= 0 && m.before.mode <= 511,
+          'INPUT',
+          fail,
+        );
+      }
+      ensure(m.before.sha === hashText(m.before.text), 'INPUT', fail);
+    }
+    const prior = existing.sets.find((x) => x.id === b.id);
+    if (prior) ensure(digest(prior) === digest(b), 'CONFLICT', '变更集历史有分叉。');
+    else fresh.push(b);
+  }
   if (save) {
+    for (const b of fresh.reverse()) putBatch(db, b);
     for (const v of newRows)
       db.prepare('INSERT INTO editions VALUES (?,?,?,?)').run(
         v.source,
@@ -184,7 +235,7 @@ export function merge(e, host, db, data, save = false) {
   return {
     ...counts(data),
     addVersions: newRows.length,
-    addFiles: newFiles.length,
+    addFiles: newFiles.length + fresh.reduce((n, b) => n + b.items.length, 0),
     seal: digest(existing),
   };
 }

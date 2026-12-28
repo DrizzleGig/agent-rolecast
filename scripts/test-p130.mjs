@@ -6,7 +6,7 @@ import { isolated } from '../p0/process.mjs';
 import { pathToFileURL } from 'node:url';
 import { exerciseConsole } from './test-p120.mjs';
 const base = process.argv.includes('--installed')
-  ? '../.p210/package-smoke/node_modules/agent-rolecast/'
+  ? '../.p220/package-smoke/node_modules/agent-rolecast/'
   : '../';
 const { startPanel } = await import(base + 'review/server.mjs');
 export async function exercisePilot(options) {

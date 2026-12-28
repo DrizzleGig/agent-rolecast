@@ -4,15 +4,20 @@ import assert from 'node:assert/strict';
 import { chromium } from 'playwright-core';
 import { isolated } from '../p0/process.mjs';
 const installed = process.argv.includes('--installed');
-const base = installed ? '../.p210/package-smoke/node_modules/agent-rolecast/' : '../';
+const base = installed ? '../.p220/package-smoke/node_modules/agent-rolecast/' : '../';
 const { startPanel } = await import(base + 'review/server.mjs');
-const projectFlow = process.argv.includes('--project-flow');
+const sets = process.argv.includes('--sets');
+const projectFlow = sets || process.argv.includes('--project-flow');
 const outputs = projectFlow || process.argv.includes('--outputs');
-const output = join(import.meta.dirname, '..', projectFlow ? '.p210' : outputs ? '.p200' : '.p190');
+const output = join(
+  import.meta.dirname,
+  '..',
+  sets ? '.p220' : projectFlow ? '.p210' : outputs ? '.p200' : '.p190',
+);
 mkdirSync(output, { recursive: true });
 const live = process.argv[2] === '--live';
 const hosts = live
-  ? process.argv.slice(3).filter((x) => x !== '--outputs' && x !== '--project-flow')
+  ? process.argv.slice(3).filter((x) => x !== '--outputs' && x !== '--project-flow' && x !== '--sets')
   : ['codex', 'dsh'];
 assert.ok(
   hosts.length &&
@@ -326,7 +331,9 @@ async function exercise(host, root, project, home, fixture) {
     if (projectFlow) {
       report.stage = 'project-flow';
       save();
-      const { checkProject } = await import('./check-project.mjs');
+      const checkProject = sets
+        ? (await import('./check-sets.mjs')).checkSets
+        : (await import('./check-project.mjs')).checkProject;
       report.flow = await checkProject({
         page,
         host,

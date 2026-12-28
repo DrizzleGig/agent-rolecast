@@ -1,3 +1,4 @@
+import { setUI } from './change-sets.mjs';
 import { projectTools } from './project-flow.mjs';
 import { risks, changes, downloadSpec } from './output-text.mjs';
 const labels = {
@@ -21,7 +22,7 @@ export async function openOutputs({ sheet, api, h, modal, plan, host, project, l
     '交付成果中心',
     `<div class="oc">
  <div class="oc-top"><div><strong>${h(project.split(/[\\/]/).filter(Boolean).at(-1))}</strong>　<span>${host === 'codex' ? 'Codex' : 'DSH'} · ${live ? '真实宿主' : '模拟面板'}</span></div>
- <div class="pf-nav"><button data-oc="pf-history">写入记录</button><button data-oc="pf-vault">备份与恢复</button><button data-oc="bundle" disabled>汇总所选 <b>0</b></button></div></div>
+ <div class="pf-nav"><button class="main" data-oc="cs-list">项目验收</button><button data-oc="pf-history">写入记录</button><button data-oc="pf-vault">备份与恢复</button><button data-oc="bundle" disabled>汇总所选 <b>0</b></button></div></div>
  <div class="oc-find"><select aria-label="检索范围" id="oc-scope">${plan ? '<option value="here">当前任务</option>' : ''}<option value="history">历史任务 · 当前项目</option></select><input id="oc-query" type="search" maxlength="120" placeholder="搜索任务、身份、文件名或正文" aria-label="检索成果" autocomplete="off"><button data-oc="search">检索</button></div>
  <div class="oc-alert" role="status" hidden></div>
  <div class="oc-grid"><section class="oc-library"><div class="oc-count"></div><div class="oc-list"></div></section>
@@ -128,7 +129,7 @@ export async function openOutputs({ sheet, api, h, modal, plan, host, project, l
  ${latest && v.status === 'draft' ? button('proof', '核对并重新交付', 'main') : ''}
  ${safe ? button('pick', picks.get(v.id)?.ref === v.ref ? '从汇总移除' : picks.has(v.id) ? '改选此版本' : '加入汇总') + button('export', '导出文件', 'main') : ''}
  </div>
- ${safe ? '<div class="pf-entry"><div><strong>项目交付</strong><small>逐项核对后再操作</small></div>' + button('pf-path', '对比并应用', 'main') + button('pf-transfer', '重新交接') + '</div>' : ''}
+ ${safe ? '<div class="pf-entry"><div><strong>项目交付</strong><small>逐项核对后再操作</small></div>' + button('cs-new', '新建变更集', 'main') + button('pf-path', '单文件应用') + button('pf-transfer', '重新交接') + '</div>' : ''}
  ${!latest ? '<small>正在查看旧版本。如需继续修改，请切换至最新版。</small>' : ''}
  ${v.status === 'completed' || v.status === 'returned' ? '<small>这份原稿尚未通过验收。请返回工作台验收或安排返工。</small>' : ''}
  ${v.status === 'delivered' ? '<small>本次为人工修订的本地交付，未替换原验收或后续任务的交接内容。</small>' : ''}
@@ -282,6 +283,22 @@ export async function openOutputs({ sheet, api, h, modal, plan, host, project, l
     check();
     notice('已请求浏览器下载，请核对下载记录。');
   }
+  const sets = setUI({
+    api,
+    host,
+    root,
+    pane,
+    project,
+    h,
+    button,
+    focus,
+    notice,
+    diffPane,
+    created: async (id) => {
+      sheet.close();
+      await created(id);
+    },
+  });
   const flow = projectTools({
     api,
     host,
@@ -311,6 +328,27 @@ export async function openOutputs({ sheet, api, h, modal, plan, host, project, l
   async function action(op, i) {
     if (!['save', 'deliver', 'download'].includes(op) && !ask()) return;
     notice();
+    if (op.startsWith('cs-')) {
+      if (mode === 'edit') show();
+      mode = 'sets';
+      try {
+        await sets.handle(op.slice(3), i, { item, entries, picks });
+      } catch (e) {
+        if (['cs-apply', 'cs-prepare', 'cs-undo', 'cs-draft'].includes(op)) {
+          const b = $('[data-oc="' + op + '"]');
+          if (b) b.disabled = true;
+          const ack = $('#cs-ack');
+          if (ack) {
+            ack.checked = false;
+            ack.disabled = true;
+          }
+        }
+        pane.scrollTop = 0;
+        notice(e.message);
+        $('.oc-alert').scrollIntoView({ block: 'nearest' });
+      }
+      return;
+    }
     if (op.startsWith('pf-')) {
       if (mode === 'edit') {
         show();
@@ -441,6 +479,7 @@ export async function openOutputs({ sheet, api, h, modal, plan, host, project, l
     if (b && !b.disabled) void run(b.dataset.oc, Number(b.dataset.i ?? 0));
   };
   root.oninput = (e) => {
+    if (e.target.hasAttribute('data-path')) sets.change(e.target);
     if (e.target.id === 'pf-path' && $('#pf-ack')) {
       $('#pf-ack').checked = false;
       flow.check();
@@ -448,6 +487,7 @@ export async function openOutputs({ sheet, api, h, modal, plan, host, project, l
   };
   root.onchange = (e) => {
     const t = e.target;
+    if (t.closest('.cs')) return sets.change(t);
     if (t.id === 'pf-path') {
       $('#pf-ack').checked = false;
       flow.check();
