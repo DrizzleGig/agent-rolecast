@@ -1,3 +1,4 @@
+import { bindTasks, quickTasks } from './workbench.mjs';
 import { capabilityPicker } from './capabilities.mjs';
 import { matchRole, matchCustom, recommendTeams, historyPicks } from './match.js';
 
@@ -35,7 +36,8 @@ export function rolePicker({ catalog, plan, h, btn, api, selection, text = '', p
       )
       .join('')}</select></label></div>
     <textarea id="role-title" maxlength="300" rows="2" placeholder="例如，给写作工具写一段面向新作者的首页文案，80 字以内。"></textarea>
-    ${catalog.exercise ? '' : `<div class="np-entry"><span><b>对话规划</b> 澄清需求、调整分工、试算预算</span><div class="pm-entry-actions">${btn('projectMemory', '项目记忆')}${btn('planner', '智能规划', 'main')}</div></div>`}
+    ${catalog.exercise ? '' : quickTasks()}
+    ${catalog.exercise ? '' : `<div class="np-entry"><span><b>本地免费规划</b> <span class="wb-auto-hint">预览步骤、接收人和预算</span></span><div class="pm-entry-actions">${btn('projectMemory', '项目记忆')}${btn('planner', '预览分工 →', 'main')}</div></div>`}
     <div class="row spread"><span id="match" role="status">描述任务后会推荐身份，也可以直接选择</span><button type="button" class="ghost" id="auto-role" hidden>恢复自动推荐</button></div>
     <div class="rc-recommend" hidden></div><div class="lc-hints" hidden></div><div class="row spread studio-entry"><b>${custom.length ? '项目身份与模板' : '身份模板'}</b><div class="row">${btn('studio', '身份工作室', 'studio-link')}${btn('teams', '团队工作流', 'team-link')}${catalog.exercise ? '' : btn('outcomes', '团队效果', 'ghost') + (plan ? '' : btn('learning', '学习中心', 'lc-entry'))}</div></div>
     <div class="roles" role="group" aria-label="选择身份">${roles.map((r) => `<button type="button" data-role="${h(r.id)}" class="${r.custom ? 'project-role' : ''}" aria-pressed="false"><span class="role-icon">${icon(r.template ?? r.id)}</span><span><strong>${h(r.name)}</strong><small>${r.custom ? h(r.steps.length + ' 步 · v' + r.revision + ' · ' + r.summary.slice(0, 22)) : h(r.summary)}</small></span></button>`).join('')}</div>
@@ -146,6 +148,11 @@ export function rolePicker({ catalog, plan, h, btn, api, selection, text = '', p
         get('#role-title').focus();
       }
     };
+    const hint = get('.wb-auto-hint');
+    if (hint)
+      hint.textContent = chosen
+        ? '按目标重新推荐。沿用下方已选身份请直接创建草稿。'
+        : '预览步骤、接收人和预算';
     active = roles.find((r) => r.id === id) ?? teams.find((t) => t.id === id);
     get('#auto-role').hidden = !chosen;
     get('#match').textContent = active
@@ -190,6 +197,7 @@ export function rolePicker({ catalog, plan, h, btn, api, selection, text = '', p
     mount(container) {
       root = container.querySelector('.role-picker');
       get('#role-title').value = text;
+      bindTasks(root);
       get('#role-title').addEventListener('input', paint);
       get('#host').addEventListener('change', paint);
       get('#auto-role').onclick = () => {

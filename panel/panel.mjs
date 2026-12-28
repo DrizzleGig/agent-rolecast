@@ -41,6 +41,7 @@ import { budgetUI } from './budget.mjs';
 const $ = (s) => document.querySelector(s);
 const sheet = $('#sheet'),
   main = $('#main');
+import { pathbar, workbench, focusTask } from './workbench.mjs';
 const escapeMap = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 const h = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => escapeMap[c]);
 const fmt = (v) =>
@@ -999,12 +1000,20 @@ function liveTotals(t, host) {
  <section class="card panel stack"><h3>真实 Codex · ${h(catalog.version)}</h3>${tag(host.controlLabel, 'good')}<p class="sub">独立临时线程，沿用本机 ChatGPT 登录。只交付文本和文件草稿，不直接写入项目，不自动发布。</p><p class="sub">${h(host.limit)}</p></section>`;
 }
 let picker, editCaps, repair;
+// Per-tab progress only. A new revision cannot inherit a previous wrap-up choice.
+const wrapUp = new Map();
+const wrapKey = () =>
+  JSON.stringify([plan.id, plan.revision, plan.rows.map((x) => [x.id, x.run?.id, x.run?.resultHash])]);
+function workOptions() {
+  return { live: catalog.live, readOnly: readOnly(), ready, selectable, decision: wrapUp.get(wrapKey()) };
+}
 function render() {
   if (!plan) {
     picker = rolePicker({ catalog, plan, h, btn, api });
-    main.innerHTML = `<section class="role-home"><div class="caption">ROLECAST　/　新分工</div>
+    main.innerHTML = `<section class="role-home wb-home"><div class="caption">任务工作台　/　新任务</div>
     <h1>这次要完成什么？</h1>
-    <p class="sub">写下目标，先看分工和预算。也可以直接选身份，沿用它的模型、档位与能力。</p>
+    <p class="sub">写下目标，先看推荐的分工和预算。核对后由你决定是否启动。</p>
+    ${pathbar(0)}
     ${picker.html}
     <div class="row spread role-extra"><span>已有方案或想先体验完整流程？</span><div class="row">${btn('demo', '打开示例分工', 'ghost')}${btn('import', '导入草稿', 'ghost')}${catalog.live ? btn('inbox', '待审草稿') : ''}</div></div>
     <small>${catalog.live ? '只发送经确认的任务和材料。' : '模拟不读取项目文件。'}请勿粘贴密钥或原始日志。</small></section>`;
@@ -1016,18 +1025,21 @@ function render() {
     next = plan.rows.filter((r) => ready(r) && plan.launch.ids.includes(r.id)),
     waiting = plan.rows.filter((r) => active.includes(r.state));
   const host = plan.host;
-  main.innerHTML = `<div class="toolbar row spread"><div class="row"><select id="plans" aria-label="切换分工">${opts(
+  main.innerHTML = `<div class="toolbar row spread wb-bar"><div class="row"><select id="plans" aria-label="切换分工">${opts(
     catalog.plans.map((p) => [
       p.id,
       p.host.toUpperCase() + ' · ' + p.goal + ' · ' + brief(p.id).slice(0, 5),
     ]),
     plan.id,
-  )}</select>${exercise ? '' : btn('planner', '智能规划', 'main') + btn('roles', '按身份分工') + btn('studio', '身份工作室', 'studio-link') + btn('teams', '团队工作流', 'team-link')}${!exercise && plan.rows.length === 1 ? btn('learning', '学习中心', 'lc-entry') : ''}${btn('new', '新建分工')}${catalog.live ? btn('inbox', '待审草稿') : ''}</div><div class="row">${readOnly() ? '' : btn('advanced', '编辑方案与宿主', 'ghost')}${btn('refresh', '刷新记录')}</div></div>
- <div class="intro"><div class="row"><h1>${h(plan.goal)}</h1>${tag('版本 ' + plan.revision, 'good')}</div>
- <p class="sub">主会话　${h(plan.main ?? '未声明')}　·　${h(host.host.toUpperCase())} / ${h(host.name)}　·　最多并发 ${plan.parallel} 项</p></div>
+  )}</select>${exercise ? '' : btn('planner', '＋ 新任务', 'main') + btn('roles', '按身份分工')}${btn('refresh', '刷新', 'ghost')}</div><div class="row wb-utils">${exercise ? '' : btn('studio', '身份工作室', 'studio-link') + btn('teams', '团队工作流', 'team-link')}${!exercise && plan.rows.length === 1 ? btn('learning', '学习中心', 'lc-entry') : ''}${btn('new', exercise ? '新建分工' : '导入草稿')}${catalog.live ? btn('inbox', '待审草稿') : ''}${readOnly() ? '' : btn('advanced', '方案设置', 'ghost')}</div></div>
+ ${
+   !exercise && tab === 'tasks'
+     ? workbench(plan, workOptions(), { h, btn, statuses })
+     : `<div class="intro"><div class="row"><h1>${h(plan.goal)}</h1>${tag('版本 ' + plan.revision, 'good')}</div>
+ <p class="sub">主会话　${h(plan.main ?? '未声明')}　·　${h(host.host.toUpperCase())} / ${h(host.name)}　·　最多并发 ${plan.parallel} 项</p></div>`
+ }
  ${!exercise && tab === 'tasks' && (plan.rows.length > 1 || plan.automation) ? pilot.bar(plan, readOnly()) : ''}
  ${!exercise && tab === 'tasks' && (plan.rows.length > 1 || plan.rows.some(returned)) ? board(plan, { h, btn, statuses, active, live: catalog.live, readonly: readOnly() }) : ''}
- ${!exercise && plan.rows.length && plan.rows.every((r) => r.state === 'accepted') ? `<div class="mg-finished"><div><b>任务已验收</b><small>从已验收的交付中整理可复用的约定，仅在本机预览。</small></div>${btn('memoryCandidates', '查看记忆提取建议')}</div>` : ''}
  ${decisions.banner(plan)}
  <div class="layout"><div>
  <nav class="tabs">${[
@@ -1040,9 +1052,9 @@ function render() {
    .join('')}</nav>
  <div class="stack">${
    tab === 'tasks'
-     ? `<div class="row spread"><small>按依赖排序　·　已验收 ${plan.rows.filter((r) => r.state === 'accepted').length} / ${plan.rows.length}</small><div class="row">${btn('all', picked.size && picked.size === available.length ? '取消全选' : '全选可确认项', 'ghost', '', !available.length)}${btn('batch', (catalog.live ? '启动就绪项 (' : '模拟就绪项 (') + next.length + ')', '', '', !next.length)}</div></div>
+     ? `<div class="row spread" ${!exercise && !available.length && !next.length ? `hidden` : ''}><small>按依赖排序　·　已验收 ${plan.rows.filter((r) => r.state === 'accepted').length} / ${plan.rows.length}</small><div class="row">${btn('all', picked.size && picked.size === available.length ? '取消全选' : '全选可确认项', 'ghost', '', !available.length)}${btn('batch', (catalog.live ? '启动就绪项 (' : '模拟就绪项 (') + next.length + ')', '', '', !next.length)}</div></div>
  ${waiting.length ? note(waiting.map((r) => r.id).join('、') + ' 仍在处理中。刷新只读记录，已发送或状态未知的任务不会自动重跑。') : ''}
- ${continueWork()}
+ ${exercise || plan.rows.length > 1 ? continueWork() : ''}
  ${plan.rows.map(task).join('')}`
      : records()
  }</div></div>
@@ -1050,9 +1062,9 @@ function render() {
  ${
    readOnly()
      ? liveTotals(t, host)
-     : `<section class="card dark panel"><div class="row spread"><h2>本次确认</h2><small>${picked.size} / ${plan.rows.length} 项</small></div><p class="sub">${picked.size ? '已选 ' + h([...picked].join('、')) : '请勾选需要批准的工作项'}</p>
+     : `<section class="card dark panel" ${!exercise && (!available.length || (!picked.size && plan.rows.length === 1)) ? `hidden` : ''}><div class="row spread"><h2>本次确认</h2><small>${picked.size} / ${plan.rows.length} 项</small></div><p class="sub">${picked.size ? '已选 ' + h([...picked].join('、')) : '请勾选需要批准的工作项'}</p>
  ${btn('review', '核对所选分工', 'main big', '', !picked.size)}<p class="sub">前序已满足 ${plan.rows.filter((r) => picked.has(r.id) && !r.waiting.length).length} 项　·　等待前序 ${plan.rows.filter((r) => picked.has(r.id) && r.waiting.length).length} 项</p><p class="sub">每项许可仅限一次派遣。${isDSH() ? '默认每项最多放行 ' + plan.source.requestLimit + ' 次请求，其中自动重试最多 ' + plan.source.retryLimit + ' 次。单项设置优先，仍受方案总上限约束。' : '不会自动批准上游，也不会改变主会话设置。'}</p></section>
- <section class="card panel"><h3>${plan.baseline ? '我的方案' : '当前方案'}与插件推荐</h3><p class="sub">${plan.baseline ? '已保存 · ' + h(plan.baseline.name) : '自选人设和组合，比较费用、等待与首次通过。'}</p>${btn('compare', '对比分工方案', 'big', '', !plan.rows.some((x) => x.method === 'agent' && !locked(x)))}</section>
+ <section class="card panel" ${!exercise && !plan.rows.some((x) => x.method === 'agent' && !locked(x)) ? `hidden` : ''}><h3>${plan.baseline ? '我的方案' : '当前方案'}与插件推荐</h3><p class="sub">${plan.baseline ? '已保存 · ' + h(plan.baseline.name) : '自选人设和组合，比较费用、等待与首次通过。'}</p>${btn('compare', '对比分工方案', 'big', '', !plan.rows.some((x) => x.method === 'agent' && !locked(x)))}</section>
  ${flow.badge(plan)}
  ${budget.summary(plan.budgetSummary)}
  ${
@@ -1744,7 +1756,7 @@ async function refreshWrite(intent) {
   if (retry) exercise?.refreshed();
   if (intent.kind === 'save') return afterSave(intent.back, intent.proposal);
   if (retry) tip('已读取原记录，未重复提交。');
-  const section = $('.next-work');
+  const section = $('.wb-focus') ?? $('.next-work');
   if (section && !section.hidden) {
     section.focus({ preventScroll: true });
     section.scrollIntoView({ block: 'nearest' });
@@ -1807,6 +1819,21 @@ async function act(action, id) {
     return lookupWrite(pendingWrite);
   }
   if (!['previewContext', 'prepareRow', 'save'].includes(action)) resumeReview = null;
+  if (action.startsWith('wb-')) {
+    if (exercise || !plan || tab !== 'tasks') return;
+    const next = focusTask(plan, workOptions());
+    const op = action.slice(3);
+    if (op === 'skip' && next.action === 'memoryCandidates') {
+      wrapUp.set(wrapKey(), 'skipped');
+      render();
+      return;
+    }
+    if (op === 'locateTask' && plan.rows.some((r) => r.id === id)) return act('locateTask', id);
+    // Never substitute the next available permit when the visible action becomes stale.
+    if (op !== next.action || id !== (op === 'start' ? next.row.permit.id : (next.row?.id ?? '')))
+      throw Error('步骤状态已变化，请刷新后重新核对。');
+    return act(op, next.row?.id);
+  }
   const r = plan?.rows.find((row) => row.id === id);
   switch (action) {
     case 'prepareAuto':
@@ -1818,10 +1845,22 @@ async function act(action, id) {
     case 'memoryCandidates':
     case 'projectMemory':
     case 'planner': {
+      const finish = action === 'memoryCandidates';
+      if (finish && (!plan?.rows.length || readOnly() || plan.rows.some((x) => x.state !== 'accepted')))
+        throw Error('请先确认当前方案可用并全部验收。');
+      const key = finish ? wrapKey() : null;
       const origin = sheet.open ? sheet : main;
       return openPlanner({
         library: action === 'projectMemory' || action === 'memoryCandidates',
-        completed: action === 'memoryCandidates' ? plan : null,
+        completed: finish ? plan : null,
+        onAdopt: finish
+          ? () => {
+              if (plan && key === wrapKey()) {
+                wrapUp.set(key, 'saved');
+                render();
+              }
+            }
+          : null,
         api,
         h,
         modal,
@@ -2384,6 +2423,7 @@ async function act(action, id) {
     }
     case 'boardAccept':
     case 'accept':
+      $('#notice').hidden = true;
       return modal(
         '验收 ' + id + (catalog.live ? ' 的交付' : ' 的模拟结果'),
         extensionSummary(r.contract, r.run, h) +

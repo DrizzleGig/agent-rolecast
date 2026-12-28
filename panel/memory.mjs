@@ -24,7 +24,7 @@ export function memorySummary(h, p) {
   return `<section class="pm-summary"><div><strong>本次引用的项目记忆</strong> <button type="button" data-np="memory">调整引用</button></div>${p.info.map((r) => (r.memory ? `<div class="pm-line"><b>${r.id} · ${h(r.actor)}</b>${r.memory.map((n) => `<span>${n.flags?.length ? `<strong class="pm-flow">${h(n.flags.join('、'))} · </strong>` : ''}${kinds[n.kind]} · ${h(n.title)}${n.body ? '　' + h(n.body) : ''}</span>`).join('')}${r.memory.some((n) => n.body) && downstream(p, r.id).length ? `<strong class="pm-flow">交付正文可能继续传给 ${h(downstream(p, r.id).join('、'))}。如需隔离，请将对应交接改为只等待。</strong>` : ''}</div>` : '')).join('')}
  <small>本次内容随草稿保存，批准并启动后发给所选身份。删除记忆不会更改已经保存的草稿。</small></section>`;
 }
-export function projectMemory({ el, h, api, host, get, active, leave, completed }) {
+export function projectMemory({ el, h, api, host, get, active, leave, completed, onAdopt }) {
   let data,
     plan,
     index = 0,
@@ -249,7 +249,7 @@ export function projectMemory({ el, h, api, host, get, active, leave, completed 
   }
   function paint() {
     el.closest('.content').scrollTop = 0;
-    el.innerHTML = `<div class="pm-head"><div><div class="pm-top">${btn('back', '‹ 返回分工', 'pm-link')}<span>${data.live ? '真实宿主' : '模拟面板'} · ${host === 'codex' ? 'Codex' : 'DSH'}</span></div>
+    el.innerHTML = `<div class="pm-head"><div><div class="pm-top">${btn('back', completed ? '‹ 返回工作台' : '‹ 返回分工', 'pm-link')}<span>${data.live ? '真实宿主' : '模拟面板'} · ${host === 'codex' ? 'Codex' : 'DSH'}</span></div>
    <h2>项目记忆与治理</h2><small title="${h(data.project)}">${h(shortPath(data.project))}　·　仅本项目可见　·　${data.items.length} / 60</small></div>
    ${!editor ? btn('new', '＋ 新建记忆', 'main') : ''}</div>
    <p class="pm-msg" role="status" ${notice ? '' : 'hidden'}>${h(notice)}</p>
@@ -413,7 +413,10 @@ export function projectMemory({ el, h, api, host, get, active, leave, completed 
         choices = choices.map((s) => s.filter((x) => x !== old));
       }
       if (!result.deleted) data.items.unshift(result);
-      if (draft) hidden.add(draft);
+      if (draft) {
+        hidden.add(draft);
+        onAdopt?.();
+      }
       draft = null;
       revealed.clear();
       mode = 'all';

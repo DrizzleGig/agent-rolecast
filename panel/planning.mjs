@@ -1,3 +1,4 @@
+import { pathbar, warning } from './workbench.mjs';
 import { projectMemory, memorySummary } from './memory.mjs';
 import { conversation } from './conversation.mjs';
 import { source } from './capabilities.mjs';
@@ -20,15 +21,17 @@ export function openPlanner({
   created,
   library = false,
   completed = null,
+  onAdopt = null,
 }) {
   modal(
-    '智能分工规划',
+    completed ? '任务已验收 · 记忆整理' : library ? '项目记忆与治理' : '任务工作台 · 分工预览',
     `<div class="np">
+    <div class="wb-route">${library ? '' : pathbar(goal.trim() ? 1 : 0)}</div>
  <section class="pm" hidden></section>
  <div class="np-input"><div class="np-context"><strong>想完成什么？</strong><div class="pm-access"><span>${host === 'codex' ? 'Codex' : 'DSH'} · 默认本地免费</span><button type="button" data-np="memory">项目记忆</button></div></div>
  <div class="np-query"><textarea id="np-goal" rows="2" aria-label="工作目标" maxlength="300" placeholder="描述交付物和先后顺序，例如先梳理发布要点，再并行写公告和文案，最后统一审阅。">${h(goal)}</textarea>
  <button type="button" class="main" data-np="parse">生成分工</button></div>
- <div class="np-examples">试一试 ${examples.map(([name], i) => `<button type="button" data-np="sample" data-i="${i}">${name}</button>`).join('')}</div></div>
+ <p class="wb-private" role="status" hidden></p><div class="np-examples">试一试 ${examples.map(([name], i) => `<button type="button" data-np="sample" data-i="${i}">${name}</button>`).join('')}</div></div>
  <div class="cv" hidden></div><div id="np-preview"></div></div>`,
     `<div class="np-footer"><div><div id="np-status" role="status"></div><label id="mg-warning" hidden><input type="checkbox" id="mg-ack"> 已核对提醒，确认仍可将这些条目用于所选步骤</label><label id="pm-approval" hidden><input type="checkbox" id="pm-ack"> 已核对记忆内容与接收步骤，同意写入本次草稿</label><label><input type="checkbox" id="np-ack" disabled> 已核对分工和预算，本次不授权运行</label></div><div class="np-actions"><button data-np="refresh" disabled>重新试算</button><button data-np="save" class="main" disabled>创建待审草稿</button></div></div>`,
   );
@@ -53,6 +56,15 @@ export function openPlanner({
   const active = () => sheet.open && root.isConnected;
   const update = (msg) => {
     const changed = spec && $('#np-goal').value.trim() !== spec.goal;
+    warning($('#np-goal'), $('.wb-private'));
+    if (!library) {
+      const index = spec && !changed ? 1 : 0;
+      const bar = $('.wb-route');
+      if (bar.dataset.phase !== String(index)) {
+        bar.innerHTML = pathbar(index);
+        bar.dataset.phase = String(index);
+      }
+    }
     const blocked = comparing || working || dirty || changed || !result?.key || !shelf.hidden;
     $('#pm-approval').hidden = !result?.memorySeal;
     $('#mg-warning').hidden = !result?.reviewNeeded;
@@ -114,12 +126,17 @@ export function openPlanner({
   const openMemory = projectMemory({
     el: shelf,
     completed,
+    onAdopt,
     h,
     api,
     host,
     active,
     get: () => ($('#np-goal').value.trim() !== spec?.goal ? null : { ...result, spec }),
     leave(next) {
+      if (library) {
+        sheet.close();
+        return;
+      }
       shelf.hidden = true;
       shelf.replaceChildren();
       root.classList.remove('pm-open');

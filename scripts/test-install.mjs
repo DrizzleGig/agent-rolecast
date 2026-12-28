@@ -9,12 +9,17 @@ import pkg from '../package.json' with { type: 'json' };
 
 const cli =
   process.env.npm_execpath ?? join(dirname(process.execPath), 'node_modules/npm/bin/npm-cli.js');
-const out = join(repo, '.p180'),
+const out = join(repo, '.p190'),
   old = join(repo, '.p6', 'agent-rolecast-0.0.1-p6.0.tgz');
 const prev = '0.0.1-p6.0';
 const released = join(repo, 'releases', '0.7.12', 'agent-rolecast-0.7.12.tgz');
 const preview = join(repo, '.p714', 'agent-rolecast-0.7.14.tgz');
 const include714 = existsSync(preview);
+const stable180 = join(repo, 'releases', '0.18.0', 'agent-rolecast-0.18.0.tgz');
+assert.equal(
+  createHash('sha256').update(readFileSync(stable180)).digest('hex'),
+  '14b0bd3ff063c897acc6a2644905392d50831c14163ccafbc801c5c9b6d3ed36',
+);
 const stable170 = join(repo, 'releases', '0.17.0', 'agent-rolecast-0.17.0.tgz');
 assert.equal(
   createHash('sha256').update(readFileSync(stable170)).digest('hex'),
@@ -116,6 +121,8 @@ for (const f of [
   'review/planning.mjs',
   'review/adviser.mjs',
   'review/memory.mjs',
+  'panel/workbench.mjs',
+  'panel/workbench.css',
   'panel/governance.mjs',
   'panel/governance.css',
   'panel/memory.mjs',
@@ -371,6 +378,8 @@ for (const beat of hasBeat ? [false, true] : [false]) {
     assert.equal(rc('--version').trim(), '0.16.0');
     install(stable170);
     assert.equal(rc('--version').trim(), '0.17.0');
+    install(stable180);
+    assert.equal(rc('--version').trim(), '0.18.0');
     install(artifact);
     assert.equal(
       probe(
@@ -582,6 +591,7 @@ for (const beat of hasBeat ? [false, true] : [false]) {
         '0.15.0',
         '0.16.0',
         '0.17.0',
+        '0.18.0',
       ],
       version: pkg.version,
       savedRoles: true,

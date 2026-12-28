@@ -140,8 +140,12 @@ export async function runDSH(options, job, handle = () => false, stop = () => fa
     let dump = '';
     init.stdout.setEncoding('utf8').on('data', (d) => (dump += d));
     init.stderr.resume();
+    // Cold Electron startup can take longer than 15 s on a busy desktop.
+    // Only the isolated config dump gets this window, never the worker or a retry.
+    const initCode = await exited(init, 45000);
+    ensure(!init.killed, 'PROFILE', 'DSH 启动配置读取超时，本次尚未启动执行进程。请稍后核对宿主状态。');
     ensure(
-      (await exited(init, 15000)) === 0 && dump.includes('- id: headless-runner'),
+      initCode === 0 && dump.includes('- id: headless-runner'),
       'PROFILE',
       '无法加载 DSH headless 配置',
     );

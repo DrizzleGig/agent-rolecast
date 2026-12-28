@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { chromium } from 'playwright-core';
 import { isolated } from '../p0/process.mjs';
 const installed = process.argv.includes('--installed');
-const base = installed ? '../.p180/package-smoke/node_modules/agent-rolecast/' : '../';
+const base = installed ? '../.p190/package-smoke/node_modules/agent-rolecast/' : '../';
 const { startPanel } = await import(base + 'review/server.mjs');
 const output = join(import.meta.dirname, '..', '.p170');
 mkdirSync(output, { recursive: true });

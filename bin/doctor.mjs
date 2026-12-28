@@ -86,6 +86,8 @@ export async function doctor(args) {
     'review/planning.mjs',
     'review/adviser.mjs',
     'review/memory.mjs',
+    'panel/workbench.mjs',
+    'panel/workbench.css',
     'panel/governance.mjs',
     'panel/governance.css',
     'panel/memory.mjs',

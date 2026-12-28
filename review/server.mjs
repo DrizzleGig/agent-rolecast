@@ -26,6 +26,8 @@ import { token, digest, readJSON, ensure, fail } from './contract.mjs';
 
 const assets = new Map([
   ['/', ['index.html', 'text/html']],
+  ['/workbench.mjs', ['workbench.mjs', 'text/javascript']],
+  ['/workbench.css', ['workbench.css', 'text/css']],
   ['/governance.mjs', ['governance.mjs', 'text/javascript']],
   ['/governance.css', ['governance.css', 'text/css']],
   ['/memory.mjs', ['memory.mjs', 'text/javascript']],
