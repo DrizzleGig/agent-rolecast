@@ -408,36 +408,39 @@ export class Ledger {
     if (!currentOnly) return other;
   }
   create(input) {
+    return this.tx(() => this.createInTransaction(input));
+  }
+  createInTransaction(input, requireNew = false) {
+    ensure(this.db.isTransaction, 'STORAGE', '需要事务保护');
     const teamRef = input?.teamRef;
     if (teamRef !== undefined) {
       ensure(typeof teamRef === 'string' && teamRef.startsWith('team/'), 'INPUT', '无效团队引用');
       input = { ...input };
       delete input.teamRef;
     }
-    return this.tx(() => {
-      const id = randomUUID();
-      const version = compile(
-        this.who.scope,
-        id,
-        1,
-        input,
-        null,
-        this.roles,
-        this.runtime,
-        new Set(),
-        this,
-      );
-      if (this.runtime) {
-        // Reopening an identical live draft must not create a second set of chargeable permits.
-        const match = this.findDraft(version.doc);
-        if (match) return match;
-      }
-      this.sql('INSERT INTO plans VALUES(?,1,0,?)', id, this.now());
-      this.write(version);
-      const origin = identifyTeam(this, input.draft, teamRef);
-      if (origin) this.audit(id, 'team-origin', origin);
-      return id;
-    });
+    const id = randomUUID();
+    const version = compile(
+      this.who.scope,
+      id,
+      1,
+      input,
+      null,
+      this.roles,
+      this.runtime,
+      new Set(),
+      this,
+    );
+    if (this.runtime) {
+      // Reopening an identical live draft must not create a second set of chargeable permits.
+      const match = this.findDraft(version.doc);
+      ensure(!requireNew || !match, 'STALE', '已有相同交接，请重新核对。');
+      if (match) return match;
+    }
+    this.sql('INSERT INTO plans VALUES(?,1,0,?)', id, this.now());
+    this.write(version);
+    const origin = identifyTeam(this, input.draft, teamRef);
+    if (origin) this.audit(id, 'team-origin', origin);
+    return id;
   }
   // A retained permit keeps the sealed allowance even if estimates have since changed.
   forecastRow(doc, row) {

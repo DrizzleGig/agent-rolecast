@@ -1,0 +1,162 @@
+.pf-nav,
+.pf-record,
+.pf-entry,
+.pf-fields,
+.pf-track,
+.pf-summary {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px;
+  min-width: 0;
+}
+.pf-record,
+.pf-entry,
+.pf-summary {
+  border: 1px solid #d8e6de;
+  background: #f5f9f6;
+  border-radius: 12px;
+  padding: 13px 15px;
+}
+.pf-entry > div,
+.pf-record > div,
+.pf-fields > label,
+.pf-summary > span {
+  flex: 1 1 134px;
+  min-width: 0;
+}
+.oc .pf-record button,
+.oc .pf-entry button {
+  min-height: 38px;
+}
+.pf-head small {
+  font-weight: 600;
+  color: #267356;
+}
+.pf-head h2 {
+  margin: 4px 0 0;
+}
+.oc .pf-entry small,
+.pf-record small,
+.pf-target small {
+  display: block;
+  line-height: 1.6;
+}
+.pf-target {
+  padding: 12px 14px;
+  border-left: 3px solid #197954;
+  border-radius: 2px 9px 9px 2px;
+  background: #f1f6f2;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.pf-target strong {
+  display: block;
+  font-size: 15px;
+}
+.oc .pf-track {
+  gap: 13px;
+  font-size: 14px;
+}
+.pf-track b {
+  color: #14694d;
+}
+.oc-pane label:has([id^='pf-']:not([type='checkbox'])) {
+  display: grid;
+  gap: 7px;
+  align-items: start;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 550;
+}
+.oc-pane label [id^='pf-']:not([type='checkbox']) {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  font:
+    14px/1.6 'Segoe UI',
+    'Microsoft YaHei UI',
+    sans-serif;
+  border: 1px solid #c9d9d0;
+  background: white;
+  border-radius: 9px;
+  padding: 9px 11px;
+  color: #132c24;
+  resize: vertical;
+  font-weight: 400;
+}
+.oc-pane label input[type='checkbox'] {
+  flex-shrink: 0;
+}
+.oc .pf-message {
+  background: #fff6e7;
+  padding: 12px;
+  color: #7b440c;
+  border-radius: 10px;
+}
+.oc .pf-summary b {
+  display: block;
+  font-size: 24px;
+  font-weight: 650;
+}
+.oc .pf-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  line-height: 1.6;
+}
+.oc .pf-track ~ .oc-diff {
+  min-height: 78px;
+  max-height: 24vh;
+}
+.oc .pf-head ~ details summary {
+  cursor: pointer;
+  color: #28614a;
+}
+.oc .pf-head ~ details pre {
+  min-height: 70px;
+}
+.oc .pf-head ~ .oc-actions {
+  position: sticky;
+  bottom: -1px;
+  background: white;
+  padding: 12px 0 2px;
+}
+.oc .pf-nav button:focus-visible,
+.oc-pane :focus-visible {
+  outline: 3px solid #76b699;
+  outline-offset: 2px;
+}
+@media (max-width: 730px) {
+  .oc .pf-nav {
+    width: 100%;
+    gap: 5px;
+  }
+  .oc .pf-nav button {
+    padding: 7px 8px;
+    flex: auto;
+    font-size: 12px;
+  }
+  .pf-entry,
+  .pf-record,
+  .pf-summary {
+    padding: 10px;
+    gap: 7px;
+  }
+  .pf-entry > div {
+    flex-basis: 100%;
+  }
+  .pf-entry > button {
+    flex: 1;
+  }
+  .pf-summary > span {
+    flex-basis: 60px;
+  }
+  .oc .pf-head ~ .oc-actions {
+    position: static;
+  }
+  .oc .pf-head ~ .oc-actions button {
+    width: auto;
+    flex: auto;
+  }
+}

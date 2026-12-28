@@ -9,7 +9,7 @@ const checksum = (b) => createHash('sha256').update(b).digest('hex');
 export const checklist = '已审核的本地核包清单';
 const textFile =
   /\.(?:md|txt|json|toml|ts|tsx|js|jsx|mjs|cjs|css|html|py|go|rs|java|yaml|yml|vue|swift|kt|cs|sql|sh|ps1)$/i;
-function safeName(path, archive = false) {
+export function safeName(path, archive = false) {
   ensure(
     typeof path === 'string' &&
       path.split('/').every((s) => s && !s.startsWith('.') && !/[\\:*?"<>|]|[. ]$/.test(s)) &&

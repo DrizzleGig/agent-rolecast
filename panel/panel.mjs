@@ -1858,6 +1858,11 @@ async function act(action, id) {
         modal,
         host: catalog.host ?? plan?.host.host ?? $('#host')?.value ?? 'codex',
         live: catalog.live,
+        created: async (id) => {
+          tab = 'tasks';
+          await load(id);
+          tip('已创建独立交接草稿。接收身份尚未授权或启动。');
+        },
         plan: plan?.id,
         project: catalog.project,
       });

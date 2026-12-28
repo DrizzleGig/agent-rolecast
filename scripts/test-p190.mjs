@@ -4,13 +4,16 @@ import assert from 'node:assert/strict';
 import { chromium } from 'playwright-core';
 import { isolated } from '../p0/process.mjs';
 const installed = process.argv.includes('--installed');
-const base = installed ? '../.p200/package-smoke/node_modules/agent-rolecast/' : '../';
+const base = installed ? '../.p210/package-smoke/node_modules/agent-rolecast/' : '../';
 const { startPanel } = await import(base + 'review/server.mjs');
-const outputs = process.argv.includes('--outputs');
-const output = join(import.meta.dirname, '..', outputs ? '.p200' : '.p190');
+const projectFlow = process.argv.includes('--project-flow');
+const outputs = projectFlow || process.argv.includes('--outputs');
+const output = join(import.meta.dirname, '..', projectFlow ? '.p210' : outputs ? '.p200' : '.p190');
 mkdirSync(output, { recursive: true });
 const live = process.argv[2] === '--live';
-const hosts = live ? process.argv.slice(3).filter((x) => x !== '--outputs') : ['codex', 'dsh'];
+const hosts = live
+  ? process.argv.slice(3).filter((x) => x !== '--outputs' && x !== '--project-flow')
+  : ['codex', 'dsh'];
 assert.ok(
   hosts.length &&
     hosts.every((x) => ['codex', 'dsh'].includes(x)) &&
@@ -320,6 +323,24 @@ async function exercise(host, root, project, home, fixture) {
       'assess',
       'changeMemory',
     ]);
+    if (projectFlow) {
+      report.stage = 'project-flow';
+      save();
+      const { checkProject } = await import('./check-project.mjs');
+      report.flow = await checkProject({
+        page,
+        host,
+        project,
+        live,
+        output,
+        click,
+        shot,
+        rpc,
+        response,
+        id: view.id,
+      });
+      assert.equal(ops.filter((x) => x === 'start').length, 1);
+    }
     report.stage = 'done';
     assert.deepEqual(errors, []);
     console.log('PASS', JSON.stringify(report));

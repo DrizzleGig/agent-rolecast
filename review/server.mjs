@@ -1,3 +1,4 @@
+import { projectFlow } from './project-flow.mjs';
 import { outputAction } from './outputs.mjs';
 import { createServer } from 'node:http';
 import { fileURLToPath } from 'node:url';
@@ -27,6 +28,8 @@ import { token, digest, readJSON, ensure, fail } from './contract.mjs';
 
 const assets = new Map([
   ['/', ['index.html', 'text/html']],
+  ['/project-flow.mjs', ['project-flow.mjs', 'text/javascript']],
+  ['/project-flow.css', ['project-flow.css', 'text/css']],
   ['/outputs.mjs', ['outputs.mjs', 'text/javascript']],
   ['/output-text.mjs', ['output-text.mjs', 'text/javascript']],
   ['/outputs.css', ['outputs.css', 'text/css']],
@@ -73,6 +76,7 @@ const assets = new Map([
 const common = ['id', 'rev'];
 const fields = {
   list: [],
+  projectFlow: ['spec'],
   outputs: ['spec'],
   assignment: ['spec'],
   exportTeam: ['ref'],
@@ -204,6 +208,8 @@ function dispatch(engine, session, action, b) {
   }
   const { id, rev, run, permit } = b;
   switch (action) {
+    case 'projectFlow':
+      return projectFlow(engine, session, b.spec);
     case 'outputs':
       return outputAction(engine, b.spec);
     case 'listMemory':
@@ -397,12 +403,12 @@ function dispatch(engine, session, action, b) {
       return engine.abandon(id, rev, run, b.ack);
   }
 }
-async function body(req) {
+async function body(req, limit = 2000000) {
   const chunks = [];
   let size = 0;
   for await (const chunk of req) {
     size += chunk.length;
-    ensure(size <= 2000000, 'INPUT', '输入过大');
+    ensure(size <= limit, 'INPUT', '输入过大');
     chunks.push(chunk);
   }
   return readJSON(new TextDecoder('utf-8', { fatal: true }).decode(Buffer.concat(chunks)));
@@ -486,7 +492,12 @@ export async function startPanel({ port = 0, ...options } = {}) {
         '仅接受本机面板的操作',
       );
       const action = req.url.slice(5);
-      const b = await body(req);
+      const b = await body(
+        req,
+        action === 'projectFlow' && sessionHash && digest(req.headers.authorization ?? '') === sessionHash
+          ? 25000000
+          : 2000000,
+      );
       if (action === 'pair') {
         shape(b, ['key'], '配对');
         ensure(

@@ -153,48 +153,50 @@ export class Engine extends Ledger {
     return refs;
   }
   acceptManual(id, rev, task, stamp, result, ack, recordAck) {
-    return this.tx(() => {
-      const { doc } = this.editable(id, rev);
-      const row = this.item(doc, task);
-      ensure(
-        row.contract.manual && stamp === row.stamp && ack === true,
-        'SCOPE',
-        '只可验收当前版本自行处理的工作项',
-      );
-      const hash = validateFacts(result);
-      const check = requireDelivery(row.contract, result);
-      const reviewed = checkRecordReview(row, rev, result.text, recordAck);
-      const existing = this.status(doc, row).manual;
-      if (existing) {
-        ensure(existing.hash === hash, 'LOCKED', '已验收的交付不能直接覆盖');
-        return existing;
-      }
-      const manual = {
-        ...reviewed,
-        id: randomUUID(),
-        plan: id,
-        task,
-        stamp,
-        revision: rev,
-        hash,
-        result,
-        at: this.now(),
-        ...(check ? { check } : {}),
-        actor: this.who.principal,
-        inputs: this.inputs(doc, row),
-      };
-      this.sql(
-        'INSERT INTO handoffs VALUES(?,?,?,?,1,?,?)',
-        manual.id,
-        id,
-        task,
-        stamp,
-        JSON.stringify(manual),
-        digest(manual),
-      );
-      this.audit(id, 'manual-accepted', { id: manual.id, task, hash });
-      return manual;
-    });
+    return this.tx(() => this.acceptManualInTransaction(id, rev, task, stamp, result, ack, recordAck));
+  }
+  acceptManualInTransaction(id, rev, task, stamp, result, ack, recordAck) {
+    ensure(this.db.isTransaction, 'STORAGE', '需要事务保护');
+    const { doc } = this.editable(id, rev);
+    const row = this.item(doc, task);
+    ensure(
+      row.contract.manual && stamp === row.stamp && ack === true,
+      'SCOPE',
+      '只可验收当前版本自行处理的工作项',
+    );
+    const hash = validateFacts(result);
+    const check = requireDelivery(row.contract, result);
+    const reviewed = checkRecordReview(row, rev, result.text, recordAck);
+    const existing = this.status(doc, row).manual;
+    if (existing) {
+      ensure(existing.hash === hash, 'LOCKED', '已验收的交付不能直接覆盖');
+      return existing;
+    }
+    const manual = {
+      ...reviewed,
+      id: randomUUID(),
+      plan: id,
+      task,
+      stamp,
+      revision: rev,
+      hash,
+      result,
+      at: this.now(),
+      ...(check ? { check } : {}),
+      actor: this.who.principal,
+      inputs: this.inputs(doc, row),
+    };
+    this.sql(
+      'INSERT INTO handoffs VALUES(?,?,?,?,1,?,?)',
+      manual.id,
+      id,
+      task,
+      stamp,
+      JSON.stringify(manual),
+      digest(manual),
+    );
+    this.audit(id, 'manual-accepted', { id: manual.id, task, hash });
+    return manual;
   }
   claim(id, rev, permitId, scenario = 'normal', gate) {
     ensure(scenarios.includes(scenario), 'INPUT', '不支持的模拟情形');
